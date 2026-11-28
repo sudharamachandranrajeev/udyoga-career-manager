@@ -512,17 +512,63 @@ bool draftDrawsOn(Story s, String draft, {int min = 2}) {
 String draftUseKind(Story s, {required String letter}) =>
     letter.isNotEmpty && draftDrawsOn(s, letter) ? 'statement' : 'cv';
 
-// ---- monthly capture nudge (B5) ----
+// ---- weekly "what you handled" capture (C3) ----
 
-/// True when no story was captured in the [days] days up to [today]
-/// (yyyy-MM-dd): the check-in then offers to capture one from this month.
-bool captureNudgeDue(List<Story> stories, {required String today, int days = 30}) {
+/// The weekly prompt's title and line. It asks what you handled, never
+/// for a "brag": some people turn away from that word.
+const handledTitle = 'What did you handle this week?';
+const handledLine = 'Nothing captured in the last 7 days. Two minutes: one line while it is fresh.';
+
+/// True when neither a story nor a win was captured in the [days] days up
+/// to [today] (yyyy-MM-dd): the check-in then offers the two-minute
+/// capture. Capture dates count, not when it happened, so an old story
+/// written up this week still counts as this week's.
+bool captureNudgeDue(
+  List<Story> stories, {
+  List<GrowthItem> wins = const [],
+  required String today,
+  int days = 7,
+}) {
   final now = DateTime.tryParse(today);
   if (now == null) return false;
   final since = DateTime(now.year, now.month, now.day - days);
-  return !stories.any((s) {
-    if (s.deleted) return false;
-    final added = DateTime.tryParse(s.added.length >= 10 ? s.added.substring(0, 10) : s.added);
-    return added != null && !added.isBefore(since);
-  });
+  bool recent(String d) {
+    final at = DateTime.tryParse(d.length >= 10 ? d.substring(0, 10) : d);
+    return at != null && !at.isBefore(since);
+  }
+
+  return !stories.any((s) => !s.deleted && recent(s.added)) &&
+      !wins.any((w) => !w.deleted && w.kind == 'win' && recent(w.added));
+}
+
+/// A win is a Growth note of kind 'win', with [GrowthItem.added] the day it
+/// was written down. One from the quick capture also keeps the day it
+/// happened in [GrowthItem.done] and its framework tags in
+/// [GrowthItem.provider] (JSON, as [encodeTags]); both are empty on older
+/// wins. The columns are otherwise unused for notes, so no schema change.
+String winDate(GrowthItem w) => (w.done ?? '').isNotEmpty ? w.done! : w.added;
+
+List<StoryTag> winTags(GrowthItem w) =>
+    w.kind == 'win' && w.provider.startsWith('[') ? decodeTags(w.provider) : const [];
+
+/// The story source for one made from a win; its sourceId is the win's id.
+const winStorySource = 'win';
+
+/// The live story made from the win [w], if any.
+Story? storyFromWin(List<Story> stories, GrowthItem w) =>
+    stories.where((s) => !s.deleted && s.source == winStorySource && s.sourceId == w.id).firstOrNull;
+
+/// A STAR story draft from a win: the line as title and as the start of the
+/// Situation, the month it happened (yyyy-MM)
+/// and the same tags.
+typedef WinStoryDraft = ({String title, String situation, String happened, List<StoryTag> tags});
+
+WinStoryDraft storyDraftFromWin(GrowthItem w) {
+  final d = winDate(w);
+  return (
+    title: w.title.trim(),
+    situation: w.title.trim(),
+    happened: d.length >= 7 ? d.substring(0, 7) : d,
+    tags: winTags(w),
+  );
 }

@@ -162,7 +162,8 @@ class CareerBook {
             ..orderBy([(g) => OrderingTerm.desc(g.added)]))
           .get();
 
-  /// Saves an idea or win: new without [id].
+  /// Saves an idea or win: new without [id]. A win can carry the day it
+  /// [happened] and its framework [tags] (JSON, as encodeTags).
   Future<void> saveNote({
     String? id,
     required String kind,
@@ -170,6 +171,8 @@ class CareerBook {
     String detail = '',
     String url = '',
     required String added,
+    String? happened,
+    String tags = '',
   }) {
     final rowId = id ?? newId();
     return save(
@@ -182,6 +185,9 @@ class CareerBook {
         url: Value(url),
         status: const Value('planned'),
         added: added,
+        // A win's day it happened and framework tags (plan C3, see winDate).
+        done: Value(happened),
+        provider: Value(tags),
       ),
       rowId,
     );
