@@ -271,7 +271,11 @@ class HeadlessRefresh {
           if (t.status != 'done' && (t.target ?? '').isNotEmpty && t.target!.compareTo(today) <= 0) t,
       ];
       final announceDue = due.isNotEmpty && await book.db.localSetting(BackgroundKeys.todoAlert) != today;
-      final body = alertText(added: report.added, due: announceDue ? due.length : 0);
+      final body = alertText(
+        added: report.added,
+        due: announceDue ? due.length : 0,
+        watched: [for (final h in report.siteHits) siteHitLine(h)],
+      );
       if (body != null && notify != null) {
         try {
           await notify!('Udyoga', body);
@@ -295,12 +299,26 @@ class HeadlessRefresh {
   }
 
   /// The notification's text, or null when there is nothing to say.
-  static String? alertText({required int added, required int due}) {
+  /// [watched] names the site watch's new posts, which are among [added];
+  /// the first few are listed by name, so the candidate sees them at once.
+  static String? alertText({required int added, required int due, List<String> watched = const []}) {
     final parts = [
       if (added > 0) '$added new ${added == 1 ? 'job' : 'jobs'} to look at',
       if (due > 0) '$due ${due == 1 ? 'to-do is' : 'to-dos are'} due',
     ];
-    return parts.isEmpty ? null : '${parts.join(' and ')}.';
+    if (parts.isEmpty) return null;
+    const shown = 3;
+    return [
+      '${parts.join(' and ')}.',
+      if (watched.isNotEmpty) 'Your site watch found: ${watched.take(shown).join('; ')}'
+          '${watched.length > shown ? ' and ${watched.length - shown} more' : ''}.',
+    ].join(' ');
+  }
+
+  /// "Admin Assistant Band 3 (Example Trust, closes 2026-12-01)".
+  static String siteHitLine(SiteHit h) {
+    final extra = [if (h.employer.isNotEmpty) h.employer, if (h.closing != null) 'closes ${h.closing}'];
+    return extra.isEmpty ? h.title : '${h.title} (${extra.join(', ')})';
   }
 }
 
