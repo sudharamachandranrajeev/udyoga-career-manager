@@ -7,14 +7,15 @@ library;
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:interview_engine/interview_engine.dart';
 
 import '../db/database.dart';
 import 'book.dart';
 import 'companion_book.dart';
 import 'interview_book.dart';
-import 'interview_scoring.dart';
 import 'json.dart';
 import 'vidya_link.dart' show studyPlanId;
+import 'vidya_practice.dart';
 export 'vidya_link.dart' show storyCardId;
 
 // ---- nerves ----
@@ -64,7 +65,9 @@ String nervesSummary(List<NervesPoint> points) {
   if (pairs.isNotEmpty) {
     final calmer = pairs.where((d) => d > 0).length;
     if (calmer > 0) {
-      lines.add('You felt calmer after $calmer of ${pairs.length} round${pairs.length == 1 ? '' : 's'} than before.');
+      lines.add(
+        'You felt calmer after $calmer of ${pairs.length} round${pairs.length == 1 ? '' : 's'} than before.',
+      );
     }
   }
   return lines.join(' ');
@@ -153,10 +156,16 @@ const _videoSetup = [
   (title: 'Connection', details: 'Use a wired or strong connection; close other apps that use the network.'),
   (title: 'Sound', details: 'Headphones or a headset; test the microphone in the meeting app first.'),
   (title: 'Light and framing', details: 'Light in front of you, not behind; head and shoulders in frame.'),
-  (title: 'Eye line', details: 'Camera at eye height. Looking at the camera when you make a point is optional.'),
+  (
+    title: 'Eye line',
+    details: 'Camera at eye height. Looking at the camera when you make a point is optional.',
+  ),
   (title: 'Notes', details: 'A few keywords near the camera at most: reading a script shows on video.'),
   (title: 'Interruptions', details: 'Phone on silent, door closed, notifications off.'),
-  (title: 'If it drops', details: 'Have the panel\'s phone number ready; rejoin, then say where you were up to.'),
+  (
+    title: 'If it drops',
+    details: 'Have the panel\'s phone number ready; rejoin, then say where you were up to.',
+  ),
 ];
 
 /// The first sentence of [s], at most [max] characters.
@@ -176,13 +185,17 @@ String threeBullets(Story s) => [
 ].join('\n');
 
 /// The drills as a Vidya plan ("vidya-curriculum", version 1). Every card
-/// carries a stable id.
+/// carries a stable id. [readiness] is Vidya's readiness per role plan: each
+/// weak or missing essential criterion becomes a drill card, which updates
+/// in place while it stays weak and drops out once Vidya says it is covered.
 Json interviewDrills({
   required List<Story> stories,
   required List<String> questionsForThem,
   bool reappraisal = false,
   String settler = 'Could you start by telling us a little about your current role?',
+  List<VidyaReadiness> readiness = const [],
 }) {
+  final gapCards = readinessDrillCards(readiness, deck: drillsDeck);
   Json card(String id, String front, String back) => {
     'id': id,
     'deck': drillsDeck,
@@ -248,6 +261,7 @@ Json interviewDrills({
         ),
       if (reappraisal)
         card('${drillIdPrefix}reappraisal', 'Your heart is racing as you wait to go in', reappraisalNote),
+      ...gapCards,
     ],
     'notes': [
       {
@@ -256,6 +270,9 @@ Json interviewDrills({
           'Made by Udyoga from your story bank and your questions for them. Sending again updates these cards '
               'and keeps your reviews.',
           if (reappraisal) '\nThe "I\'m excited" card is optional. $reappraisalLabel',
+          if (gapCards.isNotEmpty)
+            '\n${gapCards.length == 1 ? '1 card comes' : '${gapCards.length} cards come'} from your Vidya readiness: the '
+                'essential criteria still weak or missing. Each goes once Vidya counts it covered.',
         ].join('\n'),
         'tags': ['udyoga', 'interview'],
       },
@@ -267,7 +284,13 @@ Json interviewDrills({
 
 /// One card or checklist item Vidya reports on.
 class DrillResult {
-  const DrillResult({required this.id, required this.title, this.done = '', this.rating = '', this.times = 0});
+  const DrillResult({
+    required this.id,
+    required this.title,
+    this.done = '',
+    this.rating = '',
+    this.times = 0,
+  });
 
   /// The card id, or 'course/topic' for a checklist item.
   final String id;
@@ -388,6 +411,7 @@ extension InterviewConfidence on CareerBook {
     questionsForThem: await questionsForThem(),
     reappraisal: await reappraisal(),
     settler: profileSettler.question,
+    readiness: await vidyaReadiness(),
   );
 
   /// Sends the drills to Vidya through sync, as their own plan row.
@@ -395,7 +419,12 @@ extension InterviewConfidence on CareerBook {
     final plan = await drillsPlanNow();
     await save(
       db.bridgeStudyPlans,
-      BridgeStudyPlansCompanion.insert(id: drillsPlanId, source: 'udyoga', plan: jsonEncode(plan), updated: now),
+      BridgeStudyPlansCompanion.insert(
+        id: drillsPlanId,
+        source: 'udyoga',
+        plan: jsonEncode(plan),
+        updated: now,
+      ),
       drillsPlanId,
     );
   }

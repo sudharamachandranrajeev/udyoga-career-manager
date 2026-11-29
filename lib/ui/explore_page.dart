@@ -18,8 +18,7 @@ import '../domain/tracks.dart';
 import '../domain/world.dart';
 import 'common.dart';
 import 'job_page.dart';
-import 'kit/status_pill.dart';
-import 'kit/toast.dart';
+import 'kit/status_bridge.dart';
 
 Status tierStatus(Tier t) => switch (t) {
   Tier.ready => Status.good,
@@ -586,6 +585,7 @@ class _Codes extends ConsumerWidget {
     final p = await ref.read(profileProvider.future);
     final titles = titlesOf(p);
     final esco = EscoLookup(ref.read(httpClientProvider), ref.read(sessionProvider).db);
+    await loadSocIndex();
     final out = await esco.complete(titles, codeTitles(titles));
     ref.invalidate(occupationsProvider);
     if (context.mounted) {
