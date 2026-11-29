@@ -10,12 +10,15 @@ import '../domain/countries.dart';
 import '../domain/insights.dart';
 import '../domain/json.dart';
 import '../domain/listing_check.dart';
+import '../domain/matching.dart';
 import '../domain/n8n.dart';
 import '../domain/pipeline.dart';
 import '../domain/resume.dart';
+import '../domain/vidya_link.dart';
 import 'applications_page.dart';
 import 'common.dart';
 import 'contacts_page.dart';
+import 'eligibility_view.dart';
 import 'employer_cards.dart';
 import 'interview_page.dart';
 import 'jobs_page.dart';
@@ -23,6 +26,7 @@ import 'kit/kit.dart';
 import 'look.dart';
 import 'resume_page.dart';
 import 'site_page.dart';
+import 'vidya_practice_ui.dart' show JobReadinessCard;
 
 const _verdicts = {
   'strong': ('Strong fit', Status.good),
@@ -120,6 +124,7 @@ class JobPage extends ConsumerWidget {
               ],
             ),
           ),
+        EligibilityCard(j),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -142,9 +147,29 @@ class JobPage extends ConsumerWidget {
                 icon: const Icon(Icons.undo),
                 label: const Text('Restore'),
               ),
+            if (j.status == 'saved' || application != null)
+              OutlinedButton.icon(
+                key: const Key('job-prepare'),
+                onPressed: () async {
+                  await ref.mutate(
+                    (s) => s.book.sendJobToVidya(j, now: DateTime.now().toUtc().toIso8601String()),
+                  );
+                  if (!context.mounted) return;
+                  showMessage(
+                    context,
+                    ref.read(syncProvider).phase == SyncPhase.signedOut
+                        ? 'Kept for Vidya. It goes there once both apps sync with your account.'
+                        : 'Sent to Vidya. It offers a journey for this job, from deciding to apply to your '
+                              'first months, the next time it opens.',
+                  );
+                },
+                icon: const Icon(Icons.route_outlined),
+                label: const Text('Prepare this job'),
+              ),
           ],
         ),
         const SizedBox(height: 16),
+        JobReadinessCard(id),
         if (j.notes.isNotEmpty) SectionCard(title: 'Notes', child: SelectableText(j.notes)),
         SectionCard(
           title: 'Fit assessment',
@@ -164,6 +189,8 @@ class JobPage extends ConsumerWidget {
                 )
               : FitView(fit),
         ),
+        if (ref.watch(profileProvider).value case final p? when fit == null && j.fitBy == 'local')
+          SectionCard(title: 'Why ${j.fit ?? 0}%', child: QuickMatchView(fitOf(j, p))),
         PayChangeCard(j),
         EmployerCard(j),
         SectionCard(
@@ -438,10 +465,53 @@ class _Header extends StatelessWidget {
                   icon: Icons.event_outlined,
                 ),
               StatusPill('Found ${niceDate(j.found)} via ${sourceName(j.source)}'),
+              if (SourceCredit.needed(j.source)) SourceCredit(j.source),
+              SponsorBadge(j.company, country: j.country),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The offline match's factors, one line each.
+class QuickMatchView extends StatelessWidget {
+  const QuickMatchView(this.result, {super.key});
+  final FitResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final f in result.factors)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 92,
+                  child: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                SizedBox(
+                  width: 44,
+                  child: Text(f.known ? '${(f.score! * 100).round()}%' : '–', style: TextStyle(color: muted)),
+                ),
+                Expanded(
+                  child: Text(f.why, style: TextStyle(color: muted)),
+                ),
+              ],
+            ),
+          ),
+        Text(
+          'A quick offline match. Unknown parts are left out; an eligibility blocker caps the score at '
+          '$blockedCap%. Assess it with the AI for a full judgement.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
+        ),
+      ],
     );
   }
 }

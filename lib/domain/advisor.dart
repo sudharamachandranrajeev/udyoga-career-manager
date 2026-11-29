@@ -1,15 +1,22 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:interview_engine/interview_engine.dart';
+
 import '../db/database.dart';
-import 'answer_metrics.dart';
+import 'avenues.dart';
 import 'companion.dart';
 import 'ai.dart';
 import 'countries.dart';
+import 'explore.dart';
 import 'insights.dart';
+import 'interview_brain.dart';
 import 'json.dart';
+import 'occupations.dart';
+import 'page_reader.dart';
 import 'profile.dart';
 import 'resume.dart';
+import 'role_insight.dart';
 import 'schema.dart';
 
 typedef Progress = void Function(String status);
@@ -158,6 +165,35 @@ Map every realistic career progression from the candidate's current role: up the
     onProgress: onProgress,
   );
 
+  /// How to approach one target [role] (role search plan U4): fit and
+  /// gaps, ways in, stepping stones, pay, how people got in, first moves,
+  /// honest CV wording and the career path. [known] is what the device and
+  /// any keyed sources already found ([knownForAi]); the AI fills the rest.
+  /// Works with any provider: a local model answers without web search.
+  Future<AiResult> roleInsight(
+    CandidateProfile p, {
+    required String role,
+    required Json known,
+    Progress? onProgress,
+  }) => ai.ask(
+    system: _system(p),
+    content: [
+      _candidate(p),
+      _text('<known>\n${jsonEncode(known)}\n</known>'),
+      _text(
+        '''
+The candidate wants to move into the role of "${_attr(role)}". Show the realistic way in from where they are now.
+
+Cover: what the role is; how ready they are (fit 0 to 100) and every gap against the role's essential and optional criteria (start from known_criteria, which says what the CV already shows), each gap marked blocker, major or minor with a concrete way to close it; the real entry routes in their country (apprenticeship, internal move, qualification, bank or temporary work, secondment); two or three concrete stepping-stone roles with real titles they are advertised under and how long people stay in them; pay with its source and year (the NHS Agenda for Change band where the role is on NHS pay) and where it leads; a checklist for studying people who hold the title now; three to five first moves for the next 30 days, each tied to a gap; honest CV wording that says what they really did in the target role's terms (never add experience they do not have); and a career path from their current role through the stepping stones to the target and one step beyond, each step with a timeframe and likelihood. Name real titles, routes and bodies; say plainly when the move is a long shot.''',
+      ),
+    ],
+    schema: RoleInsight.aiSchema,
+    web: true,
+    searches: 6,
+    effort: 'medium',
+    onProgress: onProgress,
+  );
+
   /// How well the candidate fits [job], with research on the employer.
   Future<AiResult> assessJob(CandidateProfile p, Job job, {Progress? onProgress}) => ai.ask(
     system: _system(p),
@@ -172,6 +208,73 @@ Evaluate this job for the candidate as a demanding hiring manager would. If the 
     schema: FitAssessment.schema,
     web: true,
     searches: 6,
+    onProgress: onProgress,
+  );
+
+  /// An avenue: whether [screen]'s country is realistic for the candidate,
+  /// with live adverts, pay against living costs, the route by name and
+  /// honest pushback. [economy] gives sourced figures to work from.
+  Future<AiResult> assessAvenue(
+    CandidateProfile p,
+    CountryScreen screen, {
+    List<OccupationMatch> occupations = const [],
+    CountryEconomy? economy,
+    Progress? onProgress,
+  }) => ai.ask(
+    system: _system(p),
+    content: [
+      _candidate(p),
+      _text('<screen>\n${jsonEncode(screenForPrompt(screen))}\n</screen>'),
+      if (occupations.isNotEmpty)
+        _text(
+          '<occupation_codes>\n${jsonEncode([for (final o in occupations) o.toJson()])}\n</occupation_codes>',
+        ),
+      if (economy != null && economy.figures.isNotEmpty)
+        _text('<economy>\n${jsonEncode(economy.toJson())}\n</economy>'),
+      _text(
+        '''
+Assess ${screen.country.name} as an avenue for this candidate. Udyoga's rule-based screen above put it in "${screen.tier.label}"; check it against the official sources and say where it is wrong.
+
+Cover: the role families they could do there (local job titles, codes, demand and current pay); three to six live adverts you actually find now, with links (never invent one); typical pay against rent and living costs, using the economy figures where they help; the visa or permit route by its official name and page, its current threshold, and whether it fits; every blocker (language, pay floor, jobs reserved for nationals, recognition of qualifications, registration, the employer's willingness to sponsor) with how to fix it; and plain pushback where the candidate's hopes or the screen are unrealistic. Give your confidence and what it rests on. Answer for country code ${screen.code}.''',
+      ),
+    ],
+    schema: AvenueAssessment.schema,
+    web: true,
+    searches: 10,
+    onProgress: onProgress,
+  );
+
+  /// A prep plan for an avenue: ordered steps (qualifications, tests,
+  /// certifications with cost and time, CV gaps, applications) that finish
+  /// before [deadline], and the qualification planner.
+  Future<AiResult> prepPlan(
+    CandidateProfile p,
+    CountryScreen screen, {
+    AvenueAssessment? assessment,
+    String? deadline,
+    List<QualificationOption> options = const [],
+    Progress? onProgress,
+  }) => ai.ask(
+    system: _system(p),
+    content: [
+      _candidate(p),
+      _text('<screen>\n${jsonEncode(screenForPrompt(screen))}\n</screen>'),
+      if (assessment != null) _text('<avenue_assessment>\n${jsonEncode(assessment.j)}\n</avenue_assessment>'),
+      if (options.isNotEmpty)
+        _text('<known_options>\n${jsonEncode([for (final o in options) o.toJson()])}\n</known_options>'),
+      _text(
+        '''
+Make a prep plan for moving to ${screen.country.name}${deadline == null ? '' : ", with everything finished before $deadline (when the candidate's current right to work or the route closes)"}. Today is $today.
+
+Order the steps so that what unlocks later steps comes first: getting qualifications recognised or verified, language tests, certifications that employers there ask for (with cost and time from official or clearly named sources), CV gaps to close, applications, and any tests or registrations. Date each step so the whole plan fits before the deadline, and say when it cannot fit.
+
+Qualification planner: decide whether the route or the target jobs need the candidate's qualifications recognised or verified. Compare the options (start from the known options above, which carry their sources), including whether each needs the awarding university to respond, and recommend which to take and when. Prefer options that do not depend on a slow university when time is short. Mark a step verified only when you read its cost and time on an official page. Answer for country code ${screen.code}.''',
+      ),
+    ],
+    schema: PrepPlan.schema,
+    web: true,
+    searches: 8,
+    effort: 'medium',
     onProgress: onProgress,
   );
 
@@ -214,6 +317,7 @@ Tailor the CV to this job. Follow the job description, key responsibilities, ess
 - Use the advert's wording where it truthfully describes the candidate's experience, so applicant tracking systems match it. Do not add a skill, duty, qualification or result the candidate does not have; list such keywords as missing instead.
 - Keep it to about two pages: cut or shorten what does not serve this job.
 - Keep the candidate's real job titles, employers and dates.
+- A work story marked "Evidences: ..." shows the standards it is tagged with; when you use it, you may name that standard (for example a value or leadership dimension the advert asks for).
 Then write the cover letter (or supporting statement, if the advert asks for one against criteria), and the notes.''',
       ),
     ],
@@ -314,6 +418,31 @@ Return up to 20, best fit first.'''),
     return r.data;
   }
 
+  /// Reads a screenshot of a page (a PNG) into job, person and employer
+  /// records, as they are written there. Only offered when the model reads
+  /// images ([AiProvider.images]).
+  Future<Json> readScreenshot(Uint8List png, {String url = '', Progress? onProgress}) async {
+    final r = await ai.ask(
+      system:
+          'You read screenshots of web pages into records exactly as written: a job advert (job), people named '
+          'with their role and contact details as shown (person), and the employer (company). Copy the words on '
+          'the page; never guess or add anything that is not visible. Leave a field empty when the page does not '
+          'show it. Dates as yyyy-MM-dd. Today is $today.',
+      content: [
+        {
+          'type': 'image',
+          'source': {'type': 'base64', 'media_type': 'image/png', 'data': base64Encode(png)},
+        },
+        _text('This is a screenshot of ${url.isEmpty ? 'a web page' : url}. List the records on it.'),
+      ],
+      schema: visionRecordsSchema,
+      effort: 'low',
+      maxTokens: 8000,
+      onProgress: onProgress,
+    );
+    return r.data;
+  }
+
   /// People worth contacting about [job] or at [company]: recruiters,
   /// hiring managers, teams, from public professional pages.
   Future<AiResult> findLeads(CandidateProfile p, {Job? job, String company = '', Progress? onProgress}) =>
@@ -374,12 +503,46 @@ Kind of interview: ${practiceModes[mode] ?? mode}.
 Research how this employer or sector interviews now (competency frameworks, values, panel formats, assessment centres, current hot topics including AI adoption) and ask what a real panel would ask in $today's market. Make at least a third of them hard, and include questions that probe the gaps in the candidate's CV. For each, say what the panel is testing and what a top answer includes.''',
       ),
     ],
-    schema: PracticeQuestion.schema,
+    schema: practiceQuestionsSchema,
     web: true,
     searches: 5,
     effort: 'medium',
     onProgress: onProgress,
   );
+
+  /// The interview engine's AI steps (question plans, criteria, scoring)
+  /// over this adviser's AI, with the engine's own instructions.
+  PromptedInterviewBrain get interviewBrain => AiInterviewBrain(ai);
+
+  /// Writes the round's question plan (interview plan I2): for each
+  /// question, the criterion it tests, the elements a full answer has and
+  /// probes for each. Only the questions go: no profile, no answers. The
+  /// probe is later picked on the device from what the answer lacks. The
+  /// panel's [persona] shapes the probes: the challenging panel's come with
+  /// the engine's tone limits (personaGuidance).
+  Future<List<QuestionPlan>> questionPlan({
+    required String role,
+    required List<PracticeQuestion> questions,
+    PersonaKind persona = PersonaKind.neutral,
+  }) => interviewBrain.planRound(role: role, questions: questions, persona: persona);
+
+  /// Reads an advert and person specification into the criteria a panel
+  /// agrees in advance (interview plan I3). Only the advert goes: no
+  /// profile. The reply is checked and parsed by [parseCriteria]; the user
+  /// edits it before it is used.
+  Future<Json> readCriteria({required String advert, String title = ''}) =>
+      interviewBrain.readCriteria(advert: advert, title: title);
+
+  /// Scores a whole round against the agreed criteria (interview plan I3):
+  /// only the transcripts and the criteria go, no profile. Every score must
+  /// quote the transcript; the caller checks each quote with
+  /// [verifyScores] and drops any that is not there.
+  Future<List<AnswerScore>> scoreRound({
+    required String role,
+    required Framework framework,
+    required List<Criterion> criteria,
+    required List<RoundAnswer> answers,
+  }) => interviewBrain.scoreRound(role: role, framework: framework, criteria: criteria, answers: answers);
 
   /// Scores an answer on every dimension, with a better version.
   Future<AnswerReview> review(
@@ -414,7 +577,7 @@ Evaluate the answer as a strict, experienced panel would in today's market. Scor
 - Communication: concise, confident, right length (about two minutes), few fillers.
 - Role knowledge: understanding of the role, sector, standards and current practice.
 - AI and change readiness: awareness of how AI and new tools are changing the work, and adaptability.
-Then the overall score, what was strong, what to improve (most important first), any red flags, a better answer using only the candidate's real experience, and the follow-up a tough interviewer would ask.''',
+Then the overall score, what was strong, what to improve (most important first; each an action to take in the answer, never put in terms of the score), any red flags, a better answer using only the candidate's real experience, and the follow-up a tough interviewer would ask.''',
         ),
       ],
       schema: AnswerReview.schema,
