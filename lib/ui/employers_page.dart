@@ -11,6 +11,7 @@ import '../domain/feeds.dart';
 import '../domain/profile.dart';
 import 'common.dart';
 import 'job_page.dart';
+import 'site_watch_page.dart';
 
 /// The employers the user watches: where each one's jobs come from, its
 /// new openings, and a helper that suggests employers near home.
@@ -24,6 +25,12 @@ class EmployersPage extends ConsumerWidget {
     return PageScaffold(
       title: 'Employers you watch',
       actions: [
+        IconButton(
+          tooltip: 'Job sites you watch',
+          icon: const Icon(Icons.radar_outlined),
+          onPressed: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SiteWatchPage())),
+        ),
         IconButton(
           tooltip: 'Find employers near you',
           icon: const Icon(Icons.travel_explore),

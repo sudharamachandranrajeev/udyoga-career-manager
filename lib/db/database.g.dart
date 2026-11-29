@@ -11419,7 +11419,8 @@ class ThreadMessage extends DataClass implements Insertable<ThreadMessage> {
   final String source;
 
   /// logged | invite (a LinkedIn connection note, logged) | draft | queued |
-  /// sent | failed | received
+  /// sent | failed | received; through a helper app also sending | waiting |
+  /// cancelled (docs/handoff.md)
   final String status;
 
   /// The provider's message id (Message-ID...), so nothing is stored twice.

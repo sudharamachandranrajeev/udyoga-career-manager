@@ -18,6 +18,7 @@ import '../domain/advisor.dart';
 import '../domain/ats.dart';
 import '../domain/background.dart';
 import '../domain/recipes.dart';
+import '../domain/site_watch.dart';
 import '../domain/refresh.dart';
 import '../domain/route_refresh.dart';
 import '../domain/sponsors.dart';
@@ -66,6 +67,7 @@ Future<int> refreshOnce() async {
         sponsors: SponsorStore(Directory('$dir${Platform.pathSeparator}sponsors'), client, session.db),
         secrets: session.keys.store,
         watch: EmployerWatch(book, client),
+        siteWatch: SiteWatch(session.db, client),
         recipes: () => recipeFetchFor(session.db, client),
         routes: RouteRefresh(client, session.db),
         leaseOnly: true,
@@ -85,12 +87,28 @@ Future<int> refreshOnce() async {
 }
 
 /// This platform's notification: the shade on Android, notify-send on
-/// Linux when it is installed; null elsewhere (Windows records the run in
-/// Settings only).
+/// Linux when it is installed, a toast on Windows; null elsewhere.
 Notify? platformNotify() {
   if (Platform.isAndroid) return _androidNotify;
   if (Platform.isLinux) return _linuxNotify;
+  if (Platform.isWindows) return _windowsNotify;
   return null;
+}
+
+Future<void> _windowsNotify(String title, String body) async {
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(
+    settings: const InitializationSettings(
+      windows: WindowsInitializationSettings(
+        appName: 'Udyoga',
+        appUserModelId: 'Brahma.Udyoga',
+        // The toast activator's own id; fixed so Windows keeps one entry
+        // for Udyoga in its notification settings.
+        guid: 'caf0ee55-6aee-4f23-ba71-66ed9b0a624e',
+      ),
+    ),
+  );
+  await plugin.show(id: 900, title: title, body: body);
 }
 
 Future<void> _androidNotify(String title, String body) async {
