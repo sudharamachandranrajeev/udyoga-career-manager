@@ -160,7 +160,7 @@ class _RuleView extends StatelessWidget {
 
 /// Adds ([r] null) or edits a watch rule.
 Future<void> editSiteWatch(BuildContext context, WidgetRef ref, SiteWatchRule? r) {
-  final site = watchSites[r?.site] ?? watchSites.values.first;
+  var site = watchSites[r?.site] ?? watchSites.values.first;
   final name = TextEditingController(text: r?.name ?? '');
   final places = TextEditingController(text: r?.places.join('\n') ?? '');
   final words = TextEditingController(text: r?.words.join('\n') ?? '');
@@ -190,10 +190,28 @@ Future<void> editSiteWatch(BuildContext context, WidgetRef ref, SiteWatchRule? r
 
   return showFormDialog(
     context,
-    title: r == null ? 'Watch ${site.name}' : r.name,
+    title: r == null ? 'Watch a job site' : r.name,
     fields: (setState) => [
+      if (r == null)
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final s in watchSites.values)
+              ChoiceChip(
+                label: Text(s.name),
+                selected: s == site,
+                // A new site's choices differ: start its picks afresh.
+                onSelected: (_) => setState(() {
+                  site = s;
+                  bands.clear();
+                  contracts.clear();
+                  categories.clear();
+                }),
+              ),
+          ],
+        ),
       Field(name, 'Name', hint: 'Band 3–4 admin posts', autofocus: r == null),
-      chips('Bands (none picked: any)', site.bandChoices, bands, setState),
+      if (site.bandChoices.isNotEmpty) chips('Bands (none picked: any)', site.bandChoices, bands, setState),
       chips('Contract (none picked: any)', site.contractChoices, contracts, setState),
       chips('Job area (none picked: any)', site.categoryChoices, categories, setState),
       Field(places, 'Only in these towns or areas', lines: 2, helper: 'One per line. Empty: anywhere.'),

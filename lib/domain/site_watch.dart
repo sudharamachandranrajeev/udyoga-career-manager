@@ -11,6 +11,7 @@ import 'package:drift/drift.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
+import 'package:xml/xml.dart';
 
 import '../db/database.dart';
 import 'book.dart';
@@ -36,6 +37,8 @@ class SiteListing {
     this.salaryMin,
     this.salaryMax,
     this.closing,
+    this.posted,
+    this.details = '',
   });
 
   /// The [WatchSite.id] it came from.
@@ -48,7 +51,10 @@ class SiteListing {
   final int? salaryMin, salaryMax;
 
   /// yyyy-MM-dd, or null when the site gives none.
-  final String? closing;
+  final String? closing, posted;
+
+  /// The advert's own text, when the list gives it.
+  final String details;
 
   /// The band's own number or code, lower case: "3", "8a"; '' for none.
   String get bandCode => bandCodeOf(band);
@@ -66,13 +72,15 @@ class SiteListing {
     salaryText: salaryText,
     url: url,
     description: [
-      if (band.isNotEmpty) 'Pay: $salaryText',
+      if (salaryText.isNotEmpty) 'Pay: $salaryText',
       if (contract.isNotEmpty) 'Contract: $contract',
       if (category.isNotEmpty) 'Job area: $category',
       if (area.isNotEmpty && area != location) 'Area: $area',
       if (reference.isNotEmpty) 'Reference: $reference',
       if (rules.isNotEmpty) 'Found by your site watch: ${rules.join(', ')}',
+      if (details.isNotEmpty) '\n$details',
     ].join('\n'),
+    posted: posted,
     closing: closing,
   );
 }
@@ -324,32 +332,104 @@ class HscJobsSite extends WatchSite {
   static String _undash(String s) => htmlToText(s).replaceAll('-', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-const _months = {
-  'january': 1,
-  'february': 2,
-  'march': 3,
-  'april': 4,
-  'may': 5,
-  'june': 6,
-  'july': 7,
-  'august': 8,
-  'september': 9,
-  'october': 10,
-  'november': 11,
-  'december': 12,
-};
+const _months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/// "Closing: Mon, 30 November 2026 12:00 PM" as "2026-11-30"; null otherwise.
-String? hscClosingDay(String s) {
-  final m = RegExp(r'(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})').firstMatch(s);
-  final month = m == null ? null : _months[m[2]!.toLowerCase()];
-  if (m == null || month == null) return null;
-  final day = '${m[3]}-${month.toString().padLeft(2, '0')}-${m[1]!.padLeft(2, '0')}';
-  return isDay(day) ? day : null;
+/// The first "30 November 2026" or "13 Dec 2026" in [s] as "2026-11-30";
+/// null when there is none.
+String? dayIn(String s) {
+  for (final m in RegExp(r'(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})').allMatches(s)) {
+    final word = m[2]!.toLowerCase();
+    final i = _months.indexOf(word.substring(0, 3));
+    // "Sept" and "June" are fine; "Decade" is not a month.
+    if (i < 0 || !(word.length == 3 || 'january february march april may june july august september october november december sept'.split(' ').contains(word))) continue;
+    final day = '${m[3]}-${(i + 1).toString().padLeft(2, '0')}-${m[1]!.padLeft(2, '0')}';
+    if (isDay(day)) return day;
+  }
+  return null;
 }
 
+/// "Closing: Mon, 30 November 2026 12:00 PM" as "2026-11-30"; null otherwise.
+String? hscClosingDay(String s) => dayIn(s);
+
+/// Jobs at the University of Leeds, from its RSS feed: every live post
+/// with its staff group, pay and closing day in the advert text. The feed
+/// gives no band and no contract field; the contract is read from the
+/// advert's words (fixed term, permanent) when it says.
+class LeedsUniSite extends WatchSite {
+  const LeedsUniSite();
+
+  @override
+  String get id => 'leeds-uni';
+  @override
+  String get name => 'University of Leeds jobs';
+  @override
+  Uri get listUrl => Uri.https('jobs.leeds.ac.uk', '/rss/rss.aspx');
+
+  @override
+  List<String> get contractChoices => const ['Permanent', 'Fixed term'];
+  @override
+  List<String> get categoryChoices => const [
+    'Administrative and Clerical Support',
+    'Professional & Managerial',
+    'Technical Support',
+    'Operational Support',
+    'Research',
+    'Academic',
+    'Teaching',
+  ];
+
+  @override
+  List<SiteListing> parse(String page) {
+    final XmlDocument doc;
+    try {
+      doc = XmlDocument.parse(page);
+    } on XmlException {
+      throw FeedException('sent something that is not its job feed');
+    }
+    String text(XmlElement e, String name) => e.getElement(name)?.innerText.trim() ?? '';
+    final out = <SiteListing>[];
+    for (final item in doc.findAllElements('item')) {
+      final raw = htmlToText(text(item, 'title'));
+      final link = Uri.tryParse(text(item, 'link'));
+      if (raw.isEmpty || link == null || link.scheme != 'https' || link.host != listUrl.host) continue;
+      // "Project Support Officer (PSTOCO1040)": the code in brackets is the reference.
+      final ref = RegExp(r'\(([A-Z]{3,}\d{3,})\)\s*$').firstMatch(raw);
+      final title = ref == null ? raw : raw.substring(0, ref.start).trim();
+      final reference = ref?[1] ?? link.queryParameters['ref'] ?? '';
+      final advert = htmlToText(text(item, 'description'));
+      final pay = RegExp(r'Salary:\s*([^\n]+)').firstMatch(advert)?[1]?.trim() ?? '';
+      final pounds = RegExp(r'£\s?([\d,]+)').allMatches(pay).map((m) => int.tryParse(m[1]!.replaceAll(',', ''))).toList();
+      final closing = RegExp(r'Closing Date:\s*([^\n]+)').firstMatch(advert)?[1] ?? '';
+      final words = advert.toLowerCase();
+      out.add(
+        SiteListing(
+          site: id,
+          id: reference.isNotEmpty ? reference : link.toString(),
+          title: title,
+          url: link.toString(),
+          employer: 'University of Leeds',
+          category: htmlToText(text(item, 'category')),
+          contract: RegExp(r'fixed[- ](term|period)').hasMatch(words)
+              ? 'Fixed term'
+              : words.contains('permanent')
+              ? 'Permanent'
+              : '',
+          location: 'Leeds',
+          reference: reference,
+          salaryText: pay,
+          salaryMin: pounds.firstOrNull,
+          salaryMax: pounds.length > 1 ? pounds[1] : pounds.firstOrNull,
+          closing: dayIn(closing),
+          posted: dayIn(text(item, 'pubDate')),
+          details: advert,
+        ),
+      );
+    }
+    return out;
+  }
+}
 /// The sites Udyoga can watch, by id.
-const watchSites = <String, WatchSite>{'hscni': HscJobsSite()};
+const watchSites = <String, WatchSite>{'hscni': HscJobsSite(), 'leeds-uni': LeedsUniSite()};
 
 /// What one site-watch run found.
 class SiteWatchResult {

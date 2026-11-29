@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:udyoga/domain/background.dart';
 import 'package:udyoga/domain/book.dart';
 import 'package:udyoga/domain/career_file.dart';
+import 'package:udyoga/domain/feeds.dart';
 import 'package:udyoga/domain/refresh.dart';
 import 'package:udyoga/domain/site_watch.dart';
 
@@ -120,6 +121,57 @@ void main() {
       expect(bandCodeOf('Band-3'), '3');
       expect(bandCodeOf('4'), '4');
       expect(bandCodeOf('Other'), '');
+    });
+  });
+
+  group('University of Leeds feed', () {
+    // Made-up items in the feed's own shape (no real advert).
+    String item(String title, String ref, String category, String body) =>
+        '''
+<item>
+  <title><![CDATA[$title ($ref)]]></title>
+  <link>https://jobs.leeds.ac.uk/rss/click.aspx?ref=$ref</link>
+  <guid>https://jobs.leeds.ac.uk/rss/click.aspx?ref=$ref</guid>
+  <description><![CDATA[<p>$body</p><p>Closing Date: 13 Dec 2026</p><p>Salary: &#163;26,000 to &#163;28,500 per annum</p>]]></description>
+  <category><![CDATA[$category]]></category>
+  <pubDate>Fri, 27 Nov 2026 00:00:00 GMT</pubDate>
+</item>''';
+    final feed =
+        '''<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0"><channel><title>Jobs</title>
+${item('Project Support Officer', 'EXAMP1001', 'Administrative and Clerical Support', 'This is a permanent post.')}
+${item('Research Fellow', 'EXAMP1002', 'Research', 'A fixed-term post for 24 months.')}
+<item><title>Off-site</title><link>https://evil.example/x</link></item>
+</channel></rss>''';
+
+    test('every post is read with its job area, pay, contract and days', () {
+      final l = const LeedsUniSite().parse(feed);
+      expect(l.map((x) => x.id), ['EXAMP1001', 'EXAMP1002'], reason: 'the off-site link is dropped');
+      final a = l.first;
+      expect((a.title, a.reference, a.employer, a.location), ('Project Support Officer', 'EXAMP1001', 'University of Leeds', 'Leeds'));
+      expect(a.url, 'https://jobs.leeds.ac.uk/rss/click.aspx?ref=EXAMP1001');
+      expect(a.category, 'Administrative and Clerical Support');
+      expect((a.contract, l[1].contract), ('Permanent', 'Fixed term'));
+      expect((a.salaryMin, a.salaryMax), (26000, 28500));
+      expect((a.closing, a.posted), ('2026-12-13', '2026-11-27'));
+      final p = a.toPosting();
+      expect((p.posted, p.salaryText), ('2026-11-27', '£26,000 to £28,500 per annum'));
+      expect(p.description, contains('This is a permanent post.'));
+    });
+
+    test('an admin rule keeps only the admin post', () {
+      const rule = SiteWatchRule(id: 'l', name: 'Leeds admin', site: 'leeds-uni', categories: ['administrative']);
+      expect(const LeedsUniSite().parse(feed).where(rule.accepts).map((l) => l.id), ['EXAMP1001']);
+    });
+
+    test('a page that is not the feed is a feed problem', () {
+      expect(() => const LeedsUniSite().parse('<html>'), throwsA(isA<FeedException>()));
+    });
+
+    test('dates in words', () {
+      expect(dayIn('Closing Date: 05 Jan 2027'), '2027-01-05');
+      expect(dayIn('Mon, 1 March 2027'), '2027-03-01');
+      expect(dayIn('4 Decade 2026'), isNull);
     });
   });
 
