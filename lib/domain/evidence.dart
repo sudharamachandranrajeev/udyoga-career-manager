@@ -380,6 +380,7 @@ bool needsRefresh(Story s, {required String today}) {
 // ---- uses ----
 
 const storyUseKinds = <String, String>{
+  'cv': 'Tailored CV',
   'statement': 'Supporting statement',
   'application': 'Application',
   'interview': 'Interview',
@@ -445,4 +446,129 @@ List<String> usedInLines(List<StoryUse> uses, String storyId) {
         u.at.split('T').first,
       ].where((x) => x.isNotEmpty).join(' · '),
   ];
+}
+
+// ---- the AI story line (B5) ----
+
+/// The most tags a story brings to the AI line, to keep the prompt small.
+const maxTagsInStoryLine = 4;
+
+/// The standards [s] is tagged with, for the AI story line, e.g.
+/// "Evidences: NHS Constitution values: Compassion; Healthcare Leadership
+/// Model: Engaging the team." At most [max] tags (then "and N more");
+/// unknown tags are left out; '' when there is none. A person
+/// specification is named by its role, not its long heading.
+String storyTagLine(Story s, {List<EvidenceFramework> roles = const [], int max = maxTagsInStoryLine}) {
+  final named = <String>[];
+  for (final t in tagsOf(s)) {
+    final f = builtInFramework(t.framework) ?? roles.where((r) => r.id == t.framework).firstOrNull;
+    final title = f?.item(t.item)?.title ?? '';
+    if (f == null || title.isEmpty) continue;
+    named.add('${f.isRole ? 'Person specification' : f.name}: $title');
+  }
+  if (named.isEmpty) return '';
+  final shown = named.take(max).join('; ');
+  final more = named.length - max;
+  return 'Evidences: $shown${more > 0 ? '; and $more more' : ''}.';
+}
+
+// ---- stories a draft drew on (B5) ----
+
+List<String> _words(String text) => [
+  for (final w in text.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
+    if (w.isNotEmpty) w,
+];
+
+/// The distinctive phrases of [s]: each run of three words from its title,
+/// situation, task, action and result that holds at least one keyword
+/// (see [keywords]).
+Set<String> storyPhrases(Story s) {
+  final phrases = <String>{};
+  for (final part in [s.title, s.situation, s.task, s.action, s.result]) {
+    final w = _words(part);
+    for (var i = 0; i + 3 <= w.length; i++) {
+      final run = w.sublist(i, i + 3);
+      if (run.any((x) => x.length >= 4 && !_stop.contains(x))) phrases.add(run.join(' '));
+    }
+  }
+  return phrases;
+}
+
+/// True when [draft] shares at least [min] distinctive phrases with [s], or
+/// holds its title whole: a simple sign the draft drew on the story.
+bool draftDrawsOn(Story s, String draft, {int min = 2}) {
+  final text = ' ${_words(draft).join(' ')} ';
+  final title = _words(s.title).join(' ');
+  if (_words(s.title).length >= 3 && text.contains(' $title ')) return true;
+  var n = 0;
+  for (final p in storyPhrases(s)) {
+    if (text.contains(' $p ') && ++n >= min) return true;
+  }
+  return false;
+}
+
+/// The use kind for a story in a tailored draft: 'statement' when the
+/// cover letter or supporting statement drew on it, else 'cv'.
+String draftUseKind(Story s, {required String letter}) =>
+    letter.isNotEmpty && draftDrawsOn(s, letter) ? 'statement' : 'cv';
+
+// ---- weekly "what you handled" capture (C3) ----
+
+/// The weekly prompt's title and line. It asks what you handled, never
+/// for a "brag": some people turn away from that word.
+const handledTitle = 'What did you handle this week?';
+const handledLine = 'Nothing captured in the last 7 days. Two minutes: one line while it is fresh.';
+
+/// True when neither a story nor a win was captured in the [days] days up
+/// to [today] (yyyy-MM-dd): the check-in then offers the two-minute
+/// capture. Capture dates count, not when it happened, so an old story
+/// written up this week still counts as this week's.
+bool captureNudgeDue(
+  List<Story> stories, {
+  List<GrowthItem> wins = const [],
+  required String today,
+  int days = 7,
+}) {
+  final now = DateTime.tryParse(today);
+  if (now == null) return false;
+  final since = DateTime(now.year, now.month, now.day - days);
+  bool recent(String d) {
+    final at = DateTime.tryParse(d.length >= 10 ? d.substring(0, 10) : d);
+    return at != null && !at.isBefore(since);
+  }
+
+  return !stories.any((s) => !s.deleted && recent(s.added)) &&
+      !wins.any((w) => !w.deleted && w.kind == 'win' && recent(w.added));
+}
+
+/// A win is a Growth note of kind 'win', with [GrowthItem.added] the day it
+/// was written down. One from the quick capture also keeps the day it
+/// happened in [GrowthItem.done] and its framework tags in
+/// [GrowthItem.provider] (JSON, as [encodeTags]); both are empty on older
+/// wins. The columns are otherwise unused for notes, so no schema change.
+String winDate(GrowthItem w) => (w.done ?? '').isNotEmpty ? w.done! : w.added;
+
+List<StoryTag> winTags(GrowthItem w) =>
+    w.kind == 'win' && w.provider.startsWith('[') ? decodeTags(w.provider) : const [];
+
+/// The story source for one made from a win; its sourceId is the win's id.
+const winStorySource = 'win';
+
+/// The live story made from the win [w], if any.
+Story? storyFromWin(List<Story> stories, GrowthItem w) =>
+    stories.where((s) => !s.deleted && s.source == winStorySource && s.sourceId == w.id).firstOrNull;
+
+/// A STAR story draft from a win: the line as title and as the start of the
+/// Situation, the month it happened (yyyy-MM)
+/// and the same tags.
+typedef WinStoryDraft = ({String title, String situation, String happened, List<StoryTag> tags});
+
+WinStoryDraft storyDraftFromWin(GrowthItem w) {
+  final d = winDate(w);
+  return (
+    title: w.title.trim(),
+    situation: w.title.trim(),
+    happened: d.length >= 7 ? d.substring(0, 7) : d,
+    tags: winTags(w),
+  );
 }

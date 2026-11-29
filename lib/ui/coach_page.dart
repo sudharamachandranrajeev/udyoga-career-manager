@@ -159,19 +159,31 @@ class _CheckInCardState extends ConsumerState<_CheckInCard> {
     final c = widget.checkIn;
     final settings = ref.watch(checkInSettingsProvider).value;
     final digest = c == null || c.digest.isEmpty ? null : CheckInDigest.fromJson(decodeObject(c.digest));
+    final nudge = captureNudgeDue(
+      ref.watch(storiesProvider).value ?? const [],
+      wins: ref.watch(growthProvider).value ?? const [],
+      today: today(),
+    );
     return SectionCard(
       title: "Today's check-in",
       trailing: settings == null ? null : Text('Every day at ${settings.time}'),
       child: c == null
-          ? Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                icon: busy
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.wb_twilight_outlined),
-                label: const Text('How was your day?'),
-                onPressed: busy ? null : _start,
-              ),
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FilledButton.icon(
+                  icon: busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.wb_twilight_outlined),
+                  label: const Text('How was your day?'),
+                  onPressed: busy ? null : _start,
+                ),
+                if (nudge) CaptureStoryNudge(onTap: () => captureHandled(context, ref)),
+              ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,10 +207,30 @@ class _CheckInCardState extends ConsumerState<_CheckInCard> {
                   const SizedBox(height: 8),
                   Text(digest.summary, style: Theme.of(context).textTheme.bodySmall),
                 ],
+                if (nudge) CaptureStoryNudge(onTap: () => captureHandled(context, ref)),
               ],
             ),
     );
   }
+}
+
+/// The weekly two-minute prompt (plan C3, in place of B5's monthly one):
+/// nothing was captured in the last 7 days, so the check-in asks what you
+/// handled. The tile goes once a win is saved, so the page opens the
+/// capture from its own context, not the tile's.
+class CaptureStoryNudge extends StatelessWidget {
+  const CaptureStoryNudge({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: const ValueKey('capture-story-nudge'),
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.auto_stories_outlined),
+    title: const Text(handledTitle),
+    subtitle: const Text(handledLine),
+    onTap: onTap,
+  );
 }
 
 /// One question about the profile: pick a choice, type an answer or skip.
