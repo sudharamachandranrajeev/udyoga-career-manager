@@ -8,6 +8,7 @@ import '../app/providers.dart';
 import '../db/database.dart';
 import '../domain/conversations.dart';
 import '../domain/employers.dart';
+import '../domain/evidence.dart' show captureNudgeDue;
 import '../domain/pipeline.dart';
 import '../domain/profile.dart';
 import '../domain/visa_clock.dart';
@@ -26,6 +27,7 @@ import 'today_hero.dart';
 import 'todos.dart';
 import 'vidya_practice_ui.dart' show pendingPractiseProvider;
 import '../domain/tracks.dart';
+import 'story_editor.dart' show captureHandled;
 
 /// Next steps, from setting up to the day's chasing.
 List<({IconData icon, String text})> nextSteps({
@@ -399,6 +401,14 @@ class TodayPage extends ConsumerWidget {
                     onTap: () =>
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CoachPage())),
                   ),
+                if (eveningNow &&
+                    (checkIn == null || checkIn.entry.isEmpty) &&
+                    captureNudgeDue(
+                      ref.watch(storiesProvider).value ?? const [],
+                      wins: ref.watch(growthProvider).value ?? const [],
+                      today: today(),
+                    ))
+                  CaptureStoryNudge(onTap: () => captureHandled(context, ref)),
                 if (fromVidya > 0)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
