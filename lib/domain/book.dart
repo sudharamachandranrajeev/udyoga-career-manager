@@ -2,15 +2,17 @@ import 'dart:convert';
 
 import 'package:brahma_core/brahma_core.dart' hide Release, UpdateException, checksumsName, updaterProvider;
 import 'package:drift/drift.dart';
+import 'package:interview_engine/interview_engine.dart' show CoachPrefs, InterviewDevice, RoundSettings;
 
 import '../db/database.dart';
 import 'ai.dart';
 import 'companion_book.dart';
 import 'conversations.dart';
 import 'eligibility.dart';
+import 'evidence.dart';
 import 'feeds.dart';
 import 'insights.dart';
-import 'interview_plan.dart' show CoachPrefs, InterviewDevice, RoundSettings;
+import 'interview_book.dart';
 import 'job_identity.dart';
 import 'json.dart';
 import 'linkedin_export.dart';
@@ -23,6 +25,7 @@ import 'profile.dart';
 import 'resume.dart';
 import 'saved_searches.dart';
 import 'subscription.dart';
+import 'vidya_link.dart';
 import 'work_rights.dart';
 
 /// Pref keys. The prefs table is shared by every Brahma app, so Udyoga's
@@ -128,17 +131,19 @@ class CareerBook {
   /// The profile, with the candidate's ideas and wins from the Growth page
   /// as [CandidateProfile.notes], their story bank and the facts they have
   /// confirmed, so every AI request knows them.
-  Future<CandidateProfile> profile() async =>
-      CandidateProfile.fromJson(await pref<Map<String, Object?>>(PrefKeys.profile, const {})).copyWith(
-        notes: [
-          for (final n in await notes())
-            '${noteKinds[n.kind]}: ${n.title}${n.why.isEmpty ? '' : ' (${n.why})'}'
-                '${n.url.isEmpty ? '' : ' ${n.url}'}',
-        ],
-        stories: [for (final s in await stories()) CompanionBook.storyLine(s)],
-        confirmed: [for (final q in await questions(status: 'answered')) '${q.topic}: ${q.answer}'],
-        rights: await workRights(),
-      );
+  Future<CandidateProfile> profile() async {
+    final roles = roleFrameworks(await roleProfileRows());
+    return CandidateProfile.fromJson(await pref<Map<String, Object?>>(PrefKeys.profile, const {})).copyWith(
+      notes: [
+        for (final n in await notes())
+          '${noteKinds[n.kind]}: ${n.title}${n.why.isEmpty ? '' : ' (${n.why})'}'
+              '${n.url.isEmpty ? '' : ' ${n.url}'}',
+      ],
+      stories: [for (final s in await stories()) CompanionBook.storyLine(s, roles: roles)],
+      confirmed: [for (final q in await questions(status: 'answered')) '${q.topic}: ${q.answer}'],
+      rights: await workRights(),
+    );
+  }
 
   /// Passports, rights to work and languages.
   Future<WorkRights> workRights() async =>
@@ -157,7 +162,8 @@ class CareerBook {
             ..orderBy([(g) => OrderingTerm.desc(g.added)]))
           .get();
 
-  /// Saves an idea or win: new without [id].
+  /// Saves an idea or win: new without [id]. A win can carry the day it
+  /// [happened] and its framework [tags] (JSON, as encodeTags).
   Future<void> saveNote({
     String? id,
     required String kind,
@@ -165,6 +171,8 @@ class CareerBook {
     String detail = '',
     String url = '',
     required String added,
+    String? happened,
+    String tags = '',
   }) {
     final rowId = id ?? newId();
     return save(
@@ -177,6 +185,9 @@ class CareerBook {
         url: Value(url),
         status: const Value('planned'),
         added: added,
+        // A win's day it happened and framework tags (plan C3, see winDate).
+        done: Value(happened),
+        provider: Value(tags),
       ),
       rowId,
     );
@@ -694,6 +705,8 @@ class CareerBook {
         await _event(id, kind, summary.isNotEmpty ? summary : stage.label, at ?? '${date}T${_clock()}');
         if (stage == Stage.checks && from != Stage.checks) await startChecks(id, date);
         if (stage == Stage.accepted) await _flagOthers(a, date);
+        // A journey sent to Vidya hears where the application now stands.
+        if (stage != from) await refreshJobJourney(a.jobId, now: DateTime.now().toUtc().toIso8601String());
       });
 
   /// When to remind about an unsent application: two days before [closing]
@@ -762,8 +775,19 @@ class CareerBook {
         kind: kind,
         title: title,
         due: _formsDue.contains(kind) ? addWorkingDays(date, 5) : null,
+        refresh: false,
       );
     }
+    await _checksChanged(applicationId);
+  }
+
+  /// A journey sent to Vidya hears the checks' new state (its checks
+  /// stage shows them with due dates).
+  Future<void> _checksChanged(String applicationId) async {
+    final a = await (db.select(
+      db.jobApplications,
+    )..where((x) => x.id.equals(applicationId))).getSingleOrNull();
+    if (a != null) await refreshJobJourney(a.jobId, now: DateTime.now().toUtc().toIso8601String());
   }
 
   /// The checks on an application, in the order of [offerSteps], then any
@@ -788,6 +812,7 @@ class CareerBook {
     required String kind,
     required String title,
     String? due,
+    bool refresh = true,
   }) async {
     final id = newId();
     await save(
@@ -801,21 +826,30 @@ class CareerBook {
       ),
       id,
     );
+    if (refresh) await _checksChanged(applicationId);
     return id;
   }
 
   /// Sets a check's status; done ones record [today].
-  Future<void> setCheck(JobCheck c, String status, {required String today, String? due, String? notes}) =>
-      save(
-        db.jobChecks,
-        c.copyWith(
-          status: status,
-          done: Value(status == 'done' ? (c.done ?? today) : null),
-          due: due == null ? const Value.absent() : Value(due.isEmpty ? null : due),
-          notes: notes ?? c.notes,
-        ),
-        c.id,
-      );
+  Future<void> setCheck(
+    JobCheck c,
+    String status, {
+    required String today,
+    String? due,
+    String? notes,
+  }) async {
+    await save(
+      db.jobChecks,
+      c.copyWith(
+        status: status,
+        done: Value(status == 'done' ? (c.done ?? today) : null),
+        due: due == null ? const Value.absent() : Value(due.isEmpty ? null : due),
+        notes: notes ?? c.notes,
+      ),
+      c.id,
+    );
+    await _checksChanged(c.applicationId);
+  }
 
   /// Keeps a copy of [content]: the advert as it read or the application as
   /// sent.
@@ -1133,9 +1167,12 @@ class CareerBook {
     return null;
   }
 
-  /// Saves research on [employer] under the name the candidate's job uses.
-  Future<void> saveEmployerBrief(String employer, AiResult r, {required String at}) =>
-      saveReport('employer', {...r.data, 'employer': employer}, r.sources, at: at);
+  /// Saves research on [employer] under the name the candidate's job uses,
+  /// and sends its sourced points to Vidya with any job plan sent for it.
+  Future<void> saveEmployerBrief(String employer, AiResult r, {required String at}) async {
+    await saveReport('employer', {...r.data, 'employer': employer}, r.sources, at: at);
+    await refreshEmployerJourneys(employer, now: DateTime.now().toUtc().toIso8601String());
+  }
 
   Future<PayBaseline> payBaseline() async =>
       PayBaseline.fromJson(await pref<Map<String, Object?>>(PrefKeys.pay, const {}));
