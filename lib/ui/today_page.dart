@@ -27,6 +27,7 @@ import 'today_hero.dart';
 import 'todos.dart';
 import 'vidya_practice_ui.dart' show pendingPractiseProvider;
 import '../domain/tracks.dart';
+import 'story_editor.dart' show captureHandled;
 
 /// Next steps, from setting up to the day's chasing.
 List<({IconData icon, String text})> nextSteps({
@@ -402,8 +403,12 @@ class TodayPage extends ConsumerWidget {
                   ),
                 if (eveningNow &&
                     (checkIn == null || checkIn.entry.isEmpty) &&
-                    captureNudgeDue(ref.watch(storiesProvider).value ?? const [], today: today()))
-                  CaptureStoryNudge(onTap: () => captureThisMonth(context, ref)),
+                    captureNudgeDue(
+                      ref.watch(storiesProvider).value ?? const [],
+                      wins: ref.watch(growthProvider).value ?? const [],
+                      today: today(),
+                    ))
+                  CaptureStoryNudge(onTap: () => captureHandled(context, ref)),
                 if (fromVidya > 0)
                   ListTile(
                     contentPadding: EdgeInsets.zero,

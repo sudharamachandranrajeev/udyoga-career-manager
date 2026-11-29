@@ -234,7 +234,7 @@ void main() {
     await app.close();
   });
 
-  testWidgets('the check-in offers to capture a story from this month when none came in 30 days', (
+  testWidgets('the check-in asks what you handled when nothing came in 7 days, saved as a tagged win', (
     tester,
   ) async {
     final app = AppHarness(tester)..desktop();
@@ -249,36 +249,77 @@ void main() {
     );
     await app.run(home: const CoachPage());
     expect(find.byKey(const ValueKey('capture-story-nudge')), findsOneWidget);
+    expect(find.text(handledTitle), findsOneWidget);
+    expect(find.textContaining(RegExp('brag', caseSensitive: false)), findsNothing);
 
     await app.tap(find.byKey(const ValueKey('capture-story-nudge')));
-    expect(find.text('Capture a story'), findsOneWidget);
-    final month = today().substring(0, 7);
-    expect(find.widgetWithText(TextField, month), findsOneWidget);
-    await app.enter('Title', 'Tidy discharge lounge');
-    await app.enter('What you did', 'I sorted the lounge bookings so families knew when to come.');
-    await app.tapText('Save as checked');
+    expect(find.text('What you handled'), findsOneWidget);
+    expect(find.widgetWithText(TextField, today()), findsOneWidget);
+    await app.enter('One line', 'Found a bed for a patient stuck in the corridor');
+    await app.tapText('NHS Constitution values');
+    await app.tapText('Everyone counts');
+    await app.tapText('Save');
 
-    final saved = (await tester.runAsync(app.book.stories))!.firstWhere((s) => s.id != 's1');
-    expect(saved.happened, month);
-    // A story captured today: no nudge until the next quiet month.
+    final win = (await tester.runAsync(app.book.notes))!.single;
+    expect((win.kind, win.title), ('win', 'Found a bed for a patient stuck in the corridor'));
+    expect(winDate(win), today());
+    expect(winTags(win), [const StoryTag('nhs_values', 'everyone_counts')]);
+    // A win captured today: no prompt until the next quiet week.
     expect(find.byKey(const ValueKey('capture-story-nudge')), findsNothing);
     await app.close();
   });
 
-  testWidgets('no nudge when a story was captured this month', (tester) async {
+  testWidgets('no prompt when a win was captured this week', (tester) async {
     final app = AppHarness(tester)..desktop();
     await app.open(
-      seed: (book) async {
-        await book.save(
-          book.db.careerStories,
-          CareerStoriesCompanion.insert(id: 's1', title: 'Fresh story', added: today()),
-          's1',
-        );
-      },
+      seed: (book) => book.saveNote(kind: 'win', title: 'Covered reception at lunch', added: today()),
     );
     await app.run(home: const CoachPage());
     expect(find.text("Today's check-in"), findsOneWidget);
     expect(find.byKey(const ValueKey('capture-story-nudge')), findsNothing);
+    await app.close();
+  });
+
+  testWidgets('a win becomes a STAR story prefilled from it, and then shows it became a story', (
+    tester,
+  ) async {
+    final app = AppHarness(tester)..desktop();
+    await app.open(
+      seed: (book) => book.saveNote(
+        id: 'w1',
+        kind: 'win',
+        title: 'Sorted a double-booked clinic room',
+        added: '2026-11-02',
+        happened: '2026-10-14',
+        tags: encodeTags([const StoryTag('nhs_values', 'working_together')]),
+      ),
+    );
+    await app.run();
+    await app.go('Growth');
+    expect(find.text('Became a story'), findsNothing);
+
+    await app.tapText('Sorted a double-booked clinic room');
+    await app.tap(find.byKey(const ValueKey('win-to-story')));
+    expect(find.text('Capture a story'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Sorted a double-booked clinic room'), findsNWidgets(2));
+    expect(find.widgetWithText(TextField, '2026-10'), findsOneWidget);
+    final chip = tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Working together for patients'));
+    expect(chip.selected, isTrue);
+    await app.enter('What you did', 'I swapped one clinic to the spare room and told both teams.');
+    await app.tapText('Save as checked');
+
+    final story = (await tester.runAsync(app.book.stories))!.single;
+    expect((story.source, story.sourceId), (winStorySource, 'w1'));
+    expect(
+      (story.title, story.situation, story.happened),
+      ('Sorted a double-booked clinic room', 'Sorted a double-booked clinic room', '2026-10'),
+    );
+    expect(tagsOf(story), [const StoryTag('nhs_values', 'working_together')]);
+    expect(find.textContaining('Became a story'), findsOneWidget);
+
+    // Asked again, the win opens its story rather than a second one.
+    await app.tapText('Sorted a double-booked clinic room');
+    expect(find.text('Open the story'), findsOneWidget);
     await app.close();
   });
 }

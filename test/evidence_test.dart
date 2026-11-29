@@ -49,6 +49,32 @@ Story _story(
   happened: happened,
 );
 
+GrowthItem _win(
+  String id, {
+  String title = 'Handled a thing',
+  String kind = 'win',
+  String added = '2026-11-01',
+  String? happened,
+  List<StoryTag> tags = const [],
+  bool deleted = false,
+}) => GrowthItem(
+  id: id,
+  hlc: '',
+  deleted: deleted,
+  title: title,
+  kind: kind,
+  provider: tags.isEmpty ? '' : encodeTags(tags),
+  url: '',
+  why: '',
+  cost: '',
+  duration: '',
+  status: 'planned',
+  progress: 0,
+  done: happened,
+  path: '',
+  added: added,
+);
+
 /// Records the system prompt of each request; plans nothing.
 class _PlanAi implements Ai {
   final systems = <String>[];
@@ -573,19 +599,99 @@ void main() {
     });
   });
 
-  group('monthly capture nudge (B5)', () {
-    test('due when no story was added in the last 30 days', () {
+  group('weekly "what you handled" capture (C3)', () {
+    test('due when no story or win was captured in the last 7 days', () {
       expect(captureNudgeDue(const [], today: '2026-11-27'), isTrue);
-      expect(captureNudgeDue([_story('s1', added: '2026-10-28')], today: '2026-11-27'), isFalse);
-      expect(captureNudgeDue([_story('s1', added: '2026-10-27')], today: '2026-11-27'), isTrue);
-      expect(captureNudgeDue([_story('s1', added: '2026-11-20T09:30')], today: '2026-11-27'), isFalse);
+      expect(captureNudgeDue([_story('s1', added: '2026-11-20')], today: '2026-11-27'), isFalse);
+      expect(captureNudgeDue([_story('s1', added: '2026-11-19')], today: '2026-11-27'), isTrue);
+      expect(captureNudgeDue([_story('s1', added: '2026-11-26T09:30')], today: '2026-11-27'), isFalse);
+      expect(
+        captureNudgeDue(
+          const [],
+          wins: [_win('w1', added: '2026-11-21')],
+          today: '2026-11-27',
+        ),
+        isFalse,
+      );
+      expect(
+        captureNudgeDue(
+          const [],
+          wins: [_win('w1', added: '2026-11-19')],
+          today: '2026-11-27',
+        ),
+        isTrue,
+      );
     });
 
-    test('a story that happened long ago but was added this month counts', () {
+    test('capture date counts, not when it happened; ideas and deleted rows do not', () {
       expect(
         captureNudgeDue([_story('s1', added: '2026-11-25', happened: '2024-03')], today: '2026-11-27'),
         isFalse,
       );
+      expect(
+        captureNudgeDue(
+          const [],
+          wins: [_win('w1', added: '2026-11-25', happened: '2025-01-10')],
+          today: '2026-11-27',
+        ),
+        isFalse,
+      );
+      expect(
+        captureNudgeDue(
+          const [],
+          wins: [
+            _win('i1', kind: 'idea', added: '2026-11-25'),
+            _win('w2', added: '2026-11-25', deleted: true),
+          ],
+          today: '2026-11-27',
+        ),
+        isTrue,
+      );
+    });
+
+    test('a win becomes a STAR draft: title, Situation, month and tags carried', () {
+      const tags = [StoryTag('nhs_values', 'everyone_counts'), StoryTag('nhs_lmf', 'care_outcomes')];
+      final w = _win('w1', title: ' Sorted a double-booked clinic room ', happened: '2026-10-14', tags: tags);
+      final d = storyDraftFromWin(w);
+      expect(d.title, 'Sorted a double-booked clinic room');
+      expect(d.situation, 'Sorted a double-booked clinic room');
+      expect(d.happened, '2026-10');
+      expect(d.tags.toSet(), tags.toSet());
+      // An older win with no date or tags falls back to the day it was added.
+      final old = storyDraftFromWin(_win('w2', added: '2026-09-03'));
+      expect(old.happened, '2026-09');
+      expect(old.tags, isEmpty);
+    });
+
+    test('the story made from a win is found by its source', () {
+      final w = _win('w1');
+      expect(storyFromWin([_story('s1')], w), isNull);
+      final linked = _story('s2').copyWith(source: winStorySource, sourceId: const Value('w1'));
+      expect(storyFromWin([_story('s1'), linked], w)?.id, 's2');
+      expect(storyFromWin([linked.copyWith(deleted: true)], w), isNull);
+    });
+
+    test('the prompt says what you handled, never "brag"', () {
+      for (final copy in [handledTitle, handledLine]) {
+        expect(copy.toLowerCase(), isNot(contains('brag')));
+      }
+      expect(handledTitle.toLowerCase(), contains('handle'));
+    });
+
+    test('a quick-capture win keeps its date and tags through saveNote', () async {
+      final book = CareerBook(await Store.open(memoryDatabase()));
+      const tags = [StoryTag('nhs_values', 'everyone_counts')];
+      await book.saveNote(
+        kind: 'win',
+        title: 'Calmed a waiting family',
+        added: '2026-11-27',
+        happened: '2026-11-25',
+        tags: encodeTags(tags),
+      );
+      final w = (await book.notes()).single;
+      expect(winDate(w), '2026-11-25');
+      expect(winTags(w), tags);
+      expect((await book.profile()).notes.single, 'Win: Calmed a waiting family');
     });
   });
 }

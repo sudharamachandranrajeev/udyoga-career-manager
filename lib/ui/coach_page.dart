@@ -159,7 +159,11 @@ class _CheckInCardState extends ConsumerState<_CheckInCard> {
     final c = widget.checkIn;
     final settings = ref.watch(checkInSettingsProvider).value;
     final digest = c == null || c.digest.isEmpty ? null : CheckInDigest.fromJson(decodeObject(c.digest));
-    final nudge = captureNudgeDue(ref.watch(storiesProvider).value ?? const [], today: today());
+    final nudge = captureNudgeDue(
+      ref.watch(storiesProvider).value ?? const [],
+      wins: ref.watch(growthProvider).value ?? const [],
+      today: today(),
+    );
     return SectionCard(
       title: "Today's check-in",
       trailing: settings == null ? null : Text('Every day at ${settings.time}'),
@@ -178,7 +182,7 @@ class _CheckInCardState extends ConsumerState<_CheckInCard> {
                   label: const Text('How was your day?'),
                   onPressed: busy ? null : _start,
                 ),
-                if (nudge) CaptureStoryNudge(onTap: () => captureThisMonth(context, ref)),
+                if (nudge) CaptureStoryNudge(onTap: () => captureHandled(context, ref)),
               ],
             )
           : Column(
@@ -203,17 +207,17 @@ class _CheckInCardState extends ConsumerState<_CheckInCard> {
                   const SizedBox(height: 8),
                   Text(digest.summary, style: Theme.of(context).textTheme.bodySmall),
                 ],
-                if (nudge) CaptureStoryNudge(onTap: () => captureThisMonth(context, ref)),
+                if (nudge) CaptureStoryNudge(onTap: () => captureHandled(context, ref)),
               ],
             ),
     );
   }
 }
 
-/// The monthly nudge (plan B5): no story was captured in the last 30 days,
-/// so the check-in offers one from this month, while it is fresh. The
-/// tile goes once the story is saved, so the page opens the editor from
-/// its own context (see captureThisMonth), not the tile's.
+/// The weekly two-minute prompt (plan C3, in place of B5's monthly one):
+/// nothing was captured in the last 7 days, so the check-in asks what you
+/// handled. The tile goes once a win is saved, so the page opens the
+/// capture from its own context, not the tile's.
 class CaptureStoryNudge extends StatelessWidget {
   const CaptureStoryNudge({super.key, required this.onTap});
   final VoidCallback onTap;
@@ -223,15 +227,11 @@ class CaptureStoryNudge extends StatelessWidget {
     key: const ValueKey('capture-story-nudge'),
     contentPadding: EdgeInsets.zero,
     leading: const Icon(Icons.auto_stories_outlined),
-    title: const Text('Capture a story from this month'),
-    subtitle: const Text('No story in the last 30 days. Two minutes now saves an hour before an interview.'),
+    title: const Text(handledTitle),
+    subtitle: const Text(handledLine),
     onTap: onTap,
   );
 }
-
-/// Opens a new story dated this month (yyyy-MM).
-Future<bool> captureThisMonth(BuildContext context, WidgetRef ref) =>
-    editStory(context, ref, null, happened: today().substring(0, 7));
 
 /// One question about the profile: pick a choice, type an answer or skip.
 class _QuestionTile extends ConsumerWidget {
