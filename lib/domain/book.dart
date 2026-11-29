@@ -9,8 +9,10 @@ import 'ai.dart';
 import 'companion_book.dart';
 import 'conversations.dart';
 import 'eligibility.dart';
+import 'evidence.dart';
 import 'feeds.dart';
 import 'insights.dart';
+import 'interview_book.dart';
 import 'job_identity.dart';
 import 'json.dart';
 import 'linkedin_export.dart';
@@ -133,17 +135,19 @@ class CareerBook {
   /// The profile, with the candidate's ideas and wins from the Growth page
   /// as [CandidateProfile.notes], their story bank and the facts they have
   /// confirmed, so every AI request knows them.
-  Future<CandidateProfile> profile() async =>
-      CandidateProfile.fromJson(await pref<Map<String, Object?>>(PrefKeys.profile, const {})).copyWith(
-        notes: [
-          for (final n in await notes())
-            '${noteKinds[n.kind]}: ${n.title}${n.why.isEmpty ? '' : ' (${n.why})'}'
-                '${n.url.isEmpty ? '' : ' ${n.url}'}',
-        ],
-        stories: [for (final s in await stories()) CompanionBook.storyLine(s)],
-        confirmed: [for (final q in await questions(status: 'answered')) '${q.topic}: ${q.answer}'],
-        rights: await workRights(),
-      );
+  Future<CandidateProfile> profile() async {
+    final roles = roleFrameworks(await roleProfileRows());
+    return CandidateProfile.fromJson(await pref<Map<String, Object?>>(PrefKeys.profile, const {})).copyWith(
+      notes: [
+        for (final n in await notes())
+          '${noteKinds[n.kind]}: ${n.title}${n.why.isEmpty ? '' : ' (${n.why})'}'
+              '${n.url.isEmpty ? '' : ' ${n.url}'}',
+      ],
+      stories: [for (final s in await stories()) CompanionBook.storyLine(s, roles: roles)],
+      confirmed: [for (final q in await questions(status: 'answered')) '${q.topic}: ${q.answer}'],
+      rights: await workRights(),
+    );
+  }
 
   /// Passports, rights to work and languages.
   Future<WorkRights> workRights() async =>
@@ -162,7 +166,8 @@ class CareerBook {
             ..orderBy([(g) => OrderingTerm.desc(g.added)]))
           .get();
 
-  /// Saves an idea or win: new without [id].
+  /// Saves an idea or win: new without [id]. A win can carry the day it
+  /// [happened] and its framework [tags] (JSON, as encodeTags).
   Future<void> saveNote({
     String? id,
     required String kind,
@@ -170,6 +175,8 @@ class CareerBook {
     String detail = '',
     String url = '',
     required String added,
+    String? happened,
+    String tags = '',
   }) {
     final rowId = id ?? newId();
     return save(
@@ -182,6 +189,9 @@ class CareerBook {
         url: Value(url),
         status: const Value('planned'),
         added: added,
+        // A win's day it happened and framework tags (plan C3, see winDate).
+        done: Value(happened),
+        provider: Value(tags),
       ),
       rowId,
     );
