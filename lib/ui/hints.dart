@@ -24,7 +24,9 @@ const udyogaHints = <String, String>{
   'jobs.refresh': 'Check the job sites now.',
   'jobs.ai': 'Ask the AI to search LinkedIn, Indeed, national and public-sector boards for you.',
   'jobs.add': 'Paste a job link or the advert text.',
-  'jobs.employers': 'Their new openings, from NHS Jobs, their job board or careers page, show on Today.',
+  'jobs.employers':
+      'Their new openings, from NHS Jobs, their job board or careers page, show on Today. The radar button '
+      'there sets up job sites Udyoga reads by itself, such as HSC Jobs.',
   'today.watched': 'New openings at the employers you watch.',
   'jobs.portals': 'Open searches for your roles on the main job sites, in your browser.',
   'jobs.fit': 'How well the job fits you, 0 to 100. A star means the AI assessed it.',

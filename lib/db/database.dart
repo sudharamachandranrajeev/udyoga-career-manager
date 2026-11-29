@@ -83,7 +83,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
   ];
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -212,6 +212,16 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         }
         await m.createTable(careerStoryUses);
         await customStatement(_v14Index);
+      }
+      if (from < 15) {
+        // Career items from a helper app: the scam check and the reasons a
+        // thread was picked. Only if missing, so it can run again.
+        final have = await customSelect('PRAGMA table_info(career_conversations)')
+            .map((r) => r.read<String>('name'))
+            .get();
+        for (final c in [conversations.scam, conversations.reasons]) {
+          if (!have.contains(c.name)) await m.addColumn(conversations, c);
+        }
       }
     },
     // The background refresh opens the same file from another process (or

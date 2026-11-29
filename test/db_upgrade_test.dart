@@ -59,6 +59,9 @@ import 'package:udyoga/db/database.dart';
     14: {
       db.careerStories.actualTableName: [db.careerStories.tags.name, db.careerStories.happened.name],
     },
+    15: {
+      db.conversations.actualTableName: [db.conversations.scam.name, db.conversations.reasons.name],
+    },
   },
 );
 
@@ -127,14 +130,14 @@ void main() {
   setUp(() async => dir = await Directory.systemTemp.createTemp('udyoga-upgrade-'));
   tearDown(() => dir.delete(recursive: true));
 
-  test('today\'s schema is version 14', () {
+  test('today\'s schema is version 15', () {
     final db = AppDatabase(NativeDatabase.memory());
-    expect(db.schemaVersion, 14);
+    expect(db.schemaVersion, 15);
     addTearDown(db.close);
   });
 
-  for (var from = 1; from < 14; from++) {
-    test('version $from upgrades to 14 and keeps every row', () async {
+  for (var from = 1; from < 15; from++) {
+    test('version $from upgrades to 15 and keeps every row', () async {
       final file = File('${dir.path}/v$from.db');
       var db = AppDatabase(NativeDatabase(file));
       await db.customSelect('SELECT 1').get();
@@ -153,7 +156,7 @@ void main() {
               .get()) {
         await db.customStatement('DROP INDEX "${r.read<String>('name')}"');
       }
-      for (var v = 14; v > from; v--) {
+      for (var v = 15; v > from; v--) {
         for (final t in a.tables[v] ?? const <String>[]) {
           await db.customStatement('DROP TABLE "$t"');
         }
@@ -179,7 +182,7 @@ void main() {
 
       db = AppDatabase(NativeDatabase(file));
       await db.customSelect('SELECT 1').get();
-      expect((await db.customSelect('PRAGMA user_version').getSingle()).data.values.single, 14);
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).data.values.single, 15);
       final after = await _snapshot(db, columns);
       for (final t in columns.keys) {
         expect(after[t]!.length, 3, reason: '$t row count');
@@ -193,7 +196,7 @@ void main() {
       }
       await fresh.close();
       // ignore: avoid_print
-      print('v$from -> 14: ${columns.length} tables, ${columns.length * 3} rows kept');
+      print('v$from -> 15: ${columns.length} tables, ${columns.length * 3} rows kept');
       await db.close();
     });
   }

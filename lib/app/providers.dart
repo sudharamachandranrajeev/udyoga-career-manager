@@ -12,6 +12,9 @@ import '../db/database.dart';
 import '../domain/advisor.dart';
 import '../domain/bluesky.dart';
 import '../domain/career_file_sync.dart';
+import '../domain/career_handoff.dart';
+import '../domain/helper_drafts.dart';
+import '../domain/helper_posts.dart';
 import '../domain/book.dart';
 import '../domain/career_data.dart';
 import '../domain/ai.dart';
@@ -33,6 +36,7 @@ import '../domain/mail_transport.dart';
 import '../domain/pay.dart';
 import '../domain/profile.dart';
 import '../domain/recipes.dart';
+import '../domain/site_watch.dart';
 import '../domain/refresh.dart';
 import '../domain/route_refresh.dart';
 import '../domain/role_insight.dart';
@@ -252,9 +256,13 @@ class OpenThread extends Notifier<String?> {
 
 final openThreadProvider = NotifierProvider<OpenThread, String?>(OpenThread.new);
 
-/// What the user has sent by hand on LinkedIn lately (see [Pace]).
-final paceProvider = FutureProvider<Pace>((ref) {
+/// What the user has sent by hand on LinkedIn lately (see [Pace]); while a
+/// helper app sends for the user and its status.json is fresh, the
+/// helper's own budget instead.
+final paceProvider = FutureProvider<Pace>((ref) async {
   ref.watch(revisionProvider);
+  final li = ref.watch(helperStatusProvider).value?.usable('linkedin', DateTime.now());
+  if (li != null) return Pace.helper(messages: li.messages, invites: li.invites);
   return ref.watch(sessionProvider).book.pace(DateTime.now());
 });
 
@@ -274,6 +282,11 @@ final knownAtTargetsProvider = FutureProvider<List<KnownAt>>((ref) {
 final watchedEmployersProvider = FutureProvider<List<WatchedEmployer>>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.watchedEmployers();
+});
+
+final siteWatchRulesProvider = FutureProvider<List<SiteWatchRule>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.siteWatchRules();
 });
 
 /// The job-feed keys, the device-only ones (USAJOBS, Jooble) included.
@@ -515,6 +528,7 @@ class RefreshController extends Notifier<RefreshState> {
             sponsors: await ref.read(sponsorStoreProvider.future),
             secrets: s.keys.store,
             watch: EmployerWatch(s.book, client),
+            siteWatch: SiteWatch(s.db, client),
             recipes: () => recipeFetchFor(s.db, client),
             routes: RouteRefresh(client, s.db),
           ).run(
@@ -578,12 +592,100 @@ final sponsorRegisterProvider = FutureProvider<SponsorRegister?>((ref) async {
   }
 });
 
+/// Whether this device imports career items from a helper app (off by
+/// default; kept on this device only).
+final handoffEnabledProvider = FutureProvider<bool>(
+  (ref) async => await ref.watch(sessionProvider).db.localSetting(LocalKeys.careerHandoff) == 'on',
+);
+
+/// The career hand-off folder a helper app writes to, or null where there
+/// is none (phones).
+final handoffFolderProvider = Provider<String?>((ref) => defaultHandoffFolder());
+
+/// The helper app's status.json while the hand-off is on (read again every
+/// half minute), or null.
+final helperStatusProvider = FutureProvider<HelperStatus?>((ref) async {
+  final dir = ref.watch(handoffFolderProvider);
+  if (dir == null || !await ref.watch(handoffEnabledProvider.future)) return null;
+  final t = Timer(const Duration(seconds: 30), ref.invalidateSelf);
+  ref.onDispose(t.cancel);
+  return readHelperStatus(dir);
+});
+
+/// Imports career items from the hand-off folder: on start, on the hourly
+/// tick and, while switched on, soon after a helper drops a file (where the
+/// system can watch folders). [state] is the last result for Settings.
+class HandoffController extends Notifier<String> {
+  bool _running = false;
+
+  @override
+  String build() {
+    final dir = ref.watch(handoffFolderProvider);
+    if (dir == null || !(ref.watch(handoffEnabledProvider).value ?? false)) return '';
+    Timer? wait;
+    final subs = <StreamSubscription<FileSystemEvent>>[];
+    () async {
+      // inbox/ for career items, status/ for the helper's answers to drafts.
+      for (final sub in ['inbox', 'status']) {
+        try {
+          final d = Directory([dir, sub].join(Platform.pathSeparator));
+          await d.create(recursive: true);
+          if (!FileSystemEntity.isWatchSupported) continue;
+          subs.add(
+            d.watch().listen((_) {
+              wait?.cancel();
+              wait = Timer(const Duration(seconds: 1), () => run().catchError((_) => null).ignore());
+            }, onError: (_) {}),
+          );
+        } on FileSystemException {
+          // No watch; the timers still read the folder.
+        }
+      }
+    }();
+    // Answers to drafts also every minute, where folders cannot be watched.
+    final tick = Timer.periodic(const Duration(minutes: 1), (_) => run().catchError((_) => null).ignore());
+    ref.onDispose(() {
+      wait?.cancel();
+      tick.cancel();
+      for (final s in subs) {
+        s.cancel();
+      }
+    });
+    return '';
+  }
+
+  Future<HandoffReport?> run() async {
+    final dir = ref.read(handoffFolderProvider);
+    if (_running || dir == null || !await ref.read(handoffEnabledProvider.future)) return null;
+    _running = true;
+    try {
+      final book = ref.read(sessionProvider).book;
+      final r = await HandoffFolder(dir).run(book, today: today());
+      final answers = await book.importHelperStatuses(dir) + await book.importHelperPostStatuses(dir);
+      if (r.files > 0) state = 'Last import: $r.';
+      if (r.imported > 0 || answers > 0) {
+        ref.read(revisionProvider.notifier).bump();
+        ref.read(syncProvider.notifier).soon();
+      }
+      return r;
+    } catch (e) {
+      state = 'Could not read the folder: ${describeError(e)}';
+      rethrow;
+    } finally {
+      _running = false;
+    }
+  }
+}
+
+final handoffProvider = NotifierProvider<HandoffController, String>(HandoffController.new);
+
 /// Runs the routine refresh and the mail check now and then hourly while
 /// the app is open; each run does only what is due. Read once at start-up.
 final refreshTickerProvider = Provider<void>((ref) {
   void tick() {
     ref.read(refreshProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(mailSyncProvider.notifier).run().catchError((_) => null).ignore();
+    ref.read(handoffProvider.notifier).run().catchError((_) => null).ignore();
   }
 
   tick();

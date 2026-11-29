@@ -10500,6 +10500,26 @@ class $ConversationsTable extends Conversations with TableInfo<$ConversationsTab
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _scamMeta = const VerificationMeta('scam');
+  @override
+  late final GeneratedColumn<String> scam = GeneratedColumn<String>(
+    'scam',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _reasonsMeta = const VerificationMeta('reasons');
+  @override
+  late final GeneratedColumn<String> reasons = GeneratedColumn<String>(
+    'reasons',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10517,6 +10537,8 @@ class $ConversationsTable extends Conversations with TableInfo<$ConversationsTab
     jobId,
     lastAt,
     unread,
+    scam,
+    reasons,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10581,6 +10603,12 @@ class $ConversationsTable extends Conversations with TableInfo<$ConversationsTab
     if (data.containsKey('unread')) {
       context.handle(_unreadMeta, unread.isAcceptableOrUnknown(data['unread']!, _unreadMeta));
     }
+    if (data.containsKey('scam')) {
+      context.handle(_scamMeta, scam.isAcceptableOrUnknown(data['scam']!, _scamMeta));
+    }
+    if (data.containsKey('reasons')) {
+      context.handle(_reasonsMeta, reasons.isAcceptableOrUnknown(data['reasons']!, _reasonsMeta));
+    }
     return context;
   }
 
@@ -10608,6 +10636,8 @@ class $ConversationsTable extends Conversations with TableInfo<$ConversationsTab
       jobId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}job_id']),
       lastAt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_at'])!,
       unread: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}unread'])!,
+      scam: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}scam'])!,
+      reasons: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}reasons'])!,
     );
   }
 
@@ -10633,7 +10663,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   final String account;
 
   /// api (sent and received by Udyoga) | manual (logged by the user) |
-  /// import (from an export file)
+  /// import (from an export file) | helper (from a helper app on this
+  /// computer, through the career hand-off folder: docs/handoff.md)
   final String mode;
 
   /// The channel's own thread id (a Gmail thread, a Bluesky convo), so a
@@ -10653,6 +10684,15 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   /// Time of the newest message, for sorting.
   final String lastAt;
   final int unread;
+
+  /// The scam check a helper app ran on the thread, as JSON
+  /// {"level": "caution" | "high", "signs": [...]}; '' when none was run or
+  /// nothing was found. Since schema 14.
+  final String scam;
+
+  /// Why a helper app picked the thread as career-related, as a JSON list
+  /// of short reasons; '' for threads from anywhere else. Since schema 14.
+  final String reasons;
   const Conversation({
     required this.id,
     required this.hlc,
@@ -10669,6 +10709,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     this.jobId,
     required this.lastAt,
     required this.unread,
+    required this.scam,
+    required this.reasons,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10696,6 +10738,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     }
     map['last_at'] = Variable<String>(lastAt);
     map['unread'] = Variable<int>(unread);
+    map['scam'] = Variable<String>(scam);
+    map['reasons'] = Variable<String>(reasons);
     return map;
   }
 
@@ -10716,6 +10760,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       jobId: jobId == null && nullToAbsent ? const Value.absent() : Value(jobId),
       lastAt: Value(lastAt),
       unread: Value(unread),
+      scam: Value(scam),
+      reasons: Value(reasons),
     );
   }
 
@@ -10737,6 +10783,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       jobId: serializer.fromJson<String?>(json['jobId']),
       lastAt: serializer.fromJson<String>(json['lastAt']),
       unread: serializer.fromJson<int>(json['unread']),
+      scam: serializer.fromJson<String>(json['scam']),
+      reasons: serializer.fromJson<String>(json['reasons']),
     );
   }
   @override
@@ -10758,6 +10806,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       'jobId': serializer.toJson<String?>(jobId),
       'lastAt': serializer.toJson<String>(lastAt),
       'unread': serializer.toJson<int>(unread),
+      'scam': serializer.toJson<String>(scam),
+      'reasons': serializer.toJson<String>(reasons),
     };
   }
 
@@ -10777,6 +10827,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     Value<String?> jobId = const Value.absent(),
     String? lastAt,
     int? unread,
+    String? scam,
+    String? reasons,
   }) => Conversation(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -10793,6 +10845,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     jobId: jobId.present ? jobId.value : this.jobId,
     lastAt: lastAt ?? this.lastAt,
     unread: unread ?? this.unread,
+    scam: scam ?? this.scam,
+    reasons: reasons ?? this.reasons,
   );
   Conversation copyWithCompanion(ConversationsCompanion data) {
     return Conversation(
@@ -10811,6 +10865,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       jobId: data.jobId.present ? data.jobId.value : this.jobId,
       lastAt: data.lastAt.present ? data.lastAt.value : this.lastAt,
       unread: data.unread.present ? data.unread.value : this.unread,
+      scam: data.scam.present ? data.scam.value : this.scam,
+      reasons: data.reasons.present ? data.reasons.value : this.reasons,
     );
   }
 
@@ -10831,7 +10887,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           ..write('followUp: $followUp, ')
           ..write('jobId: $jobId, ')
           ..write('lastAt: $lastAt, ')
-          ..write('unread: $unread')
+          ..write('unread: $unread, ')
+          ..write('scam: $scam, ')
+          ..write('reasons: $reasons')
           ..write(')'))
         .toString();
   }
@@ -10853,6 +10911,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     jobId,
     lastAt,
     unread,
+    scam,
+    reasons,
   );
   @override
   bool operator ==(Object other) =>
@@ -10872,7 +10932,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           other.followUp == this.followUp &&
           other.jobId == this.jobId &&
           other.lastAt == this.lastAt &&
-          other.unread == this.unread);
+          other.unread == this.unread &&
+          other.scam == this.scam &&
+          other.reasons == this.reasons);
 }
 
 class ConversationsCompanion extends UpdateCompanion<Conversation> {
@@ -10891,6 +10953,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   final Value<String?> jobId;
   final Value<String> lastAt;
   final Value<int> unread;
+  final Value<String> scam;
+  final Value<String> reasons;
   final Value<int> rowid;
   const ConversationsCompanion({
     this.id = const Value.absent(),
@@ -10908,6 +10972,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.jobId = const Value.absent(),
     this.lastAt = const Value.absent(),
     this.unread = const Value.absent(),
+    this.scam = const Value.absent(),
+    this.reasons = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ConversationsCompanion.insert({
@@ -10926,6 +10992,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.jobId = const Value.absent(),
     required String lastAt,
     this.unread = const Value.absent(),
+    this.scam = const Value.absent(),
+    this.reasons = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        channel = Value(channel),
@@ -10946,6 +11014,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Expression<String>? jobId,
     Expression<String>? lastAt,
     Expression<int>? unread,
+    Expression<String>? scam,
+    Expression<String>? reasons,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10964,6 +11034,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       if (jobId != null) 'job_id': jobId,
       if (lastAt != null) 'last_at': lastAt,
       if (unread != null) 'unread': unread,
+      if (scam != null) 'scam': scam,
+      if (reasons != null) 'reasons': reasons,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10984,6 +11056,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Value<String?>? jobId,
     Value<String>? lastAt,
     Value<int>? unread,
+    Value<String>? scam,
+    Value<String>? reasons,
     Value<int>? rowid,
   }) {
     return ConversationsCompanion(
@@ -11002,6 +11076,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       jobId: jobId ?? this.jobId,
       lastAt: lastAt ?? this.lastAt,
       unread: unread ?? this.unread,
+      scam: scam ?? this.scam,
+      reasons: reasons ?? this.reasons,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11054,6 +11130,12 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     if (unread.present) {
       map['unread'] = Variable<int>(unread.value);
     }
+    if (scam.present) {
+      map['scam'] = Variable<String>(scam.value);
+    }
+    if (reasons.present) {
+      map['reasons'] = Variable<String>(reasons.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11078,6 +11160,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
           ..write('jobId: $jobId, ')
           ..write('lastAt: $lastAt, ')
           ..write('unread: $unread, ')
+          ..write('scam: $scam, ')
+          ..write('reasons: $reasons, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11331,11 +11415,12 @@ class ThreadMessage extends DataClass implements Insertable<ThreadMessage> {
   /// When it was sent; for a logged message, when the user says it was.
   final String sentAt;
 
-  /// api | manual | import | ai_draft
+  /// api | manual | import | ai_draft | helper
   final String source;
 
   /// logged | invite (a LinkedIn connection note, logged) | draft | queued |
-  /// sent | failed | received
+  /// sent | failed | received; through a helper app also sending | waiting |
+  /// cancelled (docs/handoff.md)
   final String status;
 
   /// The provider's message id (Message-ID...), so nothing is stored twice.
@@ -21848,6 +21933,8 @@ typedef $$ConversationsTableCreateCompanionBuilder = ConversationsCompanion Func
   Value<String?> jobId,
   required String lastAt,
   Value<int> unread,
+  Value<String> scam,
+  Value<String> reasons,
   Value<int> rowid,
 });
 typedef $$ConversationsTableUpdateCompanionBuilder = ConversationsCompanion Function({
@@ -21866,6 +21953,8 @@ typedef $$ConversationsTableUpdateCompanionBuilder = ConversationsCompanion Func
   Value<String?> jobId,
   Value<String> lastAt,
   Value<int> unread,
+  Value<String> scam,
+  Value<String> reasons,
   Value<int> rowid,
 });
 
@@ -21921,6 +22010,12 @@ class $$ConversationsTableFilterComposer extends Composer<_$AppDatabase, $Conver
 
   ColumnFilters<int> get unread =>
       $composableBuilder(column: $table.unread, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get scam =>
+      $composableBuilder(column: $table.scam, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get reasons =>
+      $composableBuilder(column: $table.reasons, builder: (column) => ColumnFilters(column));
 }
 
 class $$ConversationsTableOrderingComposer extends Composer<_$AppDatabase, $ConversationsTable> {
@@ -21975,6 +22070,12 @@ class $$ConversationsTableOrderingComposer extends Composer<_$AppDatabase, $Conv
 
   ColumnOrderings<int> get unread =>
       $composableBuilder(column: $table.unread, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get scam =>
+      $composableBuilder(column: $table.scam, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get reasons =>
+      $composableBuilder(column: $table.reasons, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ConversationsTableAnnotationComposer extends Composer<_$AppDatabase, $ConversationsTable> {
@@ -22023,6 +22124,11 @@ class $$ConversationsTableAnnotationComposer extends Composer<_$AppDatabase, $Co
       $composableBuilder(column: $table.lastAt, builder: (column) => column);
 
   GeneratedColumn<int> get unread => $composableBuilder(column: $table.unread, builder: (column) => column);
+
+  GeneratedColumn<String> get scam => $composableBuilder(column: $table.scam, builder: (column) => column);
+
+  GeneratedColumn<String> get reasons =>
+      $composableBuilder(column: $table.reasons, builder: (column) => column);
 }
 
 class $$ConversationsTableTableManager
@@ -22065,6 +22171,8 @@ class $$ConversationsTableTableManager
                 Value<String?> jobId = const Value.absent(),
                 Value<String> lastAt = const Value.absent(),
                 Value<int> unread = const Value.absent(),
+                Value<String> scam = const Value.absent(),
+                Value<String> reasons = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion(
                 id: id,
@@ -22082,6 +22190,8 @@ class $$ConversationsTableTableManager
                 jobId: jobId,
                 lastAt: lastAt,
                 unread: unread,
+                scam: scam,
+                reasons: reasons,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -22101,6 +22211,8 @@ class $$ConversationsTableTableManager
                 Value<String?> jobId = const Value.absent(),
                 required String lastAt,
                 Value<int> unread = const Value.absent(),
+                Value<String> scam = const Value.absent(),
+                Value<String> reasons = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion.insert(
                 id: id,
@@ -22118,6 +22230,8 @@ class $$ConversationsTableTableManager
                 jobId: jobId,
                 lastAt: lastAt,
                 unread: unread,
+                scam: scam,
+                reasons: reasons,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

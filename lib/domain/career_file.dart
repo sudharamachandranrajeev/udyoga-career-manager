@@ -7,6 +7,7 @@ import 'book.dart';
 import 'employers.dart';
 import 'json.dart';
 import 'profile.dart';
+import 'site_watch.dart';
 import 'todos.dart';
 import 'work_rights.dart';
 
@@ -23,7 +24,9 @@ import 'work_rights.dart';
 ///   "languages": [{"language": "French", "level": "fluent"}],
 ///   "todos": [{"id": "renew-licence", "title": "Renew licence", "notes": "", "due": "2027-03-01"}],
 ///   "watchEmployers": [{"id": "example-health-trust", "name": "Example Health Trust",
-///                       "aliases": ["Example Health"], "why": "", "sources": ["nhs"], "keywords": []}]
+///                       "aliases": ["Example Health"], "why": "", "sources": ["nhs"], "keywords": []}],
+///   "siteWatches": [{"id": "hsc-band-3-4", "name": "HSC Band 3-4", "site": "hscni",
+///                    "bands": ["3", "4"], "contracts": ["Permanent", "waiting list"]}]
 /// }
 /// ```
 ///
@@ -51,6 +54,7 @@ class CareerFileSettings {
     this.areas,
     this.radiusMiles,
     this.watchEmployers = const [],
+    this.siteWatches = const [],
   });
 
   /// Null when the file does not say.
@@ -69,6 +73,9 @@ class CareerFileSettings {
   final List<HomeArea>? areas;
   final int? radiusMiles;
   final List<WatchedEmployer> watchEmployers;
+
+  /// Site-watch rules (lib/domain/site_watch.dart).
+  final List<SiteWatchRule> siteWatches;
 
   factory CareerFileSettings.fromJson(Json j) {
     final t = obj(j['targets']);
@@ -96,6 +103,10 @@ class CareerFileSettings {
       watchEmployers: [
         for (final o in objs(j['watchEmployers']))
           if (WatchedEmployer.fromJson(o) case final e when e.id.isNotEmpty && e.name.isNotEmpty) e,
+      ],
+      siteWatches: [
+        for (final o in objs(j['siteWatches']))
+          if (SiteWatchRule.fromJson(o) case final w when w.id.isNotEmpty && w.site.isNotEmpty) w,
       ],
       countries: list(t, 'countries')?.map(countryCode).where((c) => c.isNotEmpty).toList(),
       salaryFloor: switch (intOf(t['salaryFloor'] ?? t['salaryMin'])) {
@@ -185,6 +196,7 @@ class CareerFileResult {
     this.rights = false,
     this.todos = 0,
     this.employers = 0,
+    this.siteWatches = 0,
   });
   final String path;
   final bool profile, rights;
@@ -192,6 +204,9 @@ class CareerFileResult {
 
   /// Watched employers added or updated.
   final int employers;
+
+  /// Site-watch rules added or updated.
+  final int siteWatches;
 }
 
 /// Reads the career file from the candidate's folders and applies it.
@@ -263,6 +278,14 @@ class CareerFile {
     if (profile || rights) await book.rescoreJobs(today: today);
     final todos = await book.importTodos(s.todos, today: today);
     final employers = await book.importWatchedEmployers(s.watchEmployers);
-    return CareerFileResult(path: path, profile: profile, rights: rights, todos: todos, employers: employers);
+    final watches = await book.importSiteWatchRules(s.siteWatches);
+    return CareerFileResult(
+      path: path,
+      profile: profile,
+      rights: rights,
+      todos: todos,
+      employers: employers,
+      siteWatches: watches,
+    );
   }
 }
