@@ -310,8 +310,9 @@ class HeadlessRefresh {
     const shown = 3;
     return [
       '${parts.join(' and ')}.',
-      if (watched.isNotEmpty) 'Your site watch found: ${watched.take(shown).join('; ')}'
-          '${watched.length > shown ? ' and ${watched.length - shown} more' : ''}.',
+      if (watched.isNotEmpty)
+        'Your site watch found: ${watched.take(shown).join('; ')}'
+            '${watched.length > shown ? ' and ${watched.length - shown} more' : ''}.',
     ].join(' ');
   }
 

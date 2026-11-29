@@ -35,10 +35,7 @@ class _SiteWatchPageState extends ConsumerState<SiteWatchPage> {
       showToast(
         context,
         added.isEmpty ? 'No new posts' : '${added.length} new ${added.length == 1 ? 'post' : 'posts'} saved',
-        description: [
-          '${r.listed} listed, ${r.postings.length} fit your rules.',
-          ...r.problems,
-        ].join(' '),
+        description: ['${r.listed} listed, ${r.postings.length} fit your rules.', ...r.problems].join(' '),
         status: r.problems.isEmpty ? Status.good : Status.warning,
       );
     } finally {
@@ -129,7 +126,8 @@ class _RuleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final small = Theme.of(context).textTheme.bodySmall;
-    final open = jobs.where((j) => j.status != 'dismissed').toList()..sort((a, b) => b.found.compareTo(a.found));
+    final open = jobs.where((j) => j.status != 'dismissed').toList()
+      ..sort((a, b) => b.found.compareTo(a.found));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -106,7 +106,8 @@ void main() {
     });
 
     test('a link off the site is replaced by the post on the site', () {
-      final page = hscPage([hscArticle(id: '9', title: 'X')]).replaceFirst('href="/Job/9/x"', 'href="https://evil.example/x"');
+      final page = hscPage([hscArticle(id: '9', title: 'X')])
+          .replaceFirst('href="/Job/9/x"', 'href="https://evil.example/x"');
       expect(const HscJobsSite().parse(page).single.url, 'https://jobs.hscni.net/Job/9');
     });
 
@@ -148,7 +149,10 @@ ${item('Research Fellow', 'EXAMP1002', 'Research', 'A fixed-term post for 24 mon
       final l = const LeedsUniSite().parse(feed);
       expect(l.map((x) => x.id), ['EXAMP1001', 'EXAMP1002'], reason: 'the off-site link is dropped');
       final a = l.first;
-      expect((a.title, a.reference, a.employer, a.location), ('Project Support Officer', 'EXAMP1001', 'University of Leeds', 'Leeds'));
+      expect(
+        (a.title, a.reference, a.employer, a.location),
+        ('Project Support Officer', 'EXAMP1001', 'University of Leeds', 'Leeds'),
+      );
       expect(a.url, 'https://jobs.leeds.ac.uk/rss/click.aspx?ref=EXAMP1001');
       expect(a.category, 'Administrative and Clerical Support');
       expect((a.contract, l[1].contract), ('Permanent', 'Fixed term'));
@@ -160,7 +164,12 @@ ${item('Research Fellow', 'EXAMP1002', 'Research', 'A fixed-term post for 24 mon
     });
 
     test('an admin rule keeps only the admin post', () {
-      const rule = SiteWatchRule(id: 'l', name: 'Leeds admin', site: 'leeds-uni', categories: ['administrative']);
+      const rule = SiteWatchRule(
+        id: 'l',
+        name: 'Leeds admin',
+        site: 'leeds-uni',
+        categories: ['administrative'],
+      );
       expect(const LeedsUniSite().parse(feed).where(rule.accepts).map((l) => l.id), ['EXAMP1001']);
     });
 
@@ -205,7 +214,14 @@ ${item('Research Fellow', 'EXAMP1002', 'Research', 'A fixed-term post for 24 mon
     test('JSON keeps every part', () {
       final back = SiteWatchRule.fromJson(band34.copyWith(words: ['admin'], on: false).toJson());
       expect(back.toJson(), band34.copyWith(words: ['admin'], on: false).toJson());
-      expect(SiteWatchRule.fromJson({'id': 'x', 'site': 'hscni', 'bands': ['Band 3', 'nonsense']}).bands, ['3']);
+      expect(
+        SiteWatchRule.fromJson({
+          'id': 'x',
+          'site': 'hscni',
+          'bands': ['Band 3', 'nonsense'],
+        }).bands,
+        ['3'],
+      );
     });
   });
 
@@ -254,7 +270,9 @@ ${item('Research Fellow', 'EXAMP1002', 'Research', 'A fixed-term post for 24 mon
     late CareerBook book;
     setUp(() async {
       book = CareerBook(await Store.open(memoryDatabase()));
-      await book.saveProfile(sampleProfile.copyWith(targets: sampleProfile.targets.copyWith(countries: ['GB'])));
+      await book.saveProfile(
+        sampleProfile.copyWith(targets: sampleProfile.targets.copyWith(countries: ['GB'])),
+      );
       await book.saveSiteWatchRule(band34);
     });
 
@@ -282,7 +300,12 @@ ${item('Research Fellow', 'EXAMP1002', 'Research', 'A fixed-term post for 24 mon
     test('the notification names the first posts', () {
       final lines = [
         for (var i = 1; i <= 4; i++)
-          HeadlessRefresh.siteHitLine((title: 'Post $i', employer: 'Trust', closing: '2026-12-0$i', rules: const [])),
+          HeadlessRefresh.siteHitLine((
+            title: 'Post $i',
+            employer: 'Trust',
+            closing: '2026-12-0$i',
+            rules: const [],
+          )),
       ];
       expect(
         HeadlessRefresh.alertText(added: 4, due: 0, watched: lines),

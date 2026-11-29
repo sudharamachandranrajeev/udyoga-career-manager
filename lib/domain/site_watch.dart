@@ -261,7 +261,13 @@ class HscJobsSite extends WatchSite {
   @override
   List<String> get bandChoices => const ['2', '3', '4', '5', '6', '7', '8a', '8b', '8c', '8d'];
   @override
-  List<String> get contractChoices => const ['Permanent', 'To create a waiting list', 'Temporary', 'Fixed Term', 'Bank'];
+  List<String> get contractChoices => const [
+    'Permanent',
+    'To create a waiting list',
+    'Temporary',
+    'Fixed Term',
+    'Bank',
+  ];
   @override
   List<String> get categoryChoices => const [
     'Administration & Clerical',
@@ -296,13 +302,16 @@ class HscJobsSite extends WatchSite {
         facts[label] = value;
         if (label == 'salary') salary.addAll(RegExp(r'£\s?([\d,]+)').allMatches(value).map((m) => m[1]!));
       }
-      final band = RegExp(r'Band\s+\w+', caseSensitive: false).firstMatch(facts['salary'] ?? '')?[0] ?? tag(1);
+      final band =
+          RegExp(r'Band\s+\w+', caseSensitive: false).firstMatch(facts['salary'] ?? '')?[0] ?? tag(1);
       int? pounds(String s) => int.tryParse(s.replaceAll(',', ''));
       final min = salary.isEmpty ? null : pounds(salary.first);
       // Only links on the site itself: a changed or tampered page must not
       // send the candidate somewhere else.
       final resolved = listUrl.resolve(link?.attributes['href'] ?? '/Job/$id');
-      final href = resolved.scheme == 'https' && resolved.host == listUrl.host ? resolved.toString() : '/Job/$id';
+      final href = resolved.scheme == 'https' && resolved.host == listUrl.host
+          ? resolved.toString()
+          : '/Job/$id';
       out.add(
         SiteListing(
           site: this.id,
@@ -329,7 +338,8 @@ class HscJobsSite extends WatchSite {
   static String _text(dom.Element? e) => e == null ? '' : e.text.replaceAll(RegExp(r'\s+'), ' ').trim();
 
   /// "Belfast-Health-&amp;-Social-Care-Trust" as "Belfast Health & Social Care Trust".
-  static String _undash(String s) => htmlToText(s).replaceAll('-', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String _undash(String s) =>
+      htmlToText(s).replaceAll('-', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 const _months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -341,7 +351,12 @@ String? dayIn(String s) {
     final word = m[2]!.toLowerCase();
     final i = _months.indexOf(word.substring(0, 3));
     // "Sept" and "June" are fine; "Decade" is not a month.
-    if (i < 0 || !(word.length == 3 || 'january february march april may june july august september october november december sept'.split(' ').contains(word))) continue;
+    if (i < 0 ||
+        !(word.length == 3 ||
+            'january february march april may june july august september october november december sept'
+                .split(' ')
+                .contains(word)))
+      continue;
     final day = '${m[3]}-${(i + 1).toString().padLeft(2, '0')}-${m[1]!.padLeft(2, '0')}';
     if (isDay(day)) return day;
   }
@@ -398,7 +413,10 @@ class LeedsUniSite extends WatchSite {
       final reference = ref?[1] ?? link.queryParameters['ref'] ?? '';
       final advert = htmlToText(text(item, 'description'));
       final pay = RegExp(r'Salary:\s*([^\n]+)').firstMatch(advert)?[1]?.trim() ?? '';
-      final pounds = RegExp(r'£\s?([\d,]+)').allMatches(pay).map((m) => int.tryParse(m[1]!.replaceAll(',', ''))).toList();
+      final pounds = RegExp(r'£\s?([\d,]+)')
+          .allMatches(pay)
+          .map((m) => int.tryParse(m[1]!.replaceAll(',', '')))
+          .toList();
       final closing = RegExp(r'Closing Date:\s*([^\n]+)').firstMatch(advert)?[1] ?? '';
       final words = advert.toLowerCase();
       out.add(
@@ -428,6 +446,7 @@ class LeedsUniSite extends WatchSite {
     return out;
   }
 }
+
 /// The sites Udyoga can watch, by id.
 const watchSites = <String, WatchSite>{'hscni': HscJobsSite(), 'leeds-uni': LeedsUniSite()};
 
@@ -508,7 +527,9 @@ extension SiteWatchBook on CareerBook {
     final rows = await (db.select(db.prefs)..where((p) => p.id.like('$prefix%') & p.deleted.not())).get();
     return [
       for (final r in rows)
-        if (SiteWatchRule.fromJson(decodeObject(r.value)) case final w when w.id.isNotEmpty && w.site.isNotEmpty) w,
+        if (SiteWatchRule.fromJson(decodeObject(r.value)) case final w
+            when w.id.isNotEmpty && w.site.isNotEmpty)
+          w,
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
@@ -526,12 +547,17 @@ extension SiteWatchBook on CareerBook {
       final key = '$prefix${s.id}';
       final known = await (db.select(db.prefs)..where((p) => p.id.equals(key))).getSingleOrNull();
       final mark = s.fingerprint;
-      if (known != null && (known.deleted || SiteWatchRule.fromJson(decodeObject(known.value)).seed == mark)) {
+      if (known != null &&
+          (known.deleted || SiteWatchRule.fromJson(decodeObject(known.value)).seed == mark)) {
         continue;
       }
       await save(
         db.prefs,
-        PrefsCompanion.insert(id: key, value: jsonEncode(s.copyWith(seed: mark).toJson()), deleted: const Value(false)),
+        PrefsCompanion.insert(
+          id: key,
+          value: jsonEncode(s.copyWith(seed: mark).toJson()),
+          deleted: const Value(false),
+        ),
         key,
       );
       wrote++;
