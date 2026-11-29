@@ -17,7 +17,11 @@ import 'recipes.dart';
 import 'role_search.dart';
 import 'route_refresh.dart';
 import 'saved_searches.dart';
+import 'site_watch.dart';
 import 'sponsors.dart';
+
+/// A new post the site watch found, for the report and the notification.
+typedef SiteHit = ({String title, String employer, String? closing, List<String> rules});
 
 /// What a refresh did.
 class RefreshReport {
@@ -37,8 +41,12 @@ class RefreshReport {
   bool aiElsewhere = false;
   final problems = <String>[];
 
+  /// The new posts the site watch found (also counted in [added]).
+  final siteHits = <SiteHit>[];
+
   String get summary => [
     if (added > 0) '$added new ${added == 1 ? 'job' : 'jobs'}' else 'No new jobs',
+    if (siteHits.isNotEmpty) '${siteHits.length} from your site watch',
     if (aiSearched) 'AI search done',
     if (mapRefreshed) 'career map updated',
     if (routesRead) 'route tables updated',
@@ -91,6 +99,7 @@ class Refresher {
     this.sponsors,
     this.secrets,
     this.watch,
+    this.siteWatch,
     this.recipes,
     this.routes,
     this.leaseOnly = false,
@@ -105,6 +114,10 @@ class Refresher {
 
   /// The employer watch, run with the feeds; null leaves it out.
   final EmployerWatch? watch;
+
+  /// The site watch (job portals read by Udyoga itself), run with the
+  /// feeds; null leaves it out.
+  final SiteWatch? siteWatch;
 
   /// The user's fetch recipes, run with the feeds; null leaves them out.
   final Future<RecipeFetch?> Function()? recipes;
@@ -165,6 +178,31 @@ class Refresher {
           added = [...added, ...await book.importPostings(w.postings, p, today: today)];
           // The feeds count as checked when either part answered.
           if (!answered && w.asked > w.failed) answered = true;
+        }
+      }
+      if (siteWatch != null) {
+        final rules = [
+          for (final r in await book.siteWatchRules())
+            if (r.on) r,
+        ];
+        if (rules.isNotEmpty) {
+          onProgress?.call('Checking the job sites you watch…');
+          final s = await siteWatch!.run(rules);
+          report
+            ..found += s.postings.length
+            ..problems.addAll(s.problems);
+          final fresh = await book.importPostings(s.postings, p, today: today);
+          for (final id in fresh) {
+            final j = await book.job(id);
+            report.siteHits.add((
+              title: j.title,
+              employer: j.company,
+              closing: j.closing,
+              rules: s.rulesFor['${j.source}:${j.sourceId}'] ?? const [],
+            ));
+          }
+          added = [...added, ...fresh];
+          if (!answered && s.asked > s.failed) answered = true;
         }
       }
       final fetch = await recipes?.call();

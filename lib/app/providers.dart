@@ -14,6 +14,7 @@ import '../domain/bluesky.dart';
 import '../domain/career_file_sync.dart';
 import '../domain/career_handoff.dart';
 import '../domain/helper_drafts.dart';
+import '../domain/helper_posts.dart';
 import '../domain/book.dart';
 import '../domain/career_data.dart';
 import '../domain/ai.dart';
@@ -35,6 +36,7 @@ import '../domain/mail_transport.dart';
 import '../domain/pay.dart';
 import '../domain/profile.dart';
 import '../domain/recipes.dart';
+import '../domain/site_watch.dart';
 import '../domain/refresh.dart';
 import '../domain/route_refresh.dart';
 import '../domain/role_insight.dart';
@@ -282,6 +284,11 @@ final watchedEmployersProvider = FutureProvider<List<WatchedEmployer>>((ref) {
   return ref.watch(sessionProvider).book.watchedEmployers();
 });
 
+final siteWatchRulesProvider = FutureProvider<List<SiteWatchRule>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.siteWatchRules();
+});
+
 /// The job-feed keys, the device-only ones (USAJOBS, Jooble) included.
 final feedKeysProvider = FutureProvider<FeedKeys>((ref) async {
   ref.watch(revisionProvider);
@@ -521,6 +528,7 @@ class RefreshController extends Notifier<RefreshState> {
             sponsors: await ref.read(sponsorStoreProvider.future),
             secrets: s.keys.store,
             watch: EmployerWatch(s.book, client),
+            siteWatch: SiteWatch(s.db, client),
             recipes: () => recipeFetchFor(s.db, client),
             routes: RouteRefresh(client, s.db),
           ).run(
@@ -653,7 +661,7 @@ class HandoffController extends Notifier<String> {
     try {
       final book = ref.read(sessionProvider).book;
       final r = await HandoffFolder(dir).run(book, today: today());
-      final answers = await book.importHelperStatuses(dir);
+      final answers = await book.importHelperStatuses(dir) + await book.importHelperPostStatuses(dir);
       if (r.files > 0) state = 'Last import: $r.';
       if (r.imported > 0 || answers > 0) {
         ref.read(revisionProvider.notifier).bump();
