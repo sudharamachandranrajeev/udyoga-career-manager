@@ -343,6 +343,10 @@ class HscJobsSite extends WatchSite {
 }
 
 const _months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const _monthWords = {
+  'january', 'february', 'march', 'april', 'may', 'june', 'july', //
+  'august', 'september', 'sept', 'october', 'november', 'december',
+};
 
 /// The first "30 November 2026" or "13 Dec 2026" in [s] as "2026-11-30";
 /// null when there is none.
@@ -351,12 +355,8 @@ String? dayIn(String s) {
     final word = m[2]!.toLowerCase();
     final i = _months.indexOf(word.substring(0, 3));
     // "Sept" and "June" are fine; "Decade" is not a month.
-    if (i < 0 ||
-        !(word.length == 3 ||
-            'january february march april may june july august september october november december sept'
-                .split(' ')
-                .contains(word)))
-      continue;
+    final known = word.length == 3 || _monthWords.contains(word);
+    if (i < 0 || !known) continue;
     final day = '${m[3]}-${(i + 1).toString().padLeft(2, '0')}-${m[1]!.padLeft(2, '0')}';
     if (isDay(day)) return day;
   }
