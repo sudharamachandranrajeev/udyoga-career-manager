@@ -36,6 +36,7 @@ import '../domain/mail_transport.dart';
 import '../domain/pay.dart';
 import '../domain/profile.dart';
 import '../domain/recipes.dart';
+import '../domain/site_watch.dart';
 import '../domain/refresh.dart';
 import '../domain/route_refresh.dart';
 import '../domain/role_insight.dart';
@@ -277,6 +278,11 @@ final watchedEmployersProvider = FutureProvider<List<WatchedEmployer>>((ref) {
   return ref.watch(sessionProvider).book.watchedEmployers();
 });
 
+final siteWatchRulesProvider = FutureProvider<List<SiteWatchRule>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.siteWatchRules();
+});
+
 /// The job-feed keys, the device-only ones (USAJOBS, Jooble) included.
 final feedKeysProvider = FutureProvider<FeedKeys>((ref) async {
   ref.watch(revisionProvider);
@@ -516,6 +522,7 @@ class RefreshController extends Notifier<RefreshState> {
             sponsors: await ref.read(sponsorStoreProvider.future),
             secrets: s.keys.store,
             watch: EmployerWatch(s.book, client),
+            siteWatch: SiteWatch(s.db, client),
             recipes: () => recipeFetchFor(s.db, client),
             routes: RouteRefresh(client, s.db),
           ).run(
