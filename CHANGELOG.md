@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Career file: `"checkIn": {"time": "18:30"}` in `settings/udyoga.json` now sets the daily check-in time on each device the file is applied on, and the reminders move to the new time. A time that is not a real 24-hour HH:MM time is ignored.
+
 ## 0.7.0 (2026-12-01)
 
 - Job sites you watch (Employers page, the radar button): Udyoga checks a job site on each refresh and saves the posts that fit your rule. HSC Jobs (Northern Ireland: bands, Admin & Clerical, permanent or waiting list) and University of Leeds jobs (category, contract and words in the title) to start with. It reads politely: robots.txt, 10 seconds between pages, at most 12 a day.

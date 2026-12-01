@@ -124,6 +124,8 @@ class _RootState extends ConsumerState<_Root> {
         onStart: (ref) {
           Future.microtask(() => ref.read(refreshTickerProvider)).ignore();
           ref.syncReminders().ignore();
+          // A new check-in time (from the career file, say) reschedules them.
+          ref.read(checkInReminderWatchProvider);
           ref.syncPostPlanReminders().ignore();
           // Android: the periodic refresh that runs while the app is closed.
           ref.syncBackground().ignore();

@@ -26,9 +26,13 @@ import 'work_rights.dart';
 ///   "watchEmployers": [{"id": "example-health-trust", "name": "Example Health Trust",
 ///                       "aliases": ["Example Health"], "why": "", "sources": ["nhs"], "keywords": []}],
 ///   "siteWatches": [{"id": "hsc-band-3-4", "name": "HSC Band 3-4", "site": "hscni",
-///                    "bands": ["3", "4"], "contracts": ["Permanent", "waiting list"]}]
+///                    "bands": ["3", "4"], "contracts": ["Permanent", "waiting list"]}],
+///   "checkIn": {"time": "18:30"}
 /// }
 /// ```
+///
+/// `checkIn.time` (24-hour HH:MM) sets the daily check-in time on each
+/// device the file is applied on; a time that is not valid is ignored.
 ///
 /// A place may also be an object, {"place": "Exampleton", "radiusMiles": 15,
 /// "commuteTowns": ["Sampleby"]}, and `targets.radiusMiles` sets the radius
@@ -55,6 +59,7 @@ class CareerFileSettings {
     this.radiusMiles,
     this.watchEmployers = const [],
     this.siteWatches = const [],
+    this.checkInTime,
   });
 
   /// Null when the file does not say.
@@ -76,6 +81,20 @@ class CareerFileSettings {
 
   /// Site-watch rules (lib/domain/site_watch.dart).
   final List<SiteWatchRule> siteWatches;
+
+  /// The daily check-in time, HH:MM (two-digit hour), or null when the file
+  /// does not give a valid one.
+  final String? checkInTime;
+
+  /// [raw] as HH:MM when it is a real 24-hour time ("7:05" gives "07:05"),
+  /// else null.
+  static String? clockTime(String raw) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(raw.trim());
+    if (m == null) return null;
+    final h = int.parse(m[1]!), min = int.parse(m[2]!);
+    if (h > 23 || min > 59) return null;
+    return '${h.toString().padLeft(2, '0')}:${m[2]}';
+  }
 
   factory CareerFileSettings.fromJson(Json j) {
     final t = obj(j['targets']);
@@ -130,6 +149,7 @@ class CareerFileSettings {
             due: isDay(str(o['due'])) ? str(o['due']) : null,
           ),
       ],
+      checkInTime: clockTime(str(obj(j['checkIn'])['time'])),
     );
   }
 
@@ -197,9 +217,13 @@ class CareerFileResult {
     this.todos = 0,
     this.employers = 0,
     this.siteWatches = 0,
+    this.checkIn = false,
   });
   final String path;
   final bool profile, rights;
+
+  /// The check-in time on this device changed.
+  final bool checkIn;
   final int todos;
 
   /// Watched employers added or updated.
@@ -279,6 +303,13 @@ class CareerFile {
     final todos = await book.importTodos(s.todos, today: today);
     final employers = await book.importWatchedEmployers(s.watchEmployers);
     final watches = await book.importSiteWatchRules(s.siteWatches);
+    // The check-in time is kept on this device; the reminders are
+    // rescheduled when the app sees it change (check_in_reminder.dart).
+    var checkIn = false;
+    if (s.checkInTime case final time? when time != (await book.checkInSettings()).time) {
+      await book.setCheckInSettings(time: time);
+      checkIn = true;
+    }
     return CareerFileResult(
       path: path,
       profile: profile,
@@ -286,6 +317,7 @@ class CareerFile {
       todos: todos,
       employers: employers,
       siteWatches: watches,
+      checkIn: checkIn,
     );
   }
 }
