@@ -54,7 +54,7 @@ class CoachPage extends ConsumerWidget {
                   'Nothing to confirm. Questions appear here when your documents disagree with each other or with '
                   'your profile.',
                 )
-              : Column(children: [for (final q in questions) _QuestionTile(q)]),
+              : Column(children: [for (final q in questions) ProfileQuestionTile(q, key: ValueKey(q.id))]),
         ),
         _Readiness(stories),
         EvidenceCoverage(stories),
@@ -234,8 +234,9 @@ class CaptureStoryNudge extends StatelessWidget {
 }
 
 /// One question about the profile: pick a choice, type an answer or skip.
-class _QuestionTile extends ConsumerWidget {
-  const _QuestionTile(this.q);
+/// Shown on the Coach page and, for the first open ones, on Today.
+class ProfileQuestionTile extends ConsumerWidget {
+  const ProfileQuestionTile(this.q, {super.key});
   final ProfileQuestion q;
 
   @override
