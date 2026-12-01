@@ -694,7 +694,8 @@ Then the overall score, what was strong, what to improve (most important first; 
   }
 
   /// Today's check-in question: aimed at what the candidate's target roles
-  /// ask for and their evidence still lacks.
+  /// ask for and their evidence still lacks. [weakest] is a competency id
+  /// or a person-specification criterion's text.
   Future<String> checkInQuestion(
     CandidateProfile p, {
     required String weakest,
@@ -714,7 +715,8 @@ Then the overall score, what was strong, what to improve (most important first; 
           'Write the one question to ask the candidate at the end of their working day. It should be quick to '
           'answer in a few sentences, about their real day at work, and draw out an example the candidate could '
           'use at interview for their target roles: prefer yesterday\'s follow-up if there is one, otherwise the '
-          'competency with least evidence. Plain words, second person, one question only, no preamble.',
+          'competency or person-specification criterion with least evidence. Plain words, second person, one '
+          'question only, no preamble.',
         ),
       ],
       schema: object({'question': string()}),

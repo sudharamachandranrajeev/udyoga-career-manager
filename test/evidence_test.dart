@@ -237,6 +237,71 @@ void main() {
     });
   });
 
+  group('the check-in aim', () {
+    final spec = personSpecFramework(
+      const RoleProfile(
+        id: 'p1',
+        title: 'Ward clerk',
+        criteria: [
+          Criterion(id: 'c1', text: 'Keeps accurate records'),
+          Criterion(id: 'c2', text: 'Calm under pressure'),
+          Criterion(id: 'c3', text: 'Uses a patient system', essential: false),
+          Criterion(id: 'c4', text: 'Explains clearly'),
+        ],
+      ),
+    );
+    StoryTag tag(String c) => StoryTag('role.p1', c);
+
+    test('no role profiles, or every criterion ready: none, so the competency is asked', () {
+      expect(leastEvidencedCriterion(const [], [_story('1')], day: '2026-12-01'), isNull);
+      final ready = [
+        for (final c in ['c1', 'c2', 'c3', 'c4']) ...[
+          _story('$c-a', tags: [tag(c)]),
+          _story('$c-b', tags: [tag(c)]),
+        ],
+      ];
+      expect(leastEvidencedCriterion([spec], ready, day: '2026-12-01'), isNull);
+    });
+
+    test('a criterion with no story comes before one with some evidence', () {
+      final stories = [
+        _story('1', tags: [tag('c1')]),
+        _story('2', tags: [tag('c2')], confirmed: false),
+        _story('3', tags: [tag('c3')]),
+        _story('4', tags: [tag('c4'), tag('c1')]),
+        _story('5', tags: [tag('c4')]),
+      ];
+      // c4 and c1 are ready or near; c2 has only a draft, c3 one story.
+      final pick = leastEvidencedCriterion([spec], stories, day: '2026-12-01');
+      expect(pick!.role.id, 'role.p1');
+      expect(pick.item.id, 'c2', reason: 'one draft is less evidence than one confirmed story');
+
+      final bare = leastEvidencedCriterion(
+        [spec],
+        [
+          _story('1', tags: [tag('c1')]),
+        ],
+        day: '2026-12-01',
+      );
+      expect(['c2', 'c4'], contains(bare!.item.id), reason: 'essential criteria with no story come first');
+    });
+
+    test('ties turn with the day, among the least evidenced only', () {
+      final seen = {
+        for (var d = 1; d <= 28; d++)
+          leastEvidencedCriterion([spec], const [], day: '2026-12-${'$d'.padLeft(2, '0')}')!.item.id,
+      };
+      expect(seen, {'c1', 'c2', 'c4'}, reason: 'the desirable c3 waits until the essentials have stories');
+    });
+
+    test('the built-in question names the criterion', () {
+      expect(
+        criterionCheckInQuestion('Calm under pressure.'),
+        'A role you are aiming for asks for "Calm under pressure". Did anything today show it? What did you do?',
+      );
+    });
+  });
+
   group('suggestions', () {
     test('tagged stories first, then shared words, confirmed before drafts; no match is left out', () {
       const item = EvidenceItem('c1', 'Experience of keeping accurate patient records');

@@ -7,6 +7,7 @@ import 'package:brahma_core/brahma_core.dart' hide Release, UpdateException, che
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:interview_engine/interview_engine.dart' show Criterion, RoleProfile;
 import 'package:udyoga/app/check_in_reminder.dart';
 import 'package:udyoga/app/providers.dart';
 import 'package:udyoga/app/session.dart';
@@ -18,6 +19,8 @@ import 'package:udyoga/domain/companion.dart';
 import 'package:udyoga/domain/companion_book.dart';
 import 'package:udyoga/domain/companion_service.dart';
 import 'package:udyoga/domain/documents.dart';
+import 'package:udyoga/domain/evidence.dart';
+import 'package:udyoga/domain/interview_book.dart';
 import 'package:udyoga/domain/json.dart';
 
 import 'support.dart';
@@ -37,6 +40,9 @@ class _FakeAi implements Ai {
   final asked = <String>[];
   var failQuestion = false;
 
+  /// The text parts of the last request.
+  var lastContent = '';
+
   @override
   String get model => 'test';
 
@@ -52,6 +58,7 @@ class _FakeAi implements Ai {
     void Function(String status)? onProgress,
   }) async {
     final keys = (schema['properties'] as Map).keys.toSet();
+    lastContent = [for (final c in content) '${c['text'] ?? ''}'].join('\n');
     if (keys.contains('documents')) {
       asked.add('read');
       return const AiResult({
@@ -346,6 +353,25 @@ void main() {
     expect(c.prompt, isNot(checkInQuestions['prioritising']));
     expect(await Companion(book).answer(c, 'A quiet day.', today: '2026-11-15', at: '18:31'), isNull);
     expect((await book.checkIn('2026-11-15'))!.entry, 'A quiet day.');
+  });
+
+  test('with a role profile, the check-in aims at its least evidenced criterion', () async {
+    await book.saveRoleProfile(
+      const RoleProfile(
+        id: '',
+        title: 'Ward clerk',
+        criteria: [Criterion(id: 'c1', text: 'Calm under pressure')],
+      ),
+      at: '2026-11-15T09:00',
+    );
+    final c = await Companion(book).today('2026-11-15', at: '18:30');
+    expect(c.prompt, criterionCheckInQuestion('Calm under pressure'));
+
+    // The AI is told the criterion, not a competency.
+    final ai = _FakeAi();
+    await Companion(book, advisor: Advisor(ai, today: '2026-11-16')).today('2026-11-16', at: '18:30');
+    expect(ai.asked, ['question']);
+    expect(ai.lastContent, contains('<least_evidence>Calm under pressure</least_evidence>'));
   });
 
   test('stories without an action or with a known title are not added', () async {

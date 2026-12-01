@@ -5,6 +5,7 @@
 - Career file: `"checkIn": {"time": "18:30"}` in `settings/udyoga.json` now sets the daily check-in time on each device the file is applied on, and the reminders move to the new time. A time that is not a real 24-hour HH:MM time is ignored.
 - Your documents (Coach): Udyoga now reads your document folders by itself when it starts, at most once a day and in the background. Only new or changed files go to your AI; when nothing is new, nothing is sent. The Coach page shows what the last start-up read found, or why it could not read the folders. Read now still works as before.
 - Today: the first two questions that confirm your profile now show under "Your coach", with the same buttons as on the Coach page (pick an answer, Type an answer, Not relevant). A link opens the Coach page for the rest.
+- Daily check-in: with role profiles saved on the Interview page, the day's question now aims at the person-specification criterion with the least evidence in your stories (no story first, then drafts only, essential before desirable). Without role profiles, or once every criterion has two confirmed stories, it asks about your weakest competency as before.
 
 ## 0.7.0 (2026-12-01)
 

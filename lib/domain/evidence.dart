@@ -267,6 +267,47 @@ List<ItemCoverage> coverageOf(EvidenceFramework f, List<Story> stories) => [
     ]),
 ];
 
+// ---- the check-in's aim ----
+
+/// The person-specification criterion with the least evidence across
+/// [roles] (see [roleFrameworks]), for today's check-in question: no story
+/// before some, fewer stories before more, fewer confirmed before more,
+/// essential before desirable; remaining ties turn with [day] so the
+/// question changes daily. Null when there is no criterion, or every one
+/// is ready (two confirmed stories): the check-in then aims at the weakest
+/// competency.
+({EvidenceFramework role, EvidenceItem item})? leastEvidencedCriterion(
+  List<EvidenceFramework> roles,
+  List<Story> stories, {
+  required String day,
+}) {
+  final open = [
+    for (final f in roles)
+      for (final c in coverageOf(f, stories))
+        if (c.level != CoverageLevel.ready) (role: f, coverage: c),
+  ];
+  if (open.isEmpty) return null;
+  final seed = day.codeUnits.fold(0, (a, b) => a + b) % open.length;
+  final rotated = [...open.skip(seed), ...open.take(seed)];
+  int rank(({EvidenceFramework role, ItemCoverage coverage}) x) =>
+      x.coverage.level.index * 10000 +
+      x.coverage.stories.length * 100 +
+      x.coverage.confirmed * 10 +
+      (x.coverage.item.area == 'Essential' ? 0 : 1);
+  // The first of the lowest rank, so the turn decides between equals.
+  var best = rotated.first;
+  for (final x in rotated.skip(1)) {
+    if (rank(x) < rank(best)) best = x;
+  }
+  return (role: best.role, item: best.coverage.item);
+}
+
+/// The built-in check-in question for a person-specification criterion.
+String criterionCheckInQuestion(String criterion) {
+  final c = criterion.trim().replaceAll(RegExp(r'[.;:]+$'), '');
+  return 'A role you are aiming for asks for "$c". Did anything today show it? What did you do?';
+}
+
 // ---- suggestions ----
 
 const _stop = {

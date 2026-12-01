@@ -7,6 +7,8 @@ import 'career_file_sync.dart';
 import 'companion.dart';
 import 'companion_book.dart';
 import 'documents.dart';
+import 'evidence.dart';
+import 'interview_book.dart';
 import 'json.dart';
 
 /// What a folder scan did.
@@ -135,6 +137,8 @@ class Companion {
   }
 
   /// Today's check-in, asking the question once per day across devices.
+  /// It aims at the saved role profiles' criterion with the least evidence,
+  /// or with no role profiles (or all ready) the weakest competency.
   Future<CheckIn> today(String day, {required String at}) async {
     final existing = await book.checkIn(day);
     if (existing != null) return existing;
@@ -142,17 +146,26 @@ class Companion {
     final weakest = weakestCompetency({
       for (final e in counts.entries) e.key: e.value.confirmed + e.value.drafts,
     }, day: day);
+    final criterion = leastEvidencedCriterion(
+      roleFrameworks(await book.roleProfileRows()),
+      await book.stories(),
+      day: day,
+    )?.item.title;
     final recent = await book.journal(limit: 7);
     final followUp = recent
         .map((c) => CheckInDigest.fromJson(decodeObject(c.digest)).nextQuestion)
         .firstWhere((q) => q.isNotEmpty, orElse: () => '');
-    var question = followUp.isNotEmpty ? followUp : checkInQuestions[weakest]!;
+    var question = followUp.isNotEmpty
+        ? followUp
+        : criterion != null
+        ? criterionCheckInQuestion(criterion)
+        : checkInQuestions[weakest]!;
     final ai = advisor;
     if (ai != null) {
       try {
         final q = await ai.checkInQuestion(
           await book.profile(),
-          weakest: weakest,
+          weakest: criterion ?? weakest,
           recent: [
             for (final c in recent)
               if (c.entry.isNotEmpty) '${c.day}: ${c.prompt} → ${c.entry}',
