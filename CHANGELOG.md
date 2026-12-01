@@ -6,6 +6,7 @@
 - Your documents (Coach): Udyoga now reads your document folders by itself when it starts, at most once a day and in the background. Only new or changed files go to your AI; when nothing is new, nothing is sent. The Coach page shows what the last start-up read found, or why it could not read the folders. Read now still works as before.
 - Today: the first two questions that confirm your profile now show under "Your coach", with the same buttons as on the Coach page (pick an answer, Type an answer, Not relevant). A link opens the Coach page for the rest.
 - Daily check-in: with role profiles saved on the Interview page, the day's question now aims at the person-specification criterion with the least evidence in your stories (no story first, then drafts only, essential before desirable). Without role profiles, or once every criterion has two confirmed stories, it asks about your weakest competency as before.
+- Interview: new "Timed panel" practice under "Answer aloud". Pick a role profile, how many questions (5 by default) and the time for each (3 minutes by default). The questions come from the role profile's person specification, then from the stories you have, then from common questions. Each question shows a clock, and the summary at the end says how the panel was timed.
 
 ## 0.7.0 (2026-12-01)
 

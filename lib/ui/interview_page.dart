@@ -10,7 +10,10 @@ import '../db/database.dart';
 import '../domain/common_questions.dart';
 import '../domain/insights.dart';
 import '../domain/interview_confidence.dart';
+import '../domain/interview_book.dart';
 import '../domain/json.dart';
+import '../domain/companion_book.dart';
+import '../domain/timed_panel.dart';
 import 'camera_coach_ui.dart';
 import 'common.dart';
 import 'interview_confidence_ui.dart';
@@ -99,6 +102,69 @@ Future<void> startPractice(BuildContext context, WidgetRef ref, {String role = '
   if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PracticePage(id)));
 }
 
+/// The timed panel: asks for the role profile, how many questions and the
+/// minutes for each, then opens them as a spoken round with a countdown on
+/// every question. Needs no AI.
+Future<void> startTimedPanel(BuildContext context, WidgetRef ref) async {
+  final profiles = await ref.read(roleProfilesProvider.future);
+  if (!context.mounted) return;
+  var profileId = profiles.firstOrNull?.id ?? '';
+  var count = timedPanelDefaultCount;
+  var minutes = timedPanelDefaultMinutes;
+  final go = await showFormDialog(
+    context,
+    title: 'Timed panel',
+    action: 'Start',
+    fields: (setState) => [
+      const Text(
+        'A set of questions with a clock on each, like a real panel. The questions come from a role profile, '
+        'then from the stories you have, then from common questions.',
+      ),
+      if (profiles.isNotEmpty)
+        Choice<String>(
+          label: 'Role profile',
+          value: profileId,
+          options: {'': 'None: questions from my stories', for (final p in profiles) p.id: p.title},
+          onChanged: (v) => setState(() => profileId = v),
+        ),
+      Choice<int>(
+        label: 'Questions',
+        value: count,
+        options: timedPanelCounts,
+        onChanged: (v) => setState(() => count = v),
+      ),
+      Choice<int>(
+        label: 'Time for each question',
+        value: minutes,
+        options: timedPanelMinutes,
+        onChanged: (v) => setState(() => minutes = v),
+      ),
+    ],
+    onSave: () async => null,
+  );
+  if (!go || !context.mounted) return;
+  final book = ref.read(sessionProvider).book;
+  final profile = await book.roleProfile(profileId);
+  final questions = timedPanelQuestions(
+    profile: profile,
+    stories: await book.stories(),
+    count: count,
+    minutes: minutes,
+  );
+  final id = await ref.mutate((s) async {
+    final id = await s.book.startPractice(
+      role: profile == null ? 'Timed panel' : 'Timed panel: ${profile.title}',
+      mode: profile == null ? 'standard' : 'competency',
+      jobId: profile?.jobId,
+      questions: questions,
+      at: nowLocal(),
+    );
+    if (profile != null) await s.book.setRoundProfile(id, profile.id);
+    return id;
+  });
+  if (context.mounted) await openSpokenRound(context, id);
+}
+
 /// A spoken round of [commonQuestions], which needs no AI.
 Future<void> startCommonRound(BuildContext context, WidgetRef ref) async {
   final id = await ref.mutate(
@@ -155,6 +221,11 @@ class InterviewPage extends ConsumerWidget {
                     onPressed: () => startCommonRound(context, ref),
                     icon: const Icon(Icons.mic_none),
                     label: const Text('Common questions, aloud'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => startTimedPanel(context, ref),
+                    icon: const Icon(Icons.timer_outlined),
+                    label: const Text('Timed panel'),
                   ),
                   if (hasAi)
                     TextButton(
