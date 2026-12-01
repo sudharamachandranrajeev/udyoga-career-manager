@@ -64,6 +64,10 @@ abstract final class PrefKeys {
   /// True once the profile's search terms have become saved searches
   /// (lib/domain/saved_searches.dart). Synced, so it runs on one device.
   static const searchesMoved = 'udyoga.searches.moved';
+
+  /// Interview readiness once a day, for its trend (ReadinessHistory as
+  /// JSON). Synced, so the trend follows the candidate across devices.
+  static const readinessHistory = 'udyoga.readiness.history';
 }
 
 /// Device-only settings (local_settings).

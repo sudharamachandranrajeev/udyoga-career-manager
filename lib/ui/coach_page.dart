@@ -297,13 +297,14 @@ class ProfileQuestionTile extends ConsumerWidget {
   }
 }
 
-/// How ready the candidate is to answer each competency at interview.
-class _Readiness extends StatelessWidget {
+/// How ready the candidate is to answer each competency at interview, and
+/// how that has changed over the last 30 days (from the daily snapshots).
+class _Readiness extends ConsumerWidget {
   const _Readiness(this.stories);
   final List<Story> stories;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final counts = <String, ({int confirmed, int drafts})>{};
     for (final s in stories) {
       for (final c in CompanionBook.competenciesOf(s)) {
@@ -314,11 +315,24 @@ class _Readiness extends StatelessWidget {
       }
     }
     final ready = readiness(counts);
+    final history = ref.watch(readinessHistoryProvider).value ?? const {};
+    final trend = readinessTrend(history, ready, day: today());
+    String change(int n) => n > 0 ? '+$n' : '$n';
+    final overall = overallReadiness(ready);
+    final was = trend == null ? null : overallReadiness(history[trend.since]!);
     return SectionCard(
       title: 'Interview readiness',
       hint: 'coach.readiness',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(switch (was) {
+            null => 'Overall $overall% ready. Your trend shows here from tomorrow.',
+            final w when w == overall => 'Overall $overall% ready, the same as on ${niceDate(trend!.since)}.',
+            final w =>
+              'Overall $overall% ready, ${overall > w ? 'up' : 'down'} ${(overall - w).abs()} '
+                  'since ${niceDate(trend!.since)}.',
+          }, style: Theme.of(context).textTheme.bodySmall),
           for (final e in ready.entries)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -333,6 +347,18 @@ class _Readiness extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 48, child: Text('${e.value}%', textAlign: TextAlign.end)),
+                  if (trend != null)
+                    SizedBox(
+                      width: 44,
+                      child: Semantics(
+                        label: '${change(trend.change[e.key] ?? 0)} since ${niceDate(trend.since)}',
+                        child: Text(
+                          change(trend.change[e.key] ?? 0),
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -23,6 +23,8 @@ import '../domain/background.dart';
 import '../domain/claude.dart';
 import '../domain/claude_code.dart';
 import '../domain/codex.dart';
+import '../domain/companion.dart' show ReadinessHistory;
+import '../domain/companion_book.dart';
 import '../domain/companion_service.dart';
 import '../domain/conversations.dart';
 import '../domain/employers.dart';
@@ -400,6 +402,25 @@ final documentFoldersProvider = FutureProvider<List<String>>((ref) {
 });
 
 /// The check-in time on this device and whether it reminds.
+/// The daily readiness snapshots, for the trend on the Coach page.
+final readinessHistoryProvider = FutureProvider<ReadinessHistory>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.readinessHistory();
+});
+
+/// Saves today's readiness snapshot if it is not saved yet (from the
+/// hourly tick, so at most once a day); errors are dropped, as the next
+/// tick tries again.
+Future<void> snapshotReadiness(Ref ref) async {
+  try {
+    if (await ref.read(sessionProvider).book.snapshotReadiness(today())) {
+      ref.read(syncProvider.notifier).soon();
+    }
+  } on Object {
+    // Tried again on the next tick.
+  }
+}
+
 final checkInSettingsProvider = FutureProvider<({String time, bool remind})>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.checkInSettings();
@@ -720,15 +741,17 @@ class DocumentScanController extends Notifier<String> {
 
 final documentScanProvider = NotifierProvider<DocumentScanController, String>(DocumentScanController.new);
 
-/// Runs the routine refresh, the mail check, the hand-off import and the
-/// quiet document scan now and then hourly while the app is open; each run
-/// does only what is due. Read once at start-up.
+/// Runs the routine refresh, the mail check, the hand-off import, the
+/// quiet document scan and the readiness snapshot now and then hourly
+/// while the app is open; each run does only what is due. Read once at
+/// start-up.
 final refreshTickerProvider = Provider<void>((ref) {
   void tick() {
     ref.read(refreshProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(mailSyncProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(handoffProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(documentScanProvider.notifier).run().ignore();
+    snapshotReadiness(ref).ignore();
   }
 
   tick();

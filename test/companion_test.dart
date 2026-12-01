@@ -374,6 +374,69 @@ void main() {
     expect(ai.lastContent, contains('<least_evidence>Calm under pressure</least_evidence>'));
   });
 
+  group('readiness trend', () {
+    test('one snapshot a day, the oldest dropped past the limit', () {
+      expect(
+        withReadinessSnapshot({'2026-11-15': const {}}, const {'teamwork': 50}, day: '2026-11-15'),
+        isNull,
+      );
+      final full = {
+        for (var i = 0; i < readinessHistoryDays; i++)
+          DateTime.utc(2026, 6, 1).add(Duration(days: i)).toIso8601String().substring(0, 10): const {
+            'teamwork': 0,
+          },
+      };
+      final next = withReadinessSnapshot(full, const {'teamwork': 50}, day: '2026-12-01')!;
+      expect(next, hasLength(readinessHistoryDays));
+      expect(next.keys.first, '2026-06-02');
+      expect(next['2026-12-01'], {'teamwork': 50});
+      expect(
+        readinessHistoryFromJson({
+          '2026-11-15': {'teamwork': 50, 'bad': 'x'},
+          'junk': 3,
+        }),
+        {
+          '2026-11-15': {'teamwork': 50},
+        },
+      );
+    });
+
+    test('the change is against the oldest snapshot of the last 30 days', () {
+      final history = {
+        '2026-10-01': const {'teamwork': 0, 'accuracy': 0},
+        '2026-11-05': const {'teamwork': 25, 'accuracy': 50},
+        '2026-11-20': const {'teamwork': 50, 'accuracy': 50},
+        '2026-12-01': const {'teamwork': 100, 'accuracy': 100},
+      };
+      final t = readinessTrend(history, const {'teamwork': 75, 'accuracy': 25}, day: '2026-12-01')!;
+      expect(t.since, '2026-11-05');
+      expect(t.change, {'teamwork': 50, 'accuracy': -25});
+      expect(
+        readinessTrend({'2026-12-01': const {}}, const {}, day: '2026-12-01'),
+        isNull,
+        reason: 'today only',
+      );
+      expect(readinessTrend(history, const {}, day: '2027-03-01'), isNull, reason: 'nothing in 30 days');
+      expect(overallReadiness(const {'teamwork': 75, 'accuracy': 25, 'systems': 0}), 33);
+    });
+
+    test('the book saves today\'s readiness once, from the story bank', () async {
+      await book.addStories(
+        [
+          const StoryDraft(title: 'A', action: 'did', competencies: ['teamwork']),
+        ],
+        source: 'manual',
+        today: '2026-11-15',
+      );
+      expect(await book.snapshotReadiness('2026-11-15'), isTrue);
+      expect(await book.snapshotReadiness('2026-11-15'), isFalse);
+      final h = await book.readinessHistory();
+      expect(h.keys, ['2026-11-15']);
+      expect(h['2026-11-15']!['teamwork'], 25, reason: 'a draft counts half');
+      expect(h['2026-11-15']!['accuracy'], 0);
+    });
+  });
+
   test('stories without an action or with a known title are not added', () async {
     final n = await book.addStories(
       [
