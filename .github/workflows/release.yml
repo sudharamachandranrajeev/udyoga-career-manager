@@ -44,7 +44,7 @@ jobs:
       - name: Build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libwebkit2gtk-4.1-dev >/dev/null
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libwebkit2gtk-4.1-dev libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -185,7 +185,7 @@ jobs:
       - name: Build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libwebkit2gtk-4.1-dev liblzma-dev >/dev/null
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libwebkit2gtk-4.1-dev liblzma-dev libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -272,13 +272,13 @@ jobs:
         run: |
           if command -v apt-get >/dev/null; then
             apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-3-0t64 libwebkit2gtk-4.1-0 libsecret-1-0 gnome-keyring dbus \
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-3-0t64 libwebkit2gtk-4.1-0 libsecret-1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 gnome-keyring dbus \
               libgl1-mesa-dri libegl1 libgles2 xvfb xauth >/dev/null
           elif command -v dnf >/dev/null; then
-            dnf install -y -q gtk3 webkit2gtk4.1 libsecret gnome-keyring dbus-daemon dbus-tools mesa-dri-drivers mesa-libEGL libglvnd-gles \
+            dnf install -y -q gtk3 webkit2gtk4.1 libsecret gstreamer1 gstreamer1-plugins-base gnome-keyring dbus-daemon dbus-tools mesa-dri-drivers mesa-libEGL libglvnd-gles \
               xorg-x11-server-Xvfb xorg-x11-xauth util-linux
           else
-            pacman -Syu --noconfirm --needed gtk3 webkit2gtk-4.1 libsecret gnome-keyring dbus mesa xorg-server-xvfb xorg-xauth >/dev/null
+            pacman -Syu --noconfirm --needed gtk3 webkit2gtk-4.1 libsecret gstreamer gst-plugins-base gnome-keyring dbus mesa xorg-server-xvfb xorg-xauth >/dev/null
           fi
       - name: Smoke test
         shell: bash
