@@ -679,13 +679,56 @@ class HandoffController extends Notifier<String> {
 
 final handoffProvider = NotifierProvider<HandoffController, String>(HandoffController.new);
 
-/// Runs the routine refresh and the mail check now and then hourly while
-/// the app is open; each run does only what is due. Read once at start-up.
+/// Reads the document folders quietly: on start and on the hourly tick, at
+/// most once a day, only when folders are set. Documents already read are
+/// known by their content, so the AI sees only new or changed ones, and
+/// nothing at all when none were found. [state] is the last result, for
+/// the Coach page; a failure ends up there too, never in a dialog.
+class DocumentScanController extends Notifier<String> {
+  bool _running = false;
+
+  @override
+  String build() => '';
+
+  Future<ScanReport?> run() async {
+    if (_running) return null;
+    _running = true;
+    try {
+      final book = ref.read(sessionProvider).book;
+      final day = today();
+      final folders = await book.documentFolders();
+      if (folders.isEmpty || await book.db.localSetting(LocalKeys.documentsScanned) == day) return null;
+      // Marked first: a scan that fails is not tried again until tomorrow
+      // (Read now on the Coach page always runs).
+      await book.db.setLocalSetting(LocalKeys.documentsScanned, day);
+      final companion = Companion(book, advisor: await ref.read(advisorProvider.future));
+      final r = await companion.scan(folders, today: day, quiet: true);
+      state = 'Read on start: ${r.summary}.';
+      if (r.added > 0 || r.read > 0 || r.profileFilled) {
+        ref.read(revisionProvider.notifier).bump();
+        ref.read(syncProvider.notifier).soon();
+      }
+      return r;
+    } on Object catch (e) {
+      state = 'Could not read your folders on start: ${describeError(e)}';
+      return null;
+    } finally {
+      _running = false;
+    }
+  }
+}
+
+final documentScanProvider = NotifierProvider<DocumentScanController, String>(DocumentScanController.new);
+
+/// Runs the routine refresh, the mail check, the hand-off import and the
+/// quiet document scan now and then hourly while the app is open; each run
+/// does only what is due. Read once at start-up.
 final refreshTickerProvider = Provider<void>((ref) {
   void tick() {
     ref.read(refreshProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(mailSyncProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(handoffProvider.notifier).run().catchError((_) => null).ignore();
+    ref.read(documentScanProvider.notifier).run().ignore();
   }
 
   tick();

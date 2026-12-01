@@ -42,17 +42,24 @@ class Companion {
 
   /// Finds documents in [folders], reads the new ones, fills an empty
   /// profile from the CVs among them, and asks what needs confirming.
+  ///
+  /// A [quiet] scan (the one at start) leaves the career file to the
+  /// routine refresh, and sends nothing to the AI unless it found a new or
+  /// changed document.
   Future<ScanReport> scan(
     List<String> folders, {
     required String today,
     void Function(String)? onProgress,
+    bool quiet = false,
   }) async {
     onProgress?.call('Looking through your folders…');
-    try {
-      await runCareerFile(book, folders, today: today);
-    } on Object {
-      // A broken settings file must not stop the documents being read; the
-      // routine refresh reports it.
+    if (!quiet) {
+      try {
+        await runCareerFile(book, folders, today: today);
+      } on Object {
+        // A broken settings file must not stop the documents being read; the
+        // routine refresh reports it.
+      }
     }
     final files = await scanFolders(folders);
     final byHash = {for (final f in files) f.hash: f};
@@ -60,7 +67,7 @@ class Companion {
       for (final f in byHash.values) (hash: f.hash, name: f.name, content: f.text),
     ], today: today);
     final ai = advisor;
-    if (ai == null) return ScanReport(found: byHash.length, added: added.length);
+    if (ai == null || (quiet && added.isEmpty)) return ScanReport(found: byHash.length, added: added.length);
 
     // Read what has not been read yet, and is on this device to read.
     final waiting = [

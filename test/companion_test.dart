@@ -5,8 +5,11 @@ import 'dart:io';
 
 import 'package:brahma_core/brahma_core.dart' hide Release, UpdateException, checksumsName, updaterProvider;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:udyoga/app/check_in_reminder.dart';
+import 'package:udyoga/app/providers.dart';
+import 'package:udyoga/app/session.dart';
 import 'package:udyoga/db/database.dart';
 import 'package:udyoga/domain/advisor.dart';
 import 'package:udyoga/domain/ai.dart';
@@ -218,6 +221,51 @@ void main() {
     final again = await companion.scan([dir.path], today: '2026-11-16');
     expect((again.added, again.read, again.questions), (0, 0, 0));
     expect(ai.asked, isEmpty);
+  });
+
+  test('a quiet scan sends nothing to the AI unless a document is new or changed', () async {
+    final dir = await Directory.systemTemp.createTemp('udyoga_scan');
+    addTearDown(() => dir.delete(recursive: true));
+    final cv = File('${dir.path}/cv.txt');
+    await cv.writeAsString('Alex Example, Staff Nurse, 2022 – present');
+    // Found earlier without an AI, so still unread; the profile is empty.
+    await Companion(book).scan([dir.path], today: '2026-11-14');
+    final ai = _FakeAi();
+    final companion = Companion(book, advisor: Advisor(ai, today: '2026-11-15'));
+
+    final none = await companion.scan([dir.path], today: '2026-11-15', quiet: true);
+    expect((none.found, none.added, none.read, none.profileFilled), (1, 0, 0, false));
+    expect(ai.asked, isEmpty);
+
+    // A changed file is new by its content, so it is read.
+    await cv.writeAsString('Alex Example, Staff Nurse, 2022 – present. Updated.');
+    final changed = await companion.scan([dir.path], today: '2026-11-16', quiet: true);
+    expect(changed.added, 1);
+    expect(ai.asked, contains('read'));
+  });
+
+  test('the start-up scan runs once a day, only with folders set', () async {
+    final dir = await Directory.systemTemp.createTemp('udyoga_scan');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/notes.md').writeAsString('Made-up notes');
+    final session = AppSession(KeyVault(MemorySecretStore(), udyogaIdentity), book.store, book);
+    final c = ProviderContainer(overrides: udyogaOverrides(session, client: quietClient()));
+    addTearDown(c.dispose);
+    final scan = c.read(documentScanProvider.notifier);
+
+    expect(await scan.run(), isNull, reason: 'no folders set');
+    expect(await book.db.localSetting(LocalKeys.documentsScanned), isNull);
+
+    await book.setDocumentFolders([dir.path]);
+    final r = await scan.run();
+    expect((r!.found, r.added, r.read), (1, 1, 0));
+    expect(c.read(documentScanProvider), startsWith('Read on start: 1 documents found'));
+    expect(await scan.run(), isNull, reason: 'already read today');
+
+    // The next day it runs again; a missing folder finds nothing and is no error.
+    await book.db.setLocalSetting(LocalKeys.documentsScanned, '2000-01-01');
+    await book.setDocumentFolders(['${dir.path}/missing']);
+    expect((await scan.run())!.found, 0);
   });
 
   test('without the AI, documents are still found and listed', () async {

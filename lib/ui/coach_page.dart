@@ -467,6 +467,7 @@ class _Documents extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final folders = ref.watch(documentFoldersProvider).value ?? const <String>[];
     final docs = ref.watch(documentsProvider).value ?? const <CareerDocument>[];
+    final onStart = ref.watch(documentScanProvider);
     return SectionCard(
       title: 'Your documents',
       hint: 'coach.folders',
@@ -504,6 +505,11 @@ class _Documents extends ConsumerWidget {
               },
             ),
           ),
+          if (folders.isNotEmpty)
+            Text(
+              onStart.isEmpty ? 'Udyoga reads these folders once a day when it starts.' : onStart,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           if (docs.isNotEmpty) const Divider(),
           for (final d in docs)
             SwitchListTile(

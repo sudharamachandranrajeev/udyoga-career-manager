@@ -84,6 +84,10 @@ abstract final class LocalKeys {
   /// Folders on this device to read documents from, JSON list of paths.
   static const documentFolders = 'udyoga.documents.folders';
 
+  /// The day (yyyy-MM-dd) the folders were last read at start, so the quiet
+  /// scan runs at most once a day.
+  static const documentsScanned = 'udyoga.documents.scanned';
+
   /// 'on' when this device imports career items a helper app left in the
   /// career hand-off folder (docs/handoff.md); off by default.
   static const careerHandoff = 'udyoga.handoff.career';

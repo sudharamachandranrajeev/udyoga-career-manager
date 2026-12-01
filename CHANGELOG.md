@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Career file: `"checkIn": {"time": "18:30"}` in `settings/udyoga.json` now sets the daily check-in time on each device the file is applied on, and the reminders move to the new time. A time that is not a real 24-hour HH:MM time is ignored.
+- Your documents (Coach): Udyoga now reads your document folders by itself when it starts, at most once a day and in the background. Only new or changed files go to your AI; when nothing is new, nothing is sent. The Coach page shows what the last start-up read found, or why it could not read the folders. Read now still works as before.
 
 ## 0.7.0 (2026-12-01)
 
