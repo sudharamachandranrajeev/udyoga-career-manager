@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.7.0 (2026-12-01)
+
+- Job sites you watch (Employers page, the radar button): Udyoga checks a job site on each refresh and saves the posts that fit your rule. HSC Jobs (Northern Ireland: bands, Admin & Clerical, permanent or waiting list) and University of Leeds jobs (category, contract and words in the title) to start with. It reads politely: robots.txt, 10 seconds between pages, at most 12 a day.
+- On Windows the background refresh's news now shows as a Windows notification.
+- Career hand-off with a helper app on this computer (Settings, "Import career items from a helper app"): career items and career signals (job alerts, application updates) come in through a folder; LinkedIn messages ("Send via LinkedIn helper") and finished studio posts and carousels ("Send to helper") go out the same way. The helper sends or posts nothing until you press the button in it.
+- Evidence: a weekly two-minute "what you handled" prompt replaces the monthly nudge; a quick win becomes a STAR story. Tailored CVs get a "Stories used" card, and the AI story line names up to four tagged standards.
+- Database schema 15: the scam check and the reasons a LinkedIn thread was picked. Older databases gain the two columns on first open with nothing else changed.
+- Linux release: the build installs GStreamer for the audio player.
+
 - Evidence bank (Coach): tag a story with the standards it shows, as many as fit: the NHS Leadership and Management Framework (the September 2025 draft structure, three areas and nine standards, marked "check the final wording"), the Healthcare Leadership Model's nine dimensions, the six NHS Constitution values, or a role profile's own person specification, beside the twelve interview competencies. Evidence coverage shows each standard as no story yet, some evidence, or ready (two or more confirmed stories); tap a gap to capture a story already tagged for it.
 - Capture a story with the date it happened. A story from over a year ago gets a soft hint to refresh the details while you still remember them.
 - Stories for your supporting statement (each role profile): for every criterion, the stories that fit best, tagged ones first and then by shared words, with no AI. Use one in the supporting statement or at interview to copy it, tag it with the criterion and note where it went; each story lists where it was used, and you are warned when the same employer has already seen it.
