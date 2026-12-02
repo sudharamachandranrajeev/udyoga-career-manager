@@ -610,10 +610,19 @@ class _SpokenRoundPageState extends ConsumerState<SpokenRoundPage> {
 
   static double _levelShare(double dbfs) => ((dbfs + 60) / 60).clamp(0.0, 1.0);
 
-  /// Each question's countdown (null where it has none), by question.
-  static List<Duration?> _countdowns(PracticeSession session) => [
-    for (final q in objs(decodeList(session.questions))) countdownOf(PracticeQuestion(q)),
-  ];
+  /// The questions JSON [_clocks] was worked out from.
+  String? _clocksOf;
+  List<Duration?> _clocks = const [];
+
+  /// Each question's countdown (null where it has none), by question:
+  /// worked out once per round, not on every rebuild.
+  List<Duration?> _countdowns(PracticeSession session) {
+    if (_clocksOf != session.questions) {
+      _clocksOf = session.questions;
+      _clocks = [for (final q in objs(decodeList(session.questions))) countdownOf(PracticeQuestion(q))];
+    }
+    return _clocks;
+  }
 
   List<Widget> _during(SpokenRound r, PracticeSession session) {
     if (r.phase == RoundPhase.finished) return [_finished(r, session)];
