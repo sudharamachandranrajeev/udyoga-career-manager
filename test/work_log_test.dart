@@ -133,15 +133,30 @@ void main() {
   });
 
   group('synced row', () {
-    test('is used on its own, and a newer version reads as nothing with its number', () async {
+    test('is used on its own; a newer version keeps the last row it could read, with its number', () async {
       await syncRow(book, fixture);
       var now = await book.currentWorkLog();
       expect(now.origin, WorkLogOrigin.sync);
       expect(now.updated, '2026-11-30T09:00:00Z');
-      await syncRow(book, edited((j) => j['v'] = 3));
+      await syncRow(book, edited((j) => j['v'] = 3), updated: '2026-12-01T09:00:00Z');
       now = await book.currentWorkLog();
-      expect(now.origin, WorkLogOrigin.none);
+      expect(
+        (now.origin, now.updated, now.log.entries.length),
+        (WorkLogOrigin.sync, '2026-11-30T09:00:00Z', 12),
+      );
       expect(now.unreadVersion, 3);
+      // Stories are not marked removed while the new row cannot be read.
+      expect((await book.refreshWorkLog(today: '2026-12-01')).stories.gone, 0);
+      // Once a row reads again, it is used.
+      await syncRow(book, edited((j) => j['asOf'] = '2026-12-02'), updated: '2026-12-02T09:00:00Z');
+      now = await book.currentWorkLog();
+      expect((now.log.asOf, now.unreadVersion), ('2026-12-02', 0));
+    });
+
+    test('a newer version as the first row ever seen reads as nothing, with its number', () async {
+      await syncRow(book, edited((j) => j['v'] = 3));
+      final now = await book.currentWorkLog();
+      expect((now.origin, now.unreadVersion), (WorkLogOrigin.none, 3));
     });
 
     test('wins when newer; the file wins when it is newer; a tie goes to the row', () async {
