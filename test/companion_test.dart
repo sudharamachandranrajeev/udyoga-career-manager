@@ -43,6 +43,9 @@ class _FakeAi implements Ai {
   /// The text parts of the last request.
   var lastContent = '';
 
+  /// The text parts of every request, in order.
+  final sent = <String>[];
+
   @override
   String get model => 'test';
 
@@ -59,6 +62,7 @@ class _FakeAi implements Ai {
   }) async {
     final keys = (schema['properties'] as Map).keys.toSet();
     lastContent = [for (final c in content) '${c['text'] ?? ''}'].join('\n');
+    sent.add(lastContent);
     if (keys.contains('documents')) {
       asked.add('read');
       return const AiResult({
@@ -230,25 +234,71 @@ void main() {
     expect(ai.asked, isEmpty);
   });
 
-  test('a quiet scan sends nothing to the AI unless a document is new or changed', () async {
+  test('a quiet scan records new files and sends them to the AI only when the user turned that on', () async {
     final dir = await Directory.systemTemp.createTemp('udyoga_scan');
     addTearDown(() => dir.delete(recursive: true));
     final cv = File('${dir.path}/cv.txt');
     await cv.writeAsString('Alex Example, Staff Nurse, 2022 – present');
+    await File('${dir.path}/reference.md').writeAsString('Alex started with us in 2023.');
     // Found earlier without an AI, so still unread; the profile is empty.
     await Companion(book).scan([dir.path], today: '2026-11-14');
     final ai = _FakeAi();
     final companion = Companion(book, advisor: Advisor(ai, today: '2026-11-15'));
+    expect(await book.readNewDocuments(), isFalse, reason: 'off by default');
 
     final none = await companion.scan([dir.path], today: '2026-11-15', quiet: true);
-    expect((none.found, none.added, none.read, none.profileFilled), (1, 0, 0, false));
+    expect((none.found, none.added, none.read, none.waiting, none.profileFilled), (2, 0, 0, 2, false));
     expect(ai.asked, isEmpty);
 
-    // A changed file is new by its content, so it is read.
+    // Off: a changed file is recorded, but nothing goes to the AI.
     await cv.writeAsString('Alex Example, Staff Nurse, 2022 – present. Updated.');
-    final changed = await companion.scan([dir.path], today: '2026-11-16', quiet: true);
-    expect(changed.added, 1);
-    expect(ai.asked, contains('read'));
+    final off = await companion.scan([dir.path], today: '2026-11-16', quiet: true);
+    expect((off.added, off.read, off.waiting), (1, 0, 2));
+    expect(off.summary, contains('2 waiting for Read now'));
+    expect(ai.asked, isEmpty);
+    expect((await book.documents()).length, 3);
+
+    // On: only the file new in this scan is sent, not the older unread one.
+    await book.setReadNewDocuments(true);
+    await cv.writeAsString('Alex Example, Staff Nurse, 2022 – present. Updated again.');
+    final on = await companion.scan([dir.path], today: '2026-11-17', quiet: true);
+    expect((on.added, on.read, on.waiting), (1, 1, 1));
+    expect(ai.asked, ['read', 'profile', 'questions']);
+    for (final sent in ai.sent.take(2)) {
+      expect(sent, contains('Updated again'));
+      expect(sent, isNot(contains('started with us')));
+    }
+  });
+
+  test('a quiet scan keeps no content for files it already knows', () async {
+    final dir = await Directory.systemTemp.createTemp('udyoga_docs');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/old.txt').writeAsString('known');
+    await File('${dir.path}/new.txt').writeAsString('fresh');
+    final found = await scanFoldersInBackground([dir.path], known: {hashOf('known'.codeUnits)});
+    final old = found.firstWhere((f) => f.name == 'old.txt');
+    expect((old.hash, old.bytes.length, old.text), (hashOf('known'.codeUnits), 0, ''));
+    expect(found.firstWhere((f) => f.name == 'new.txt').text, 'fresh');
+  });
+
+  test('two scans never run at once: the quiet one skips, Read now waits', () async {
+    final dir = await Directory.systemTemp.createTemp('udyoga_scan');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/cv.txt').writeAsString('Alex Example, Staff Nurse, 2022 – present');
+    await book.setReadNewDocuments(true);
+    final ai = _FakeAi();
+    final companion = Companion(book, advisor: Advisor(ai, today: '2026-11-15'));
+
+    final first = companion.scan([dir.path], today: '2026-11-15');
+    final quiet = await companion.scan([dir.path], today: '2026-11-15', quiet: true);
+    expect(quiet.busy, isTrue);
+    expect(quiet.summary, 'Your folders are already being read');
+    final progress = <String>[];
+    final second = companion.scan([dir.path], today: '2026-11-15', onProgress: progress.add);
+    expect(progress.first, startsWith('Waiting for the read of your folders'));
+    expect((await first).read, 1);
+    expect((await second).read, 0, reason: 'the first one read it');
+    expect(ai.asked.where((a) => a == 'read'), hasLength(1));
   });
 
   test('the start-up scan runs once a day, only with folders set', () async {

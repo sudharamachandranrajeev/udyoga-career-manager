@@ -92,6 +92,10 @@ abstract final class LocalKeys {
   /// scan runs at most once a day.
   static const documentsScanned = 'udyoga.documents.scanned';
 
+  /// 'on' when the read at start may send new documents to the AI; off by
+  /// default, so documents go to the AI only when the user taps Read now.
+  static const readNewDocuments = 'udyoga.documents.read_new';
+
   /// 'on' when this device imports career items a helper app left in the
   /// career hand-off folder (docs/handoff.md); off by default.
   static const careerHandoff = 'udyoga.handoff.career';
@@ -416,6 +420,13 @@ class CareerBook {
 
   Future<void> setDocumentFolders(List<String> folders) =>
       db.setLocalSetting(LocalKeys.documentFolders, jsonEncode(folders));
+
+  /// Whether the read at start sends new documents on this device to the
+  /// AI (off unless the user turned it on).
+  Future<bool> readNewDocuments() async => await db.localSetting(LocalKeys.readNewDocuments) == 'on';
+
+  Future<void> setReadNewDocuments(bool on) =>
+      db.setLocalSetting(LocalKeys.readNewDocuments, on ? 'on' : 'off');
 
   /// The check-in time on this device (default 18:30) and whether it reminds.
   Future<({String time, bool remind})> checkInSettings() async => (

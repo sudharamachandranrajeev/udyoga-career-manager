@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../db/database.dart';
@@ -18,18 +19,30 @@ class ScanReport {
     this.added = 0,
     this.read = 0,
     this.questions = 0,
+    this.waiting = 0,
     this.profileFilled = false,
+    this.busy = false,
   });
   final int found, added, read, questions;
+
+  /// Documents on this device, not read yet, that this scan did not send
+  /// to the AI: Read now sends them.
+  final int waiting;
   final bool profileFilled;
 
-  String get summary => [
-    '$found documents found',
-    if (added > 0) '$added new',
-    if (read > 0) '$read read',
-    if (profileFilled) 'profile filled in from your CVs',
-    if (questions > 0) '$questions questions to confirm',
-  ].join(', ');
+  /// True when the scan did not run because another one was running.
+  final bool busy;
+
+  String get summary => busy
+      ? 'Your folders are already being read'
+      : [
+          '$found documents found',
+          if (added > 0) '$added new',
+          if (read > 0) '$read read',
+          if (profileFilled) 'profile filled in from your CVs',
+          if (questions > 0) '$questions questions to confirm',
+          if (waiting > 0) '$waiting waiting for Read now',
+        ].join(', ');
 }
 
 /// Runs the companion: reads the candidate's documents into the profile,
@@ -42,17 +55,47 @@ class Companion {
   /// the check-in uses its built-in questions.
   final Advisor? advisor;
 
+  /// The scan running now, on any companion: two scans at once would send
+  /// the same documents to the AI twice.
+  static Future<void>? _running;
+
   /// Finds documents in [folders], reads the new ones, fills an empty
   /// profile from the CVs among them, and asks what needs confirming.
   ///
   /// A [quiet] scan (the one at start) leaves the career file to the
-  /// routine refresh, and sends nothing to the AI unless it found a new or
-  /// changed document.
+  /// routine refresh, and only records what it finds unless this device
+  /// has "Read new documents automatically" on ([CareerBook.readNewDocuments]).
+  /// Then it sends the AI the documents new or changed in this scan, and
+  /// nothing when there are none. It skips when another scan is running
+  /// ([ScanReport.busy]); any other scan waits for that one to finish.
   Future<ScanReport> scan(
     List<String> folders, {
     required String today,
     void Function(String)? onProgress,
     bool quiet = false,
+  }) async {
+    if (_running != null) {
+      if (quiet) return const ScanReport(busy: true);
+      onProgress?.call('Waiting for the read of your folders that is running to finish…');
+      while (_running != null) {
+        await _running;
+      }
+    }
+    final done = Completer<void>();
+    _running = done.future;
+    try {
+      return await _scan(folders, today: today, onProgress: onProgress, quiet: quiet);
+    } finally {
+      _running = null;
+      done.complete();
+    }
+  }
+
+  Future<ScanReport> _scan(
+    List<String> folders, {
+    required String today,
+    void Function(String)? onProgress,
+    required bool quiet,
   }) async {
     onProgress?.call('Looking through your folders…');
     if (!quiet) {
@@ -63,18 +106,30 @@ class Companion {
         // routine refresh reports it.
       }
     }
-    final files = await scanFolders(folders);
+    // The quiet scan needs the content of new files only.
+    final known = quiet ? await book.documentHashes() : const <String>{};
+    final files = await scanFoldersInBackground(folders, known: known);
     final byHash = {for (final f in files) f.hash: f};
-    final added = await book.recordFound([
-      for (final f in byHash.values) (hash: f.hash, name: f.name, content: f.text),
-    ], today: today);
+    final added = (await book.recordFound([
+      for (final f in byHash.values)
+        if (!known.contains(f.hash)) (hash: f.hash, name: f.name, content: f.text),
+    ], today: today)).toSet();
     final ai = advisor;
-    if (ai == null || (quiet && added.isEmpty)) return ScanReport(found: byHash.length, added: added.length);
-
-    // Read what has not been read yet, and is on this device to read.
-    final waiting = [
+    if (ai == null) return ScanReport(found: byHash.length, added: added.length);
+    // Unread documents on this device: Read now sends them all.
+    final unread = [
       for (final d in await book.documents())
         if (d.use && d.analysed == null && byHash.containsKey(d.hash)) d,
+    ];
+    if (quiet && (added.isEmpty || !await book.readNewDocuments())) {
+      return ScanReport(found: byHash.length, added: added.length, waiting: unread.length);
+    }
+
+    // Read what has not been read yet, and is on this device to read; the
+    // quiet scan only what it found new.
+    final waiting = [
+      for (final d in unread)
+        if (!quiet || added.contains(d.id)) d,
     ];
     var read = 0;
     var profile = await book.profile();
@@ -88,12 +143,14 @@ class Companion {
       read += batch.length;
     }
 
-    // An empty profile is filled from the CVs found (newest few).
+    // An empty profile is filled from the CVs found (newest few); the quiet
+    // scan sends only the new ones (it kept no content for the others).
     var filled = false;
     if (profile.isEmpty) {
       final cvs = [
         for (final d in await book.documents())
-          if (d.use && d.kind == 'cv' && byHash.containsKey(d.hash)) byHash[d.hash]!,
+          if (d.use && d.kind == 'cv' && byHash.containsKey(d.hash) && (!quiet || added.contains(d.id)))
+            byHash[d.hash]!,
       ].take(4).toList();
       if (cvs.isNotEmpty) {
         onProgress?.call('Filling in your profile from ${cvs.length} CVs…');
@@ -120,6 +177,7 @@ class Companion {
       added: added.length,
       read: read,
       questions: asked,
+      waiting: unread.length - waiting.length,
       profileFilled: filled,
     );
   }

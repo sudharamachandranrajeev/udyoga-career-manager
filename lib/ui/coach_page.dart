@@ -495,6 +495,7 @@ class _Documents extends ConsumerWidget {
     final folders = ref.watch(documentFoldersProvider).value ?? const <String>[];
     final docs = ref.watch(documentsProvider).value ?? const <CareerDocument>[];
     final onStart = ref.watch(documentScanProvider);
+    final readNew = ref.watch(readNewDocumentsProvider).value ?? false;
     return SectionCard(
       title: 'Your documents',
       hint: 'coach.folders',
@@ -532,11 +533,21 @@ class _Documents extends ConsumerWidget {
               },
             ),
           ),
-          if (folders.isNotEmpty)
+          if (folders.isNotEmpty) ...[
             Text(
-              onStart.isEmpty ? 'Udyoga reads these folders once a day when it starts.' : onStart,
+              onStart.isEmpty ? 'Udyoga looks through these folders once a day when it starts.' : onStart,
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: readNew,
+              onChanged: (v) => ref.mutate((s) => s.book.setReadNewDocuments(v)),
+              title: const Text('Read new documents automatically'),
+              subtitle: const Text(
+                'New files in your folders are then sent to your AI to read when Udyoga starts.',
+              ),
+            ),
+          ],
           if (docs.isNotEmpty) const Divider(),
           for (final d in docs)
             SwitchListTile(
@@ -564,6 +575,7 @@ class _Documents extends ConsumerWidget {
       status: 'Looking through your folders…',
       task: (progress) async {
         final report = await (await companionOf(ref)).scan(folders, today: today(), onProgress: progress);
+        ref.read(documentScanProvider.notifier).readNow();
         ref.changed();
         return report;
       },
