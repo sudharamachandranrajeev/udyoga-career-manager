@@ -8,6 +8,7 @@ import 'companion.dart';
 import 'companion_book.dart';
 import 'documents.dart';
 import 'json.dart';
+import 'work_log.dart';
 
 /// What a folder scan did.
 class ScanReport {
@@ -132,14 +133,20 @@ class Companion {
     final existing = await book.checkIn(day);
     if (existing != null) return existing;
     final counts = await book.storyCounts();
-    final weakest = weakestCompetency({
-      for (final e in counts.entries) e.key: e.value.confirmed + e.value.drafts,
-    }, day: day);
+    final per = {for (final e in counts.entries) e.key: e.value.confirmed + e.value.drafts};
+    // What Sachiva logged today is not asked about again: only what it
+    // leaves out.
+    final logged = loggedOn((await book.currentWorkLog()).log, day);
+    final weakest = weakestCompetency(per, day: day, skip: {for (final e in logged) ...e.competencies});
     final recent = await book.journal(limit: 7);
     final followUp = recent
         .map((c) => CheckInDigest.fromJson(decodeObject(c.digest)).nextQuestion)
         .firstWhere((q) => q.isNotEmpty, orElse: () => '');
-    var question = followUp.isNotEmpty ? followUp : checkInQuestions[weakest]!;
+    var question = followUp.isNotEmpty
+        ? followUp
+        : logged.isNotEmpty
+        ? checkInFromLog(logged, per, day: day)
+        : checkInQuestions[weakest]!;
     final ai = advisor;
     if (ai != null) {
       try {
@@ -151,6 +158,7 @@ class Companion {
               if (c.entry.isNotEmpty) '${c.day}: ${c.prompt} → ${c.entry}',
           ],
           followUp: followUp,
+          logged: [for (final e in logged) e.text],
         );
         if (q.isNotEmpty) question = q;
       } catch (_) {

@@ -44,6 +44,7 @@ import '../domain/sponsors.dart';
 import '../domain/n8n.dart';
 import '../domain/subscription.dart';
 import '../domain/update.dart';
+import '../domain/work_log.dart';
 import '../ui/hints.dart';
 import 'mail_alerts.dart';
 import 'security_checks.dart';
@@ -669,10 +670,30 @@ final handoffProvider = NotifierProvider<HandoffController, String>(HandoffContr
 /// Runs the routine refresh and the mail check now and then hourly while
 /// the app is open; each run does only what is due. Read once at start-up.
 final refreshTickerProvider = Provider<void>((ref) {
+  // Sachiva's work log: the picked file when it changed, or a newer synced
+  // row; its stories go into the story bank (lib/domain/work_log.dart).
+  var reading = false;
+  Future<void> workLog() async {
+    if (reading) return;
+    reading = true;
+    try {
+      final r = await ref.read(sessionProvider).book.refreshWorkLog(today: today());
+      if (r.file == WorkLogFileRead.read || r.stories.added + r.stories.updated + r.stories.gone > 0) {
+        ref.read(revisionProvider.notifier).bump();
+        ref.read(syncProvider.notifier).soon();
+      }
+    } on Object {
+      // Coach shows the file's state; a bad read must not stop the rest.
+    } finally {
+      reading = false;
+    }
+  }
+
   void tick() {
     ref.read(refreshProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(mailSyncProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(handoffProvider.notifier).run().catchError((_) => null).ignore();
+    workLog().ignore();
   }
 
   tick();
@@ -699,6 +720,8 @@ final refreshTickerProvider = Provider<void>((ref) {
     } finally {
       running = false;
     }
+    // A sync may have brought a newer work log from Sachiva.
+    await workLog();
   }
 
   ref.listen(revisionProvider, (_, _) {
@@ -706,4 +729,11 @@ final refreshTickerProvider = Provider<void>((ref) {
     wait = Timer(const Duration(seconds: 2), apply);
   });
   ref.onDispose(() => wait?.cancel());
+});
+
+/// Sachiva's work log in use (lib/domain/work_log.dart), re-read after
+/// every write and every sync that brings changes.
+final workLogProvider = FutureProvider<WorkLogNow>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.currentWorkLog();
 });
