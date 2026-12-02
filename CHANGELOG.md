@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Career file: `"checkIn": {"time": "18:30"}` in `settings/udyoga.json` now sets the daily check-in time on each device the file is applied on, and the reminders move to the new time. A time that is not a real 24-hour HH:MM time is ignored.
+- Your documents (Coach): a minute after it starts, at most once a day and in the background, Udyoga now looks through your document folders and notes new or changed files. Nothing goes to your AI unless you turn on the new "Read new documents automatically" switch on the "Your documents" card (off by default, set on each device). With it on, only the files new or changed since the last look go to your AI; with it off, the card shows how many new files are waiting for Read now. The card also shows what the last start-up look found, or why it could not read the folders. Read now still works as before, and never runs at the same time as the start-up look.
+- Today: the first two questions that confirm your profile now show under "Your coach", with the same buttons as on the Coach page (pick an answer, Type an answer, Not relevant). A link opens the Coach page for the rest.
+- Daily check-in: with role profiles saved on the Interview page, the day's question now aims at the person-specification criterion with the least evidence in your stories (no story first, then drafts only, essential before desirable). Without role profiles, or once every criterion has two confirmed stories, it asks about your weakest competency as before.
+- Interview: new "Timed panel" practice under "Answer aloud". Pick a role profile, how many questions (5 by default) and the time for each (3 minutes by default). The questions come from the role profile's person specification, then from the stories you have, then from common questions. Each question shows a clock, and the summary at the end says how the panel was timed.
+- Coach: interview readiness is saved once a day, and the "Interview readiness" card now shows your overall readiness and how each competency changed over the last 30 days (for example "+25"). The trend starts the day after you first open this version.
+
 ## 0.7.0 (2026-12-01)
 
 - Job sites you watch (Employers page, the radar button): Udyoga checks a job site on each refresh and saves the posts that fit your rule. HSC Jobs (Northern Ireland: bands, Admin & Clerical, permanent or waiting list) and University of Leeds jobs (category, contract and words in the title) to start with. It reads politely: robots.txt, 10 seconds between pages, at most 12 a day.

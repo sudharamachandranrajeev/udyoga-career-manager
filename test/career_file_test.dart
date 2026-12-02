@@ -114,6 +114,37 @@ void main() {
       expect((await book.workRights()).passports, isEmpty);
     });
 
+    test('checkIn.time sets the check-in time on this device', () async {
+      await write(fixture());
+      final r = await CareerFile(book).applyFrom([folder.path], today: today);
+      expect(r!.checkIn, isTrue);
+      expect((await book.checkInSettings()).time, '19:00');
+
+      // The same time again changes nothing; the reminder setting is kept.
+      await book.setCheckInSettings(remind: false);
+      final again = await CareerFile(book).apply(
+        CareerFileSettings.fromJson({
+          'checkIn': {'time': '19:00'},
+        }),
+        today: today,
+      );
+      expect(again.checkIn, isFalse);
+      expect(await book.checkInSettings(), (time: '19:00', remind: false));
+    });
+
+    test('a check-in time must be a real HH:MM time', () {
+      String? time(Object? t) => CareerFileSettings.fromJson({
+        'checkIn': {'time': t},
+      }).checkInTime;
+      expect(time('7:05'), '07:05');
+      expect(time(' 18:30 '), '18:30');
+      expect(time('23:59'), '23:59');
+      for (final bad in ['24:00', '18:60', '1830', '18:3', 'six', '', null, 1830]) {
+        expect(time(bad), isNull, reason: '$bad');
+      }
+      expect(CareerFileSettings.fromJson(const {}).checkInTime, isNull);
+    });
+
     test('no file, no change; a broken file throws', () async {
       expect(await CareerFile(book).applyFrom([folder.path], today: today), isNull);
       final f = File('${folder.path}/settings/udyoga.json');

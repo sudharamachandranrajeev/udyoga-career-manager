@@ -23,6 +23,8 @@ import '../domain/background.dart';
 import '../domain/claude.dart';
 import '../domain/claude_code.dart';
 import '../domain/codex.dart';
+import '../domain/companion.dart' show ReadinessHistory;
+import '../domain/companion_book.dart';
 import '../domain/companion_service.dart';
 import '../domain/conversations.dart';
 import '../domain/employers.dart';
@@ -399,6 +401,25 @@ final documentFoldersProvider = FutureProvider<List<String>>((ref) {
   return ref.watch(sessionProvider).book.documentFolders();
 });
 
+/// The daily readiness snapshots, for the trend on the Coach page.
+final readinessHistoryProvider = FutureProvider<ReadinessHistory>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.readinessHistory(today: today());
+});
+
+/// Saves today's readiness snapshot if it is not saved yet (from the
+/// hourly tick, so at most once a day); errors are dropped, as the next
+/// tick tries again.
+Future<void> snapshotReadiness(Ref ref) async {
+  try {
+    if (await ref.read(sessionProvider).book.snapshotReadiness(today())) {
+      ref.read(syncProvider.notifier).soon();
+    }
+  } on Object {
+    // Tried again on the next tick.
+  }
+}
+
 /// The check-in time on this device and whether it reminds.
 final checkInSettingsProvider = FutureProvider<({String time, bool remind})>((ref) {
   ref.watch(revisionProvider);
@@ -679,16 +700,83 @@ class HandoffController extends Notifier<String> {
 
 final handoffProvider = NotifierProvider<HandoffController, String>(HandoffController.new);
 
-/// Runs the routine refresh and the mail check now and then hourly while
-/// the app is open; each run does only what is due. Read once at start-up.
+/// Whether this device's read at start sends new documents to the AI
+/// ("Read new documents automatically" on the Coach page; off by default).
+final readNewDocumentsProvider = FutureProvider<bool>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.readNewDocuments();
+});
+
+/// Reads the document folders quietly: a minute after start and on the
+/// hourly tick, at most once a day, only when folders are set. It records
+/// what it finds; only with "Read new documents automatically" on does it
+/// send the AI the files new or changed since the last read, and nothing
+/// when there are none. [state] is the last result, for the Coach page; a
+/// failure ends up there too, never in a dialog.
+class DocumentScanController extends Notifier<String> {
+  bool _running = false;
+
+  @override
+  String build() => '';
+
+  Future<ScanReport?> run() async {
+    if (_running) return null;
+    _running = true;
+    try {
+      final book = ref.read(sessionProvider).book;
+      final day = today();
+      final folders = await book.documentFolders();
+      if (folders.isEmpty || await book.db.localSetting(LocalKeys.documentsScanned) == day) return null;
+      // Marked first: a scan that fails is not tried again until tomorrow
+      // (Read now on the Coach page always runs).
+      await book.db.setLocalSetting(LocalKeys.documentsScanned, day);
+      final companion = Companion(book, advisor: await ref.read(advisorProvider.future));
+      final r = await companion.scan(folders, today: day, quiet: true);
+      state = switch (r) {
+        ScanReport(busy: true) => '',
+        ScanReport(read: 0, waiting: final n) when n > 0 =>
+          'Read on start: ${r.found} documents found. $n new file${n == 1 ? ' is' : 's are'} waiting for '
+              'Read now.',
+        _ => 'Read on start: ${r.summary}.',
+      };
+      if (r.added > 0 || r.read > 0 || r.profileFilled) {
+        ref.read(revisionProvider.notifier).bump();
+        ref.read(syncProvider.notifier).soon();
+      }
+      return r;
+    } on Object catch (e) {
+      state = 'Could not read your folders on start: ${describeError(e)}';
+      return null;
+    } finally {
+      _running = false;
+    }
+  }
+
+  /// Read now has read the folders: the result of the read at start is
+  /// out of date.
+  void readNow() => state = '';
+}
+
+final documentScanProvider = NotifierProvider<DocumentScanController, String>(DocumentScanController.new);
+
+/// Runs the routine refresh, the mail check, the hand-off import, the
+/// quiet document scan and the readiness snapshot now and then hourly
+/// while the app is open; each run does only what is due. The document
+/// scan first runs a minute after start, so it does not slow the start.
+/// Read once at start-up.
 final refreshTickerProvider = Provider<void>((ref) {
-  void tick() {
+  void scanDocuments() => ref.read(documentScanProvider.notifier).run().ignore();
+  void tick({bool start = false}) {
     ref.read(refreshProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(mailSyncProvider.notifier).run().catchError((_) => null).ignore();
     ref.read(handoffProvider.notifier).run().catchError((_) => null).ignore();
+    if (!start) scanDocuments();
+    snapshotReadiness(ref).ignore();
   }
 
-  tick();
+  tick(start: true);
+  final firstScan = Timer(const Duration(seconds: 60), scanDocuments);
+  ref.onDispose(firstScan.cancel);
   final timer = Timer.periodic(const Duration(hours: 1), (_) => tick());
   ref.onDispose(timer.cancel);
 

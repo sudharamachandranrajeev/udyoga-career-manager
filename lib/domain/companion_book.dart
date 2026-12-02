@@ -24,6 +24,14 @@ extension CompanionBook on CareerBook {
             ..orderBy([(d) => OrderingTerm.desc(d.found)]))
           .get();
 
+  /// The hashes of every document recorded, removed ones included: files
+  /// with these hashes need not be read again to be recorded.
+  Future<Set<String>> documentHashes() async {
+    final hash = db.careerDocuments.hash;
+    final rows = await (db.selectOnly(db.careerDocuments)..addColumns([hash])).map((r) => r.read(hash)).get();
+    return {for (final h in rows) ?h};
+  }
+
   /// Records files found in the candidate's folders; returns the ids of the
   /// ones Udyoga has not seen before.
   Future<List<String>> recordFound(
@@ -243,6 +251,25 @@ extension CompanionBook on CareerBook {
       }
     }
     return counts;
+  }
+
+  /// The saved readiness snapshots up to [today] (later or malformed days
+  /// are left out, and dropped at the next save).
+  Future<ReadinessHistory> readinessHistory({required String today}) async => readinessHistoryFromJson(
+    await pref<Map<String, Object?>>(PrefKeys.readinessHistory, const {}),
+    today: today,
+  );
+
+  /// Saves today's readiness, once a day; true when it saved.
+  Future<bool> snapshotReadiness(String day) async {
+    final next = withReadinessSnapshot(
+      await readinessHistory(today: day),
+      readiness(await storyCounts()),
+      day: day,
+    );
+    if (next == null) return false;
+    await setPref(PrefKeys.readinessHistory, next);
+    return true;
   }
 
   // ---- Story uses (A4) ----

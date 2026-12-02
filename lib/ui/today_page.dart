@@ -97,9 +97,10 @@ class TodayPage extends ConsumerWidget {
     final checkIn = (ref.watch(journalProvider).value ?? const <CheckIn>[])
         .where((c) => c.day == now)
         .firstOrNull;
-    final toConfirm = (ref.watch(questionsProvider).value ?? const <ProfileQuestion>[])
+    final openQuestions = (ref.watch(questionsProvider).value ?? const <ProfileQuestion>[])
         .where((q) => q.status == 'open')
-        .length;
+        .toList();
+    final toConfirm = openQuestions.length;
     final checkInTime = ref.watch(checkInSettingsProvider).value?.time ?? '18:30';
     final fromVidya = (ref.watch(pendingPractiseProvider).value ?? const []).length;
     final eveningNow = nowLocal().substring(11).compareTo(checkInTime) >= 0;
@@ -392,6 +393,7 @@ class TodayPage extends ConsumerWidget {
           SectionCard(
             title: 'Your coach',
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (eveningNow && (checkIn == null || checkIn.entry.isEmpty))
                   ListTile(
@@ -420,7 +422,7 @@ class TodayPage extends ConsumerWidget {
                     ),
                     onTap: () => goToPage(ref, 'interview'),
                   ),
-                if (toConfirm > 0)
+                if (toConfirm > 0) ...[
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.fact_check_outlined),
@@ -429,9 +431,23 @@ class TodayPage extends ConsumerWidget {
                           ? '1 question to confirm your profile.'
                           : '$toConfirm questions to confirm your profile.',
                     ),
-                    onTap: () =>
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CoachPage())),
                   ),
+                  // The first two, answered here as on the Coach page.
+                  for (final q in openQuestions.take(2))
+                    ProfileQuestionTile(q, key: ValueKey('today-${q.id}')),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () =>
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CoachPage())),
+                      child: Text(
+                        toConfirm > 2
+                            ? 'See the other ${toConfirm - 2} on the Coach page'
+                            : 'Update your profile on the Coach page',
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -25,10 +25,12 @@ import '../domain/interview_brain.dart' show personaBlurb;
 import '../domain/interview_confidence.dart';
 import '../domain/json.dart';
 import '../domain/ollama.dart' show Ollama;
+import '../domain/timed_panel.dart' show countdownOf;
 import 'common.dart';
 import 'interview_confidence_ui.dart' show NervesRating;
 import 'interview_debrief_page.dart' show openDebrief;
 import 'interview_device_ui.dart' show LiveCaption, OfflineBadge, offlinePractice;
+import 'interview_process_page.dart' show Countdown;
 import 'interview_lab_page.dart' show modelManagerProvider;
 import 'camera_coach_ui.dart';
 import 'kit/kit.dart';
@@ -608,6 +610,20 @@ class _SpokenRoundPageState extends ConsumerState<SpokenRoundPage> {
 
   static double _levelShare(double dbfs) => ((dbfs + 60) / 60).clamp(0.0, 1.0);
 
+  /// The questions JSON [_clocks] was worked out from.
+  String? _clocksOf;
+  List<Duration?> _clocks = const [];
+
+  /// Each question's countdown (null where it has none), by question:
+  /// worked out once per round, not on every rebuild.
+  List<Duration?> _countdowns(PracticeSession session) {
+    if (_clocksOf != session.questions) {
+      _clocksOf = session.questions;
+      _clocks = [for (final q in objs(decodeList(session.questions))) countdownOf(PracticeQuestion(q))];
+    }
+    return _clocks;
+  }
+
   List<Widget> _during(SpokenRound r, PracticeSession session) {
     if (r.phase == RoundPhase.finished) return [_finished(r, session)];
     final q = r.question;
@@ -624,6 +640,13 @@ class _SpokenRoundPageState extends ConsumerState<SpokenRoundPage> {
       const SizedBox(height: 4),
       LinearProgressIndicator(value: (r.index + 1) / r.questions.length),
       const SizedBox(height: 12),
+      // A timed panel's question: its own clock, follow-ups included. It
+      // never stops the answer.
+      if (_countdowns(session).elementAtOrNull(r.index) case final time?)
+        SectionCard(
+          title: 'Clock',
+          child: Countdown(time, key: ValueKey('countdown-${r.index}'), label: 'Time for this question'),
+        ),
       SectionCard(
         title: 'What this question tests',
         child: Column(
@@ -995,6 +1018,7 @@ class _SpokenRoundPageState extends ConsumerState<SpokenRoundPage> {
     final outcomes = r.outcomes();
     final next = CarryForward.from([outcomes]);
     final stage = widget.stage;
+    final clock = _countdowns(session).nonNulls.firstOrNull;
     return SectionCard(
       title: stage == null ? 'Round finished' : '${stage.title} finished',
       child: Column(
@@ -1005,6 +1029,11 @@ class _SpokenRoundPageState extends ConsumerState<SpokenRoundPage> {
             '${skipped > 0 ? ' and skipped $skipped' : ''}. The transcripts are saved with the round, where you '
             'can edit them or ask for a full review.',
           ),
+          if (clock != null)
+            Text(
+              'Timed panel: ${r.questions.length} questions, ${clock.inMinutes} '
+              'minute${clock.inMinutes == 1 ? '' : 's'} each.',
+            ),
           const SizedBox(height: 8),
           NervesRating(
             label: 'And now, how nervous do you feel?',

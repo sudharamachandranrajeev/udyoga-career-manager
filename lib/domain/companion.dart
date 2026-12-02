@@ -281,3 +281,61 @@ Map<String, int> readiness(Map<String, ({int confirmed, int drafts})> stories) =
   for (final c in competencyNames.keys)
     c: (((stories[c]?.confirmed ?? 0) * 50 + (stories[c]?.drafts ?? 0) * 25)).clamp(0, 100),
 };
+
+/// Readiness snapshots by day ("2026-11-15"), then competency: the days
+/// kept, newest last.
+typedef ReadinessHistory = Map<String, Map<String, int>>;
+
+/// How many daily snapshots are kept.
+const readinessHistoryDays = 120;
+
+/// Reads the history as saved; anything malformed is left out, and so is
+/// any key that is not a real day or is later than [today] (a device with
+/// a wrong clock must not leave a snapshot that is never dropped).
+ReadinessHistory readinessHistoryFromJson(Map<String, Object?> j, {required String today}) => {
+  for (final e in j.entries)
+    if (e.value case final Map<String, Object?> m when isDay(e.key) && e.key.compareTo(today) <= 0)
+      e.key: {
+        for (final c in m.entries)
+          if (c.value case final int v) c.key: v,
+      },
+};
+
+/// [history] with [ready] as [day]'s snapshot, keeping the newest
+/// [readinessHistoryDays] days; null when [day] already has one, so a day
+/// is recorded once.
+ReadinessHistory? withReadinessSnapshot(
+  ReadinessHistory history,
+  Map<String, int> ready, {
+  required String day,
+}) {
+  if (history.containsKey(day)) return null;
+  final days = [...history.keys, day]..sort();
+  return {
+    for (final d in days.skip((days.length - readinessHistoryDays).clamp(0, days.length)))
+      d: d == day ? ready : history[d]!,
+  };
+}
+
+/// How readiness [now] differs from the oldest snapshot of the [days]
+/// days before [day], per competency, with that snapshot's day. Null when
+/// there is no snapshot in that time.
+({String since, Map<String, int> change})? readinessTrend(
+  ReadinessHistory history,
+  Map<String, int> now, {
+  required String day,
+  int days = 30,
+}) {
+  final from = DateTime.parse('${day}T00:00:00Z').subtract(Duration(days: days)).toIso8601String();
+  final earlier = history.keys.where((d) => d.compareTo(from.substring(0, 10)) >= 0 && d.compareTo(day) < 0);
+  if (earlier.isEmpty) return null;
+  final since = earlier.reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
+  return (
+    since: since,
+    change: {for (final e in now.entries) e.key: e.value - (history[since]![e.key] ?? 0)},
+  );
+}
+
+/// The mean of a readiness map, 0 to 100.
+int overallReadiness(Map<String, int> ready) =>
+    ready.isEmpty ? 0 : (ready.values.fold(0, (a, b) => a + b) / ready.length).round();

@@ -54,7 +54,7 @@ class CoachPage extends ConsumerWidget {
                   'Nothing to confirm. Questions appear here when your documents disagree with each other or with '
                   'your profile.',
                 )
-              : Column(children: [for (final q in questions) _QuestionTile(q)]),
+              : Column(children: [for (final q in questions) ProfileQuestionTile(q, key: ValueKey(q.id))]),
         ),
         _Readiness(stories),
         EvidenceCoverage(stories),
@@ -234,8 +234,9 @@ class CaptureStoryNudge extends StatelessWidget {
 }
 
 /// One question about the profile: pick a choice, type an answer or skip.
-class _QuestionTile extends ConsumerWidget {
-  const _QuestionTile(this.q);
+/// Shown on the Coach page and, for the first open ones, on Today.
+class ProfileQuestionTile extends ConsumerWidget {
+  const ProfileQuestionTile(this.q, {super.key});
   final ProfileQuestion q;
 
   @override
@@ -296,13 +297,14 @@ class _QuestionTile extends ConsumerWidget {
   }
 }
 
-/// How ready the candidate is to answer each competency at interview.
-class _Readiness extends StatelessWidget {
+/// How ready the candidate is to answer each competency at interview, and
+/// how that has changed over the last 30 days (from the daily snapshots).
+class _Readiness extends ConsumerWidget {
   const _Readiness(this.stories);
   final List<Story> stories;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final counts = <String, ({int confirmed, int drafts})>{};
     for (final s in stories) {
       for (final c in CompanionBook.competenciesOf(s)) {
@@ -313,11 +315,24 @@ class _Readiness extends StatelessWidget {
       }
     }
     final ready = readiness(counts);
+    final history = ref.watch(readinessHistoryProvider).value ?? const {};
+    final trend = readinessTrend(history, ready, day: today());
+    String change(int n) => n > 0 ? '+$n' : '$n';
+    final overall = overallReadiness(ready);
+    final was = trend == null ? null : overallReadiness(history[trend.since]!);
     return SectionCard(
       title: 'Interview readiness',
       hint: 'coach.readiness',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(switch (was) {
+            null => 'Overall $overall% ready. Your trend shows here from tomorrow.',
+            final w when w == overall => 'Overall $overall% ready, the same as on ${niceDate(trend!.since)}.',
+            final w =>
+              'Overall $overall% ready, ${overall > w ? 'up' : 'down'} ${(overall - w).abs()} '
+                  'since ${niceDate(trend!.since)}.',
+          }, style: Theme.of(context).textTheme.bodySmall),
           for (final e in ready.entries)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -332,6 +347,18 @@ class _Readiness extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 48, child: Text('${e.value}%', textAlign: TextAlign.end)),
+                  if (trend != null)
+                    SizedBox(
+                      width: 44,
+                      child: Semantics(
+                        label: '${change(trend.change[e.key] ?? 0)} since ${niceDate(trend.since)}',
+                        child: Text(
+                          change(trend.change[e.key] ?? 0),
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -467,6 +494,8 @@ class _Documents extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final folders = ref.watch(documentFoldersProvider).value ?? const <String>[];
     final docs = ref.watch(documentsProvider).value ?? const <CareerDocument>[];
+    final onStart = ref.watch(documentScanProvider);
+    final readNew = ref.watch(readNewDocumentsProvider).value ?? false;
     return SectionCard(
       title: 'Your documents',
       hint: 'coach.folders',
@@ -504,6 +533,21 @@ class _Documents extends ConsumerWidget {
               },
             ),
           ),
+          if (folders.isNotEmpty) ...[
+            Text(
+              onStart.isEmpty ? 'Udyoga looks through these folders once a day when it starts.' : onStart,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: readNew,
+              onChanged: (v) => ref.mutate((s) => s.book.setReadNewDocuments(v)),
+              title: const Text('Read new documents automatically'),
+              subtitle: const Text(
+                'New files in your folders are then sent to your AI to read when Udyoga starts.',
+              ),
+            ),
+          ],
           if (docs.isNotEmpty) const Divider(),
           for (final d in docs)
             SwitchListTile(
@@ -531,6 +575,7 @@ class _Documents extends ConsumerWidget {
       status: 'Looking through your folders…',
       task: (progress) async {
         final report = await (await companionOf(ref)).scan(folders, today: today(), onProgress: progress);
+        ref.read(documentScanProvider.notifier).readNow();
         ref.changed();
         return report;
       },

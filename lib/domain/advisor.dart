@@ -21,6 +21,13 @@ import 'schema.dart';
 
 typedef Progress = void Function(String status);
 
+/// [s] made safe to put between prompt tags: one line, no angle brackets
+/// (so it cannot close the tag or open another), at most [max] characters.
+String promptLine(String s, {int max = 300}) {
+  final line = s.replaceAll(RegExp('[<>]'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return line.length <= max ? line : line.substring(0, max).trimRight();
+}
+
 /// A CV to read: a PDF (the model reads the layout itself) or text, with the
 /// document's [name].
 sealed class CvSource {
@@ -694,7 +701,9 @@ Then the overall score, what was strong, what to improve (most important first; 
   }
 
   /// Today's check-in question: aimed at what the candidate's target roles
-  /// ask for and their evidence still lacks.
+  /// ask for and their evidence still lacks. [weakest] is a competency id
+  /// or a person-specification criterion's text (from a role profile the
+  /// user pasted, so it goes in as a [promptLine]).
   Future<String> checkInQuestion(
     CandidateProfile p, {
     required String weakest,
@@ -707,14 +716,15 @@ Then the overall score, what was strong, what to improve (most important first; 
         _candidate(p),
         _text(
           '<recent_check_ins>\n${recent.join('\n')}\n</recent_check_ins>\n'
-          '<least_evidence>${competencyNames[weakest] ?? weakest}</least_evidence>'
+          '<least_evidence>${promptLine(competencyNames[weakest] ?? weakest)}</least_evidence>'
           '${followUp.isEmpty ? '' : '\n<follow_up_from_yesterday>$followUp</follow_up_from_yesterday>'}',
         ),
         _text(
           'Write the one question to ask the candidate at the end of their working day. It should be quick to '
           'answer in a few sentences, about their real day at work, and draw out an example the candidate could '
           'use at interview for their target roles: prefer yesterday\'s follow-up if there is one, otherwise the '
-          'competency with least evidence. Plain words, second person, one question only, no preamble.',
+          'competency or person-specification criterion with least evidence. Plain words, second person, one '
+          'question only, no preamble.',
         ),
       ],
       schema: object({'question': string()}),

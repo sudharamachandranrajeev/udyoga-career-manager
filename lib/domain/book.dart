@@ -64,6 +64,10 @@ abstract final class PrefKeys {
   /// True once the profile's search terms have become saved searches
   /// (lib/domain/saved_searches.dart). Synced, so it runs on one device.
   static const searchesMoved = 'udyoga.searches.moved';
+
+  /// Interview readiness once a day, for its trend (ReadinessHistory as
+  /// JSON). Synced, so the trend follows the candidate across devices.
+  static const readinessHistory = 'udyoga.readiness.history';
 }
 
 /// Device-only settings (local_settings).
@@ -83,6 +87,14 @@ abstract final class LocalKeys {
 
   /// Folders on this device to read documents from, JSON list of paths.
   static const documentFolders = 'udyoga.documents.folders';
+
+  /// The day (yyyy-MM-dd) the folders were last read at start, so the quiet
+  /// scan runs at most once a day.
+  static const documentsScanned = 'udyoga.documents.scanned';
+
+  /// 'on' when the read at start may send new documents to the AI; off by
+  /// default, so documents go to the AI only when the user taps Read now.
+  static const readNewDocuments = 'udyoga.documents.read_new';
 
   /// 'on' when this device imports career items a helper app left in the
   /// career hand-off folder (docs/handoff.md); off by default.
@@ -408,6 +420,13 @@ class CareerBook {
 
   Future<void> setDocumentFolders(List<String> folders) =>
       db.setLocalSetting(LocalKeys.documentFolders, jsonEncode(folders));
+
+  /// Whether the read at start sends new documents on this device to the
+  /// AI (off unless the user turned it on).
+  Future<bool> readNewDocuments() async => await db.localSetting(LocalKeys.readNewDocuments) == 'on';
+
+  Future<void> setReadNewDocuments(bool on) =>
+      db.setLocalSetting(LocalKeys.readNewDocuments, on ? 'on' : 'off');
 
   /// The check-in time on this device (default 18:30) and whether it reminds.
   Future<({String time, bool remind})> checkInSettings() async => (
