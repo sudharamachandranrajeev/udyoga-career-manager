@@ -15,6 +15,7 @@ import '../db/database.dart';
 import '../domain/companion.dart';
 import '../domain/companion_book.dart';
 import '../domain/evidence.dart';
+import '../domain/work_log.dart';
 import 'common.dart';
 
 /// Opens the story [s] to edit, or a new one when null. A new story can
@@ -46,15 +47,23 @@ Future<bool> editStory(
   final chosen = {...?(s == null ? null : CompanionBook.competenciesOf(s)), ...competencies};
   final tagged = {...?(s == null ? null : tagsOf(s)), ...tags};
   final roles = roleFrameworks(ref.read(roleProfilesProvider).value ?? const []);
-  final used = s == null
-      ? const <String>[]
-      : usedInLines(ref.read(storyUsesProvider).value ?? const [], s.id);
+  final used = s == null ? const <String>[] : usedInLines(ref.read(storyUsesProvider).value ?? const [], s.id);
   final frameworks = [...evidenceFrameworks, ...roles];
   return showFormDialog(
     context,
     title: s == null ? 'Capture a story' : 'Story',
     action: s == null || !s.confirmed ? 'Save as checked' : 'Save',
     fields: (setState) => [
+      if (s != null && (importedOf(s)?.questions ?? const <String>[]).isNotEmpty) ...[
+        Text('Sachiva asks', style: Theme.of(context).textTheme.labelLarge),
+        for (final q in importedOf(s)!.questions) Text('• $q'),
+        const SizedBox(height: 8),
+      ],
+      if (s != null && s.source == sachivaSource && !s.confirmed)
+        const Text(
+          'A draft from your Sachiva work log. Where it says "we", say what you did yourself. Saving marks it '
+          'checked, and only then does it count for readiness.',
+        ),
       Field(titleField, 'Title', autofocus: s == null),
       Field(
         happenedField,
@@ -182,10 +191,7 @@ List<Widget> tagPicker(List<EvidenceFramework> frameworks, Set<StoryTag> tagged,
       initiallyExpanded: tagged.any((t) => t.framework == f.id),
       title: Text(f.name),
       subtitle: Text(
-        [
-          if (f.note.isNotEmpty) f.note,
-          '${tagged.where((t) => t.framework == f.id).length} chosen',
-        ].join(' · '),
+        [if (f.note.isNotEmpty) f.note, '${tagged.where((t) => t.framework == f.id).length} chosen'].join(' · '),
       ),
       children: [
         Wrap(
@@ -196,9 +202,8 @@ List<Widget> tagPicker(List<EvidenceFramework> frameworks, Set<StoryTag> tagged,
               FilterChip(
                 label: Text(i.title),
                 selected: tagged.contains(StoryTag(f.id, i.id)),
-                onSelected: (v) => setState(
-                  () => v ? tagged.add(StoryTag(f.id, i.id)) : tagged.remove(StoryTag(f.id, i.id)),
-                ),
+                onSelected: (v) =>
+                    setState(() => v ? tagged.add(StoryTag(f.id, i.id)) : tagged.remove(StoryTag(f.id, i.id))),
               ),
           ],
         ),
@@ -215,10 +220,7 @@ Future<bool> captureHandled(BuildContext context, WidgetRef ref) {
   final line = TextEditingController();
   final when = TextEditingController(text: day);
   final tagged = <StoryTag>{};
-  final frameworks = [
-    ...evidenceFrameworks,
-    ...roleFrameworks(ref.read(roleProfilesProvider).value ?? const []),
-  ];
+  final frameworks = [...evidenceFrameworks, ...roleFrameworks(ref.read(roleProfilesProvider).value ?? const [])];
   return showFormDialog(
     context,
     title: 'What you handled',

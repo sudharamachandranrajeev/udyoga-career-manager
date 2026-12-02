@@ -34,6 +34,7 @@ part 'database.g.dart';
     CareerProcesses,
     BridgeStudyPlans,
     BridgeStudyProgress,
+    BridgeWorkLog,
     CareerFileDocs,
     CareerSavedSearches,
     CareerRoleInsights,
@@ -81,6 +82,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
     'career_processes',
     'bridge_study_plans',
     'bridge_study_progress',
+    'bridge_work_log',
     'career_file_docs',
     'career_saved_searches',
     'career_role_insights',
@@ -91,7 +93,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
   ];
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,9 +123,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
       if (from < 4) {
         // Only the columns not there yet, so a half-finished upgrade can run
         // again.
-        final have = await customSelect('PRAGMA table_info(career_contacts)')
-            .map((r) => r.read<String>('name'))
-            .get();
+        final have = await customSelect('PRAGMA table_info(career_contacts)').map((r) => r.read<String>('name')).get();
         for (final c in [
           careerContacts.sourceUrl,
           careerContacts.sourceKind,
@@ -156,9 +156,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
       if (from < 7) {
         // Who set each job's fit, so a profile change redoes only the
         // offline scores. Only if not there yet, so it can run again.
-        final have = await customSelect('PRAGMA table_info(job_listings)')
-            .map((r) => r.read<String>('name'))
-            .get();
+        final have = await customSelect('PRAGMA table_info(job_listings)').map((r) => r.read<String>('name')).get();
         if (!have.contains(jobListings.fitBy.name)) await m.addColumn(jobListings, jobListings.fitBy);
         await customStatement("UPDATE job_listings SET fit_by = 'ai' WHERE assessment != ''");
       }
@@ -176,9 +174,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         await m.createTable(careerRoleProfiles);
         await m.createTable(careerProcesses);
         Future<void> add(TableInfo t, String table, List<GeneratedColumn> cols) async {
-          final have = await customSelect('PRAGMA table_info($table)')
-              .map((r) => r.read<String>('name'))
-              .get();
+          final have = await customSelect('PRAGMA table_info($table)').map((r) => r.read<String>('name')).get();
           for (final c in cols) {
             if (!have.contains(c.name)) await m.addColumn(t, c);
           }
@@ -189,9 +185,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
       }
       if (from < 10) {
         // Interview I4: nerves before and after a round. Only if missing.
-        final have = await customSelect('PRAGMA table_info(career_practice)')
-            .map((r) => r.read<String>('name'))
-            .get();
+        final have = await customSelect('PRAGMA table_info(career_practice)').map((r) => r.read<String>('name')).get();
         for (final c in [careerPractice.nervesBefore, careerPractice.nervesAfter]) {
           if (!have.contains(c.name)) await m.addColumn(careerPractice, c);
         }
@@ -212,9 +206,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         // Evidence tags (A4): framework tags and the date a story happened,
         // and where each story was used. Only what is missing, so it can
         // run again.
-        final have = await customSelect('PRAGMA table_info(career_stories)')
-            .map((r) => r.read<String>('name'))
-            .get();
+        final have = await customSelect('PRAGMA table_info(career_stories)').map((r) => r.read<String>('name')).get();
         for (final c in [careerStories.tags, careerStories.happened]) {
           if (!have.contains(c.name)) await m.addColumn(careerStories, c);
         }
@@ -253,12 +245,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         Future<List<String>> have(String table) =>
             customSelect('PRAGMA table_info($table)').map((r) => r.read<String>('name')).get();
         final cqc = await have('cqc_locations');
-        for (final c in [
-          cqcLocations.website,
-          cqcLocations.phone,
-          cqcLocations.latitude,
-          cqcLocations.longitude,
-        ]) {
+        for (final c in [cqcLocations.website, cqcLocations.phone, cqcLocations.latitude, cqcLocations.longitude]) {
           if (!cqc.contains(c.name)) await m.addColumn(cqcLocations, c);
         }
         final saved = await have('career_saved_searches');
@@ -274,11 +261,18 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         // The area profile: each looked-up postcode's census small area and
         // local authority code (device only). Old rows keep null, so they
         // are asked again when the card needs them. Only what is missing.
-        final have = await customSelect('PRAGMA table_info(postcode_points)')
-            .map((r) => r.read<String>('name'))
-            .get();
+        final have = await customSelect('PRAGMA table_info(postcode_points)').map((r) => r.read<String>('name')).get();
         for (final c in [postcodePoints.districtCode, postcodePoints.censusArea]) {
           if (!have.contains(c.name)) await m.addColumn(postcodePoints, c);
+        }
+      }
+      if (from < 20) {
+        // Sachiva's work log (read only) and what a story imported from it
+        // looked like. Only what is not there yet, so it can run again.
+        await m.createTable(bridgeWorkLog);
+        final have = await customSelect('PRAGMA table_info(career_stories)').map((r) => r.read<String>('name')).get();
+        if (!have.contains(careerStories.imported.name)) {
+          await m.addColumn(careerStories, careerStories.imported);
         }
       }
     },
@@ -315,8 +309,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
   ];
 
   /// Added in schema 14 (story uses).
-  static const _v14Index =
-      'CREATE INDEX IF NOT EXISTS career_story_uses_story ON career_story_uses (story_id)';
+  static const _v14Index = 'CREATE INDEX IF NOT EXISTS career_story_uses_story ON career_story_uses (story_id)';
 
   /// Added in schema 8 (route tracks).
   static const _v8Indexes = ['CREATE INDEX IF NOT EXISTS career_tracks_country ON career_tracks (country)'];

@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:udyoga/db/database.dart';
 
 /// Today's schema version.
-const latest = 19;
+const latest = 20;
 
 /// What each version added, read from AppDatabase.migration's onUpgrade.
 ({Map<int, List<String>> tables, Map<int, Map<String, List<String>>> columns}) added(AppDatabase db) => (
@@ -40,6 +40,7 @@ const latest = 19;
       db.careerEmployerStances.actualTableName,
       db.careerSocialLeads.actualTableName,
     ],
+    20: [db.bridgeWorkLog.actualTableName],
   },
   columns: {
     4: {
@@ -61,10 +62,7 @@ const latest = 19;
       db.careerStories.actualTableName: [db.careerStories.criteria.name],
     },
     10: {
-      db.careerPractice.actualTableName: [
-        db.careerPractice.nervesBefore.name,
-        db.careerPractice.nervesAfter.name,
-      ],
+      db.careerPractice.actualTableName: [db.careerPractice.nervesBefore.name, db.careerPractice.nervesAfter.name],
     },
     14: {
       db.careerStories.actualTableName: [db.careerStories.tags.name, db.careerStories.happened.name],
@@ -82,10 +80,10 @@ const latest = 19;
       db.careerSavedSearches.actualTableName: [db.careerSavedSearches.newEntrant.name],
     },
     19: {
-      db.postcodePoints.actualTableName: [
-        db.postcodePoints.districtCode.name,
-        db.postcodePoints.censusArea.name,
-      ],
+      db.postcodePoints.actualTableName: [db.postcodePoints.districtCode.name, db.postcodePoints.censusArea.name],
+    },
+    20: {
+      db.careerStories.actualTableName: [db.careerStories.imported.name],
     },
   },
 );
@@ -106,9 +104,7 @@ Future<List<String>> _cols(AppDatabase db, String table) async => [
 Future<void> _fill(AppDatabase db) async {
   for (final t in await _tables(db)) {
     final sql =
-        (await db
-                .customSelect("SELECT sql FROM sqlite_master WHERE name = ?", variables: [Variable(t)])
-                .getSingle())
+        (await db.customSelect("SELECT sql FROM sqlite_master WHERE name = ?", variables: [Variable(t)]).getSingle())
             .read<String>('sql');
     final info = await db.customSelect('PRAGMA table_info("$t")').get();
     for (var i = 1; i <= 3; i++) {
@@ -170,15 +166,11 @@ void main() {
       // Back to version [from]: drop indexes, later tables and later columns.
       final indexes = [
         for (final r
-            in await db
-                .customSelect("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")
-                .get())
+            in await db.customSelect("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").get())
           r.read<String>('sql'),
       ];
       for (final r
-          in await db
-              .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")
-              .get()) {
+          in await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").get()) {
         await db.customStatement('DROP INDEX "${r.read<String>('name')}"');
       }
       for (var v = latest; v > from; v--) {
