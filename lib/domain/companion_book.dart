@@ -253,13 +253,20 @@ extension CompanionBook on CareerBook {
     return counts;
   }
 
-  /// The saved readiness snapshots.
-  Future<ReadinessHistory> readinessHistory() async =>
-      readinessHistoryFromJson(await pref<Map<String, Object?>>(PrefKeys.readinessHistory, const {}));
+  /// The saved readiness snapshots up to [today] (later or malformed days
+  /// are left out, and dropped at the next save).
+  Future<ReadinessHistory> readinessHistory({required String today}) async => readinessHistoryFromJson(
+    await pref<Map<String, Object?>>(PrefKeys.readinessHistory, const {}),
+    today: today,
+  );
 
   /// Saves today's readiness, once a day; true when it saved.
   Future<bool> snapshotReadiness(String day) async {
-    final next = withReadinessSnapshot(await readinessHistory(), readiness(await storyCounts()), day: day);
+    final next = withReadinessSnapshot(
+      await readinessHistory(today: day),
+      readiness(await storyCounts()),
+      day: day,
+    );
     if (next == null) return false;
     await setPref(PrefKeys.readinessHistory, next);
     return true;

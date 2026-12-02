@@ -461,11 +461,28 @@ void main() {
         readinessHistoryFromJson({
           '2026-11-15': {'teamwork': 50, 'bad': 'x'},
           'junk': 3,
-        }),
+          'not-a-day': {'teamwork': 50},
+          '2026-02-30': {'teamwork': 50},
+          '2099-01-01': {'teamwork': 100},
+        }, today: '2026-12-01'),
         {
           '2026-11-15': {'teamwork': 50},
         },
       );
+    });
+
+    test('a junk or far-future day saved by mistake is dropped at the next save', () async {
+      await book.setPref(PrefKeys.readinessHistory, {
+        '2026-11-14': {'teamwork': 25},
+        'junk': {'teamwork': 50},
+        '2099-01-01': {'teamwork': 100},
+      });
+      expect((await book.readinessHistory(today: '2026-11-15')).keys, ['2026-11-14']);
+      expect(await book.snapshotReadiness('2026-11-15'), isTrue);
+      expect((await book.pref<Map<String, Object?>>(PrefKeys.readinessHistory, const {})).keys, [
+        '2026-11-14',
+        '2026-11-15',
+      ]);
     });
 
     test('the change is against the oldest snapshot of the last 30 days', () {
@@ -497,7 +514,7 @@ void main() {
       );
       expect(await book.snapshotReadiness('2026-11-15'), isTrue);
       expect(await book.snapshotReadiness('2026-11-15'), isFalse);
-      final h = await book.readinessHistory();
+      final h = await book.readinessHistory(today: '2026-11-15');
       expect(h.keys, ['2026-11-15']);
       expect(h['2026-11-15']!['teamwork'], 25, reason: 'a draft counts half');
       expect(h['2026-11-15']!['accuracy'], 0);

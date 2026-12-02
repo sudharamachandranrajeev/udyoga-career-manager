@@ -289,10 +289,12 @@ typedef ReadinessHistory = Map<String, Map<String, int>>;
 /// How many daily snapshots are kept.
 const readinessHistoryDays = 120;
 
-/// Reads the history as saved; anything malformed is left out.
-ReadinessHistory readinessHistoryFromJson(Map<String, Object?> j) => {
+/// Reads the history as saved; anything malformed is left out, and so is
+/// any key that is not a real day or is later than [today] (a device with
+/// a wrong clock must not leave a snapshot that is never dropped).
+ReadinessHistory readinessHistoryFromJson(Map<String, Object?> j, {required String today}) => {
   for (final e in j.entries)
-    if (e.value case final Map<String, Object?> m)
+    if (e.value case final Map<String, Object?> m when isDay(e.key) && e.key.compareTo(today) <= 0)
       e.key: {
         for (final c in m.entries)
           if (c.value case final int v) c.key: v,

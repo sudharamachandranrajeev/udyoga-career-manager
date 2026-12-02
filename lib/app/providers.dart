@@ -401,11 +401,10 @@ final documentFoldersProvider = FutureProvider<List<String>>((ref) {
   return ref.watch(sessionProvider).book.documentFolders();
 });
 
-/// The check-in time on this device and whether it reminds.
 /// The daily readiness snapshots, for the trend on the Coach page.
 final readinessHistoryProvider = FutureProvider<ReadinessHistory>((ref) {
   ref.watch(revisionProvider);
-  return ref.watch(sessionProvider).book.readinessHistory();
+  return ref.watch(sessionProvider).book.readinessHistory(today: today());
 });
 
 /// Saves today's readiness snapshot if it is not saved yet (from the
@@ -421,6 +420,7 @@ Future<void> snapshotReadiness(Ref ref) async {
   }
 }
 
+/// The check-in time on this device and whether it reminds.
 final checkInSettingsProvider = FutureProvider<({String time, bool remind})>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.checkInSettings();
