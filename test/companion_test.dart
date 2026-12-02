@@ -257,14 +257,23 @@ void main() {
     expect(off.summary, contains('2 waiting for Read now'));
     expect(ai.asked, isEmpty);
     expect((await book.documents()).length, 3);
+    final quietOff = (await book.documents()).firstWhere((d) => d.found == '2026-11-16');
+    expect(quietOff.content, isEmpty, reason: 'with the switch off, no text is kept or synced');
+
+    // Read now reads it, and keeps its text from then on.
+    await companion.scan([dir.path], today: '2026-11-16');
+    final readNow = (await book.documents()).firstWhere((d) => d.id == quietOff.id);
+    expect(readNow.content, contains('Updated.'));
+    ai.asked.clear();
+    ai.sent.clear();
 
     // On: only the file new in this scan is sent, not the older unread one.
     await book.setReadNewDocuments(true);
     await cv.writeAsString('Alex Example, Staff Nurse, 2022 – present. Updated again.');
     final on = await companion.scan([dir.path], today: '2026-11-17', quiet: true);
-    expect((on.added, on.read, on.waiting), (1, 1, 1));
-    expect(ai.asked, ['read', 'profile', 'questions']);
-    for (final sent in ai.sent.take(2)) {
+    expect((on.added, on.read, on.waiting), (1, 1, 0));
+    expect(ai.asked, ['read', 'questions'], reason: 'the profile was filled by Read now');
+    for (final sent in ai.sent.take(1)) {
       expect(sent, contains('Updated again'));
       expect(sent, isNot(contains('started with us')));
     }

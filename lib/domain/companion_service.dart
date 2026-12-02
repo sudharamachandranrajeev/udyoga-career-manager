@@ -77,8 +77,17 @@ class Companion {
     if (_running != null) {
       if (quiet) return const ScanReport(busy: true);
       onProgress?.call('Waiting for the read of your folders that is running to finish…');
+      // A scan stuck on a slow network or USB folder must not hold Read now
+      // forever.
+      final until = DateTime.now().add(const Duration(minutes: 2));
       while (_running != null) {
-        await _running;
+        final left = until.difference(DateTime.now());
+        if (left <= Duration.zero) return const ScanReport(busy: true);
+        try {
+          await _running!.timeout(left);
+        } on TimeoutException {
+          return const ScanReport(busy: true);
+        }
       }
     }
     final done = Completer<void>();
@@ -110,9 +119,13 @@ class Companion {
     final known = quiet ? await book.documentHashes() : const <String>{};
     final files = await scanFoldersInBackground(folders, known: known);
     final byHash = {for (final f in files) f.hash: f};
+    // With "Read new documents automatically" off, the quiet scan records
+    // new files by name and hash only: their text is not kept (or synced)
+    // until the user taps Read now.
+    final autoRead = !quiet || await book.readNewDocuments();
     final added = (await book.recordFound([
       for (final f in byHash.values)
-        if (!known.contains(f.hash)) (hash: f.hash, name: f.name, content: f.text),
+        if (!known.contains(f.hash)) (hash: f.hash, name: f.name, content: autoRead ? f.text : ''),
     ], today: today)).toSet();
     final ai = advisor;
     if (ai == null) return ScanReport(found: byHash.length, added: added.length);
@@ -121,7 +134,7 @@ class Companion {
       for (final d in await book.documents())
         if (d.use && d.analysed == null && byHash.containsKey(d.hash)) d,
     ];
-    if (quiet && (added.isEmpty || !await book.readNewDocuments())) {
+    if (quiet && (added.isEmpty || !autoRead)) {
       return ScanReport(found: byHash.length, added: added.length, waiting: unread.length);
     }
 
@@ -138,7 +151,14 @@ class Companion {
       final readings = await ai.readDocuments(profile, [for (final d in batch) _source(byHash[d.hash]!)]);
       for (final d in batch) {
         final r = readings.where((r) => r.name == byHash[d.hash]!.name).firstOrNull;
-        if (r != null) await book.saveReading(d, r, today: today);
+        if (r == null) continue;
+        // A file the quiet scan recorded without its text gets it now that
+        // the user chose to read it.
+        final text = byHash[d.hash]!.text;
+        final doc = d.content.isEmpty && text.isNotEmpty
+            ? d.copyWith(content: text.length > 60000 ? text.substring(0, 60000) : text)
+            : d;
+        await book.saveReading(doc, r, today: today);
       }
       read += batch.length;
     }
@@ -216,7 +236,7 @@ class Companion {
     var question = followUp.isNotEmpty
         ? followUp
         : criterion != null
-        ? criterionCheckInQuestion(criterion)
+        ? criterionCheckInQuestion(promptLine(criterion))
         : checkInQuestions[weakest]!;
     final ai = advisor;
     if (ai != null) {
@@ -262,7 +282,7 @@ class Companion {
     for (final d in docs) {
       final size = files[d.hash]!.isPdf
           ? files[d.hash]!.bytes.length * 4 ~/ 3
-          : utf8.encode(d.content).length;
+          : utf8.encode(files[d.hash]!.text).length;
       if (batch.isNotEmpty && (batch.length == 4 || bytes + size > 8 * 1024 * 1024)) {
         yield batch;
         batch = [];
