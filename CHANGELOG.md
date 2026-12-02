@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-02)
 
 - Career file: `"checkIn": {"time": "18:30"}` in `settings/udyoga.json` now sets the daily check-in time on each device the file is applied on, and the reminders move to the new time. A time that is not a real 24-hour HH:MM time is ignored.
 - Your documents (Coach): a minute after it starts, at most once a day and in the background, Udyoga now looks through your document folders and notes new or changed files. Nothing goes to your AI unless you turn on the new "Read new documents automatically" switch on the "Your documents" card (off by default, set on each device). With it on, only the files new or changed since the last look go to your AI; with it off, the card shows how many new files are waiting for Read now. The card also shows what the last start-up look found, or why it could not read the folders. Read now still works as before, and never runs at the same time as the start-up look.
