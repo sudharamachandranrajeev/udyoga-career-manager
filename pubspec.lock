@@ -142,7 +142,7 @@ packages:
     description:
       path: core
       ref: HEAD
-      resolved-ref: "80fb2ca187d6b48e7ac1a5fdb434f44e8ca8372f"
+      resolved-ref: "73d163ec1d5e02488133471cd563e80b48c6ba41"
       url: "https://github.com/sudharamachandranrajeev/brahma-life-suite.git"
     source: git
     version: "0.1.0"
