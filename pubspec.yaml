@@ -13,6 +13,8 @@ dependencies:
     git:
       url: https://github.com/sudharamachandranrajeev/brahma-life-suite.git
       path: core
+      # Work-log bridge (brahma PR #24); drop the ref once it is merged.
+      ref: 4da3da9daf734b3a4d0bc5317417b377160921f1
   # Shared motion and components (the kit), recoloured azure through a
   # KitPalette. pubspec_overrides.yaml points it at a local checkout too.
   ui_kit:
