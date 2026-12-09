@@ -11,6 +11,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:udyoga/db/database.dart';
 
+/// Today's schema version.
+const latest = 16;
+
 /// What each version added, read from AppDatabase.migration's onUpgrade.
 ({Map<int, List<String>> tables, Map<int, Map<String, List<String>>> columns}) added(AppDatabase db) => (
   tables: {
@@ -30,6 +33,7 @@ import 'package:udyoga/db/database.dart';
     12: [db.careerSavedSearches.actualTableName],
     13: [db.careerRoleInsights.actualTableName],
     14: [db.careerStoryUses.actualTableName],
+    16: [db.cqcLocations.actualTableName],
   },
   columns: {
     4: {
@@ -130,14 +134,14 @@ void main() {
   setUp(() async => dir = await Directory.systemTemp.createTemp('udyoga-upgrade-'));
   tearDown(() => dir.delete(recursive: true));
 
-  test('today\'s schema is version 15', () {
+  test('today\'s schema is version $latest', () {
     final db = AppDatabase(NativeDatabase.memory());
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, latest);
     addTearDown(db.close);
   });
 
-  for (var from = 1; from < 15; from++) {
-    test('version $from upgrades to 15 and keeps every row', () async {
+  for (var from = 1; from < latest; from++) {
+    test('version $from upgrades to $latest and keeps every row', () async {
       final file = File('${dir.path}/v$from.db');
       var db = AppDatabase(NativeDatabase(file));
       await db.customSelect('SELECT 1').get();
@@ -156,7 +160,7 @@ void main() {
               .get()) {
         await db.customStatement('DROP INDEX "${r.read<String>('name')}"');
       }
-      for (var v = 15; v > from; v--) {
+      for (var v = latest; v > from; v--) {
         for (final t in a.tables[v] ?? const <String>[]) {
           await db.customStatement('DROP TABLE "$t"');
         }
@@ -182,7 +186,7 @@ void main() {
 
       db = AppDatabase(NativeDatabase(file));
       await db.customSelect('SELECT 1').get();
-      expect((await db.customSelect('PRAGMA user_version').getSingle()).data.values.single, 15);
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).data.values.single, latest);
       final after = await _snapshot(db, columns);
       for (final t in columns.keys) {
         expect(after[t]!.length, 3, reason: '$t row count');
@@ -196,7 +200,7 @@ void main() {
       }
       await fresh.close();
       // ignore: avoid_print
-      print('v$from -> 15: ${columns.length} tables, ${columns.length * 3} rows kept');
+      print('v$from -> $latest: ${columns.length} tables, ${columns.length * 3} rows kept');
       await db.close();
     });
   }

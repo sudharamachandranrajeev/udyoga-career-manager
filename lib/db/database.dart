@@ -37,6 +37,7 @@ part 'database.g.dart';
     CareerFileDocs,
     CareerSavedSearches,
     CareerRoleInsights,
+    CqcLocations,
     Prefs,
     Outbox,
     SyncCursors,
@@ -83,7 +84,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
   ];
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -223,6 +224,14 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
           if (!have.contains(c.name)) await m.addColumn(conversations, c);
         }
       }
+      if (from < 16) {
+        // CQC locations for the employer checks (device only, not synced).
+        // CREATE TABLE IF NOT EXISTS, so it can run again.
+        await m.createTable(cqcLocations);
+        for (final sql in _v16Indexes) {
+          await customStatement(sql);
+        }
+      }
     },
     // The background refresh opens the same file from another process (or
     // isolate) while the app may be open: wait for the other's write to end
@@ -241,6 +250,14 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
     ..._v5Indexes,
     ..._v8Indexes,
     _v14Index,
+    ..._v16Indexes,
+  ];
+
+  /// Added in schema 16 (CQC locations).
+  static const _v16Indexes = [
+    'CREATE INDEX IF NOT EXISTS cqc_locations_provider_key ON cqc_locations (provider_key)',
+    'CREATE INDEX IF NOT EXISTS cqc_locations_location_key ON cqc_locations (location_key)',
+    'CREATE INDEX IF NOT EXISTS cqc_locations_provider ON cqc_locations (provider_id)',
   ];
 
   /// Added in schema 14 (story uses).

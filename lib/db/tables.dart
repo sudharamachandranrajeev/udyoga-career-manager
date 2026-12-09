@@ -684,6 +684,40 @@ class CareerRoleInsights extends Table with SyncedRow {
   TextColumn get updated => text()();
 }
 
+/// A care location registered with CQC, from CQC's monthly "HSCA Active
+/// Locations" file (Open Government Licence). Kept on this device only and
+/// never synced: any device can download the public file again. The
+/// registered manager and nominated individual columns of the file are
+/// personal data and are never stored.
+@DataClassName('CqcLocation')
+class CqcLocations extends Table {
+  TextColumn get locationId => text()();
+  TextColumn get providerId => text()();
+  TextColumn get providerName => text()();
+  TextColumn get locationName => text()();
+  TextColumn get town => text().withDefault(const Constant(''))();
+  TextColumn get postcode => text().withDefault(const Constant(''))();
+  TextColumn get localAuthority => text().withDefault(const Constant(''))();
+  TextColumn get providerLocalAuthority => text().withDefault(const Constant(''))();
+
+  /// The regulated activities marked Y, "|"-joined, without the "Regulated
+  /// activity - " prefix ("Personal care|Nursing care").
+  TextColumn get activities => text().withDefault(const Constant(''))();
+
+  /// The latest overall rating ("Good"), or '' when not yet rated.
+  TextColumn get rating => text().withDefault(const Constant(''))();
+  BoolColumn get dormant => boolean().withDefault(const Constant(false))();
+  BoolColumn get careHome => boolean().withDefault(const Constant(false))();
+  TextColumn get companiesHouse => text().withDefault(const Constant(''))();
+
+  /// The names reduced for matching (domain/cqc.dart cqcKey).
+  TextColumn get providerKey => text()();
+  TextColumn get locationKey => text()();
+
+  @override
+  Set<Column> get primaryKey => {locationId};
+}
+
 @DataClassName('Pref')
 class Prefs extends Table with SyncedRow, PrefColumns {}
 

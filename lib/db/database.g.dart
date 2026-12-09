@@ -16329,6 +16329,787 @@ class CareerRoleInsightsCompanion extends UpdateCompanion<RoleInsightRow> {
   }
 }
 
+class $CqcLocationsTable extends CqcLocations with TableInfo<$CqcLocationsTable, CqcLocation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CqcLocationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _locationIdMeta = const VerificationMeta('locationId');
+  @override
+  late final GeneratedColumn<String> locationId = GeneratedColumn<String>(
+    'location_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerIdMeta = const VerificationMeta('providerId');
+  @override
+  late final GeneratedColumn<String> providerId = GeneratedColumn<String>(
+    'provider_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerNameMeta = const VerificationMeta('providerName');
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+    'provider_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationNameMeta = const VerificationMeta('locationName');
+  @override
+  late final GeneratedColumn<String> locationName = GeneratedColumn<String>(
+    'location_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _townMeta = const VerificationMeta('town');
+  @override
+  late final GeneratedColumn<String> town = GeneratedColumn<String>(
+    'town',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _postcodeMeta = const VerificationMeta('postcode');
+  @override
+  late final GeneratedColumn<String> postcode = GeneratedColumn<String>(
+    'postcode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _localAuthorityMeta = const VerificationMeta('localAuthority');
+  @override
+  late final GeneratedColumn<String> localAuthority = GeneratedColumn<String>(
+    'local_authority',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _providerLocalAuthorityMeta = const VerificationMeta(
+    'providerLocalAuthority',
+  );
+  @override
+  late final GeneratedColumn<String> providerLocalAuthority = GeneratedColumn<String>(
+    'provider_local_authority',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _activitiesMeta = const VerificationMeta('activities');
+  @override
+  late final GeneratedColumn<String> activities = GeneratedColumn<String>(
+    'activities',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<String> rating = GeneratedColumn<String>(
+    'rating',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _dormantMeta = const VerificationMeta('dormant');
+  @override
+  late final GeneratedColumn<bool> dormant = GeneratedColumn<bool>(
+    'dormant',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("dormant" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _careHomeMeta = const VerificationMeta('careHome');
+  @override
+  late final GeneratedColumn<bool> careHome = GeneratedColumn<bool>(
+    'care_home',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("care_home" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _companiesHouseMeta = const VerificationMeta('companiesHouse');
+  @override
+  late final GeneratedColumn<String> companiesHouse = GeneratedColumn<String>(
+    'companies_house',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _providerKeyMeta = const VerificationMeta('providerKey');
+  @override
+  late final GeneratedColumn<String> providerKey = GeneratedColumn<String>(
+    'provider_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationKeyMeta = const VerificationMeta('locationKey');
+  @override
+  late final GeneratedColumn<String> locationKey = GeneratedColumn<String>(
+    'location_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    locationId,
+    providerId,
+    providerName,
+    locationName,
+    town,
+    postcode,
+    localAuthority,
+    providerLocalAuthority,
+    activities,
+    rating,
+    dormant,
+    careHome,
+    companiesHouse,
+    providerKey,
+    locationKey,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cqc_locations';
+  @override
+  VerificationContext validateIntegrity(Insertable<CqcLocation> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('location_id')) {
+      context.handle(
+        _locationIdMeta,
+        locationId.isAcceptableOrUnknown(data['location_id']!, _locationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationIdMeta);
+    }
+    if (data.containsKey('provider_id')) {
+      context.handle(
+        _providerIdMeta,
+        providerId.isAcceptableOrUnknown(data['provider_id']!, _providerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerIdMeta);
+    }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+        _providerNameMeta,
+        providerName.isAcceptableOrUnknown(data['provider_name']!, _providerNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerNameMeta);
+    }
+    if (data.containsKey('location_name')) {
+      context.handle(
+        _locationNameMeta,
+        locationName.isAcceptableOrUnknown(data['location_name']!, _locationNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationNameMeta);
+    }
+    if (data.containsKey('town')) {
+      context.handle(_townMeta, town.isAcceptableOrUnknown(data['town']!, _townMeta));
+    }
+    if (data.containsKey('postcode')) {
+      context.handle(_postcodeMeta, postcode.isAcceptableOrUnknown(data['postcode']!, _postcodeMeta));
+    }
+    if (data.containsKey('local_authority')) {
+      context.handle(
+        _localAuthorityMeta,
+        localAuthority.isAcceptableOrUnknown(data['local_authority']!, _localAuthorityMeta),
+      );
+    }
+    if (data.containsKey('provider_local_authority')) {
+      context.handle(
+        _providerLocalAuthorityMeta,
+        providerLocalAuthority.isAcceptableOrUnknown(
+          data['provider_local_authority']!,
+          _providerLocalAuthorityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('activities')) {
+      context.handle(_activitiesMeta, activities.isAcceptableOrUnknown(data['activities']!, _activitiesMeta));
+    }
+    if (data.containsKey('rating')) {
+      context.handle(_ratingMeta, rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta));
+    }
+    if (data.containsKey('dormant')) {
+      context.handle(_dormantMeta, dormant.isAcceptableOrUnknown(data['dormant']!, _dormantMeta));
+    }
+    if (data.containsKey('care_home')) {
+      context.handle(_careHomeMeta, careHome.isAcceptableOrUnknown(data['care_home']!, _careHomeMeta));
+    }
+    if (data.containsKey('companies_house')) {
+      context.handle(
+        _companiesHouseMeta,
+        companiesHouse.isAcceptableOrUnknown(data['companies_house']!, _companiesHouseMeta),
+      );
+    }
+    if (data.containsKey('provider_key')) {
+      context.handle(
+        _providerKeyMeta,
+        providerKey.isAcceptableOrUnknown(data['provider_key']!, _providerKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerKeyMeta);
+    }
+    if (data.containsKey('location_key')) {
+      context.handle(
+        _locationKeyMeta,
+        locationKey.isAcceptableOrUnknown(data['location_key']!, _locationKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {locationId};
+  @override
+  CqcLocation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CqcLocation(
+      locationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_id'],
+      )!,
+      providerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_id'],
+      )!,
+      providerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_name'],
+      )!,
+      locationName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_name'],
+      )!,
+      town: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}town'])!,
+      postcode: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}postcode'])!,
+      localAuthority: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_authority'],
+      )!,
+      providerLocalAuthority: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_local_authority'],
+      )!,
+      activities: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activities'],
+      )!,
+      rating: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}rating'])!,
+      dormant: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}dormant'])!,
+      careHome: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}care_home'])!,
+      companiesHouse: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}companies_house'],
+      )!,
+      providerKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_key'],
+      )!,
+      locationKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_key'],
+      )!,
+    );
+  }
+
+  @override
+  $CqcLocationsTable createAlias(String alias) {
+    return $CqcLocationsTable(attachedDatabase, alias);
+  }
+}
+
+class CqcLocation extends DataClass implements Insertable<CqcLocation> {
+  final String locationId;
+  final String providerId;
+  final String providerName;
+  final String locationName;
+  final String town;
+  final String postcode;
+  final String localAuthority;
+  final String providerLocalAuthority;
+
+  /// The regulated activities marked Y, "|"-joined, without the "Regulated
+  /// activity - " prefix ("Personal care|Nursing care").
+  final String activities;
+
+  /// The latest overall rating ("Good"), or '' when not yet rated.
+  final String rating;
+  final bool dormant;
+  final bool careHome;
+  final String companiesHouse;
+
+  /// The names reduced for matching (domain/cqc.dart cqcKey).
+  final String providerKey;
+  final String locationKey;
+  const CqcLocation({
+    required this.locationId,
+    required this.providerId,
+    required this.providerName,
+    required this.locationName,
+    required this.town,
+    required this.postcode,
+    required this.localAuthority,
+    required this.providerLocalAuthority,
+    required this.activities,
+    required this.rating,
+    required this.dormant,
+    required this.careHome,
+    required this.companiesHouse,
+    required this.providerKey,
+    required this.locationKey,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['location_id'] = Variable<String>(locationId);
+    map['provider_id'] = Variable<String>(providerId);
+    map['provider_name'] = Variable<String>(providerName);
+    map['location_name'] = Variable<String>(locationName);
+    map['town'] = Variable<String>(town);
+    map['postcode'] = Variable<String>(postcode);
+    map['local_authority'] = Variable<String>(localAuthority);
+    map['provider_local_authority'] = Variable<String>(providerLocalAuthority);
+    map['activities'] = Variable<String>(activities);
+    map['rating'] = Variable<String>(rating);
+    map['dormant'] = Variable<bool>(dormant);
+    map['care_home'] = Variable<bool>(careHome);
+    map['companies_house'] = Variable<String>(companiesHouse);
+    map['provider_key'] = Variable<String>(providerKey);
+    map['location_key'] = Variable<String>(locationKey);
+    return map;
+  }
+
+  CqcLocationsCompanion toCompanion(bool nullToAbsent) {
+    return CqcLocationsCompanion(
+      locationId: Value(locationId),
+      providerId: Value(providerId),
+      providerName: Value(providerName),
+      locationName: Value(locationName),
+      town: Value(town),
+      postcode: Value(postcode),
+      localAuthority: Value(localAuthority),
+      providerLocalAuthority: Value(providerLocalAuthority),
+      activities: Value(activities),
+      rating: Value(rating),
+      dormant: Value(dormant),
+      careHome: Value(careHome),
+      companiesHouse: Value(companiesHouse),
+      providerKey: Value(providerKey),
+      locationKey: Value(locationKey),
+    );
+  }
+
+  factory CqcLocation.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CqcLocation(
+      locationId: serializer.fromJson<String>(json['locationId']),
+      providerId: serializer.fromJson<String>(json['providerId']),
+      providerName: serializer.fromJson<String>(json['providerName']),
+      locationName: serializer.fromJson<String>(json['locationName']),
+      town: serializer.fromJson<String>(json['town']),
+      postcode: serializer.fromJson<String>(json['postcode']),
+      localAuthority: serializer.fromJson<String>(json['localAuthority']),
+      providerLocalAuthority: serializer.fromJson<String>(json['providerLocalAuthority']),
+      activities: serializer.fromJson<String>(json['activities']),
+      rating: serializer.fromJson<String>(json['rating']),
+      dormant: serializer.fromJson<bool>(json['dormant']),
+      careHome: serializer.fromJson<bool>(json['careHome']),
+      companiesHouse: serializer.fromJson<String>(json['companiesHouse']),
+      providerKey: serializer.fromJson<String>(json['providerKey']),
+      locationKey: serializer.fromJson<String>(json['locationKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'locationId': serializer.toJson<String>(locationId),
+      'providerId': serializer.toJson<String>(providerId),
+      'providerName': serializer.toJson<String>(providerName),
+      'locationName': serializer.toJson<String>(locationName),
+      'town': serializer.toJson<String>(town),
+      'postcode': serializer.toJson<String>(postcode),
+      'localAuthority': serializer.toJson<String>(localAuthority),
+      'providerLocalAuthority': serializer.toJson<String>(providerLocalAuthority),
+      'activities': serializer.toJson<String>(activities),
+      'rating': serializer.toJson<String>(rating),
+      'dormant': serializer.toJson<bool>(dormant),
+      'careHome': serializer.toJson<bool>(careHome),
+      'companiesHouse': serializer.toJson<String>(companiesHouse),
+      'providerKey': serializer.toJson<String>(providerKey),
+      'locationKey': serializer.toJson<String>(locationKey),
+    };
+  }
+
+  CqcLocation copyWith({
+    String? locationId,
+    String? providerId,
+    String? providerName,
+    String? locationName,
+    String? town,
+    String? postcode,
+    String? localAuthority,
+    String? providerLocalAuthority,
+    String? activities,
+    String? rating,
+    bool? dormant,
+    bool? careHome,
+    String? companiesHouse,
+    String? providerKey,
+    String? locationKey,
+  }) => CqcLocation(
+    locationId: locationId ?? this.locationId,
+    providerId: providerId ?? this.providerId,
+    providerName: providerName ?? this.providerName,
+    locationName: locationName ?? this.locationName,
+    town: town ?? this.town,
+    postcode: postcode ?? this.postcode,
+    localAuthority: localAuthority ?? this.localAuthority,
+    providerLocalAuthority: providerLocalAuthority ?? this.providerLocalAuthority,
+    activities: activities ?? this.activities,
+    rating: rating ?? this.rating,
+    dormant: dormant ?? this.dormant,
+    careHome: careHome ?? this.careHome,
+    companiesHouse: companiesHouse ?? this.companiesHouse,
+    providerKey: providerKey ?? this.providerKey,
+    locationKey: locationKey ?? this.locationKey,
+  );
+  CqcLocation copyWithCompanion(CqcLocationsCompanion data) {
+    return CqcLocation(
+      locationId: data.locationId.present ? data.locationId.value : this.locationId,
+      providerId: data.providerId.present ? data.providerId.value : this.providerId,
+      providerName: data.providerName.present ? data.providerName.value : this.providerName,
+      locationName: data.locationName.present ? data.locationName.value : this.locationName,
+      town: data.town.present ? data.town.value : this.town,
+      postcode: data.postcode.present ? data.postcode.value : this.postcode,
+      localAuthority: data.localAuthority.present ? data.localAuthority.value : this.localAuthority,
+      providerLocalAuthority: data.providerLocalAuthority.present
+          ? data.providerLocalAuthority.value
+          : this.providerLocalAuthority,
+      activities: data.activities.present ? data.activities.value : this.activities,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      dormant: data.dormant.present ? data.dormant.value : this.dormant,
+      careHome: data.careHome.present ? data.careHome.value : this.careHome,
+      companiesHouse: data.companiesHouse.present ? data.companiesHouse.value : this.companiesHouse,
+      providerKey: data.providerKey.present ? data.providerKey.value : this.providerKey,
+      locationKey: data.locationKey.present ? data.locationKey.value : this.locationKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CqcLocation(')
+          ..write('locationId: $locationId, ')
+          ..write('providerId: $providerId, ')
+          ..write('providerName: $providerName, ')
+          ..write('locationName: $locationName, ')
+          ..write('town: $town, ')
+          ..write('postcode: $postcode, ')
+          ..write('localAuthority: $localAuthority, ')
+          ..write('providerLocalAuthority: $providerLocalAuthority, ')
+          ..write('activities: $activities, ')
+          ..write('rating: $rating, ')
+          ..write('dormant: $dormant, ')
+          ..write('careHome: $careHome, ')
+          ..write('companiesHouse: $companiesHouse, ')
+          ..write('providerKey: $providerKey, ')
+          ..write('locationKey: $locationKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    locationId,
+    providerId,
+    providerName,
+    locationName,
+    town,
+    postcode,
+    localAuthority,
+    providerLocalAuthority,
+    activities,
+    rating,
+    dormant,
+    careHome,
+    companiesHouse,
+    providerKey,
+    locationKey,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CqcLocation &&
+          other.locationId == this.locationId &&
+          other.providerId == this.providerId &&
+          other.providerName == this.providerName &&
+          other.locationName == this.locationName &&
+          other.town == this.town &&
+          other.postcode == this.postcode &&
+          other.localAuthority == this.localAuthority &&
+          other.providerLocalAuthority == this.providerLocalAuthority &&
+          other.activities == this.activities &&
+          other.rating == this.rating &&
+          other.dormant == this.dormant &&
+          other.careHome == this.careHome &&
+          other.companiesHouse == this.companiesHouse &&
+          other.providerKey == this.providerKey &&
+          other.locationKey == this.locationKey);
+}
+
+class CqcLocationsCompanion extends UpdateCompanion<CqcLocation> {
+  final Value<String> locationId;
+  final Value<String> providerId;
+  final Value<String> providerName;
+  final Value<String> locationName;
+  final Value<String> town;
+  final Value<String> postcode;
+  final Value<String> localAuthority;
+  final Value<String> providerLocalAuthority;
+  final Value<String> activities;
+  final Value<String> rating;
+  final Value<bool> dormant;
+  final Value<bool> careHome;
+  final Value<String> companiesHouse;
+  final Value<String> providerKey;
+  final Value<String> locationKey;
+  final Value<int> rowid;
+  const CqcLocationsCompanion({
+    this.locationId = const Value.absent(),
+    this.providerId = const Value.absent(),
+    this.providerName = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.town = const Value.absent(),
+    this.postcode = const Value.absent(),
+    this.localAuthority = const Value.absent(),
+    this.providerLocalAuthority = const Value.absent(),
+    this.activities = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.dormant = const Value.absent(),
+    this.careHome = const Value.absent(),
+    this.companiesHouse = const Value.absent(),
+    this.providerKey = const Value.absent(),
+    this.locationKey = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CqcLocationsCompanion.insert({
+    required String locationId,
+    required String providerId,
+    required String providerName,
+    required String locationName,
+    this.town = const Value.absent(),
+    this.postcode = const Value.absent(),
+    this.localAuthority = const Value.absent(),
+    this.providerLocalAuthority = const Value.absent(),
+    this.activities = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.dormant = const Value.absent(),
+    this.careHome = const Value.absent(),
+    this.companiesHouse = const Value.absent(),
+    required String providerKey,
+    required String locationKey,
+    this.rowid = const Value.absent(),
+  }) : locationId = Value(locationId),
+       providerId = Value(providerId),
+       providerName = Value(providerName),
+       locationName = Value(locationName),
+       providerKey = Value(providerKey),
+       locationKey = Value(locationKey);
+  static Insertable<CqcLocation> custom({
+    Expression<String>? locationId,
+    Expression<String>? providerId,
+    Expression<String>? providerName,
+    Expression<String>? locationName,
+    Expression<String>? town,
+    Expression<String>? postcode,
+    Expression<String>? localAuthority,
+    Expression<String>? providerLocalAuthority,
+    Expression<String>? activities,
+    Expression<String>? rating,
+    Expression<bool>? dormant,
+    Expression<bool>? careHome,
+    Expression<String>? companiesHouse,
+    Expression<String>? providerKey,
+    Expression<String>? locationKey,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (locationId != null) 'location_id': locationId,
+      if (providerId != null) 'provider_id': providerId,
+      if (providerName != null) 'provider_name': providerName,
+      if (locationName != null) 'location_name': locationName,
+      if (town != null) 'town': town,
+      if (postcode != null) 'postcode': postcode,
+      if (localAuthority != null) 'local_authority': localAuthority,
+      if (providerLocalAuthority != null) 'provider_local_authority': providerLocalAuthority,
+      if (activities != null) 'activities': activities,
+      if (rating != null) 'rating': rating,
+      if (dormant != null) 'dormant': dormant,
+      if (careHome != null) 'care_home': careHome,
+      if (companiesHouse != null) 'companies_house': companiesHouse,
+      if (providerKey != null) 'provider_key': providerKey,
+      if (locationKey != null) 'location_key': locationKey,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CqcLocationsCompanion copyWith({
+    Value<String>? locationId,
+    Value<String>? providerId,
+    Value<String>? providerName,
+    Value<String>? locationName,
+    Value<String>? town,
+    Value<String>? postcode,
+    Value<String>? localAuthority,
+    Value<String>? providerLocalAuthority,
+    Value<String>? activities,
+    Value<String>? rating,
+    Value<bool>? dormant,
+    Value<bool>? careHome,
+    Value<String>? companiesHouse,
+    Value<String>? providerKey,
+    Value<String>? locationKey,
+    Value<int>? rowid,
+  }) {
+    return CqcLocationsCompanion(
+      locationId: locationId ?? this.locationId,
+      providerId: providerId ?? this.providerId,
+      providerName: providerName ?? this.providerName,
+      locationName: locationName ?? this.locationName,
+      town: town ?? this.town,
+      postcode: postcode ?? this.postcode,
+      localAuthority: localAuthority ?? this.localAuthority,
+      providerLocalAuthority: providerLocalAuthority ?? this.providerLocalAuthority,
+      activities: activities ?? this.activities,
+      rating: rating ?? this.rating,
+      dormant: dormant ?? this.dormant,
+      careHome: careHome ?? this.careHome,
+      companiesHouse: companiesHouse ?? this.companiesHouse,
+      providerKey: providerKey ?? this.providerKey,
+      locationKey: locationKey ?? this.locationKey,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (locationId.present) {
+      map['location_id'] = Variable<String>(locationId.value);
+    }
+    if (providerId.present) {
+      map['provider_id'] = Variable<String>(providerId.value);
+    }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
+    if (locationName.present) {
+      map['location_name'] = Variable<String>(locationName.value);
+    }
+    if (town.present) {
+      map['town'] = Variable<String>(town.value);
+    }
+    if (postcode.present) {
+      map['postcode'] = Variable<String>(postcode.value);
+    }
+    if (localAuthority.present) {
+      map['local_authority'] = Variable<String>(localAuthority.value);
+    }
+    if (providerLocalAuthority.present) {
+      map['provider_local_authority'] = Variable<String>(providerLocalAuthority.value);
+    }
+    if (activities.present) {
+      map['activities'] = Variable<String>(activities.value);
+    }
+    if (rating.present) {
+      map['rating'] = Variable<String>(rating.value);
+    }
+    if (dormant.present) {
+      map['dormant'] = Variable<bool>(dormant.value);
+    }
+    if (careHome.present) {
+      map['care_home'] = Variable<bool>(careHome.value);
+    }
+    if (companiesHouse.present) {
+      map['companies_house'] = Variable<String>(companiesHouse.value);
+    }
+    if (providerKey.present) {
+      map['provider_key'] = Variable<String>(providerKey.value);
+    }
+    if (locationKey.present) {
+      map['location_key'] = Variable<String>(locationKey.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CqcLocationsCompanion(')
+          ..write('locationId: $locationId, ')
+          ..write('providerId: $providerId, ')
+          ..write('providerName: $providerName, ')
+          ..write('locationName: $locationName, ')
+          ..write('town: $town, ')
+          ..write('postcode: $postcode, ')
+          ..write('localAuthority: $localAuthority, ')
+          ..write('providerLocalAuthority: $providerLocalAuthority, ')
+          ..write('activities: $activities, ')
+          ..write('rating: $rating, ')
+          ..write('dormant: $dormant, ')
+          ..write('careHome: $careHome, ')
+          ..write('companiesHouse: $companiesHouse, ')
+          ..write('providerKey: $providerKey, ')
+          ..write('locationKey: $locationKey, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PrefsTable extends Prefs with TableInfo<$PrefsTable, Pref> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -17209,6 +17990,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CareerFileDocsTable careerFileDocs = $CareerFileDocsTable(this);
   late final $CareerSavedSearchesTable careerSavedSearches = $CareerSavedSearchesTable(this);
   late final $CareerRoleInsightsTable careerRoleInsights = $CareerRoleInsightsTable(this);
+  late final $CqcLocationsTable cqcLocations = $CqcLocationsTable(this);
   late final $PrefsTable prefs = $PrefsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SyncCursorsTable syncCursors = $SyncCursorsTable(this);
@@ -17246,6 +18028,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     careerFileDocs,
     careerSavedSearches,
     careerRoleInsights,
+    cqcLocations,
     prefs,
     outbox,
     syncCursors,
@@ -24675,6 +25458,326 @@ typedef $$CareerRoleInsightsTableProcessedTableManager =
       RoleInsightRow,
       PrefetchHooks Function()
     >;
+typedef $$CqcLocationsTableCreateCompanionBuilder = CqcLocationsCompanion Function({
+  required String locationId,
+  required String providerId,
+  required String providerName,
+  required String locationName,
+  Value<String> town,
+  Value<String> postcode,
+  Value<String> localAuthority,
+  Value<String> providerLocalAuthority,
+  Value<String> activities,
+  Value<String> rating,
+  Value<bool> dormant,
+  Value<bool> careHome,
+  Value<String> companiesHouse,
+  required String providerKey,
+  required String locationKey,
+  Value<int> rowid,
+});
+typedef $$CqcLocationsTableUpdateCompanionBuilder = CqcLocationsCompanion Function({
+  Value<String> locationId,
+  Value<String> providerId,
+  Value<String> providerName,
+  Value<String> locationName,
+  Value<String> town,
+  Value<String> postcode,
+  Value<String> localAuthority,
+  Value<String> providerLocalAuthority,
+  Value<String> activities,
+  Value<String> rating,
+  Value<bool> dormant,
+  Value<bool> careHome,
+  Value<String> companiesHouse,
+  Value<String> providerKey,
+  Value<String> locationKey,
+  Value<int> rowid,
+});
+
+class $$CqcLocationsTableFilterComposer extends Composer<_$AppDatabase, $CqcLocationsTable> {
+  $$CqcLocationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get locationId =>
+      $composableBuilder(column: $table.locationId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get providerId =>
+      $composableBuilder(column: $table.providerId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get providerName =>
+      $composableBuilder(column: $table.providerName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get locationName =>
+      $composableBuilder(column: $table.locationName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get town =>
+      $composableBuilder(column: $table.town, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get postcode =>
+      $composableBuilder(column: $table.postcode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get localAuthority =>
+      $composableBuilder(column: $table.localAuthority, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get providerLocalAuthority =>
+      $composableBuilder(column: $table.providerLocalAuthority, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get activities =>
+      $composableBuilder(column: $table.activities, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get dormant =>
+      $composableBuilder(column: $table.dormant, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get careHome =>
+      $composableBuilder(column: $table.careHome, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get companiesHouse =>
+      $composableBuilder(column: $table.companiesHouse, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get providerKey =>
+      $composableBuilder(column: $table.providerKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get locationKey =>
+      $composableBuilder(column: $table.locationKey, builder: (column) => ColumnFilters(column));
+}
+
+class $$CqcLocationsTableOrderingComposer extends Composer<_$AppDatabase, $CqcLocationsTable> {
+  $$CqcLocationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get locationId =>
+      $composableBuilder(column: $table.locationId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get providerId =>
+      $composableBuilder(column: $table.providerId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get providerName =>
+      $composableBuilder(column: $table.providerName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get locationName =>
+      $composableBuilder(column: $table.locationName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get town =>
+      $composableBuilder(column: $table.town, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get postcode =>
+      $composableBuilder(column: $table.postcode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get localAuthority =>
+      $composableBuilder(column: $table.localAuthority, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get providerLocalAuthority =>
+      $composableBuilder(column: $table.providerLocalAuthority, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get activities =>
+      $composableBuilder(column: $table.activities, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get dormant =>
+      $composableBuilder(column: $table.dormant, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get careHome =>
+      $composableBuilder(column: $table.careHome, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get companiesHouse =>
+      $composableBuilder(column: $table.companiesHouse, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get providerKey =>
+      $composableBuilder(column: $table.providerKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get locationKey =>
+      $composableBuilder(column: $table.locationKey, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CqcLocationsTableAnnotationComposer extends Composer<_$AppDatabase, $CqcLocationsTable> {
+  $$CqcLocationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get locationId =>
+      $composableBuilder(column: $table.locationId, builder: (column) => column);
+
+  GeneratedColumn<String> get providerId =>
+      $composableBuilder(column: $table.providerId, builder: (column) => column);
+
+  GeneratedColumn<String> get providerName =>
+      $composableBuilder(column: $table.providerName, builder: (column) => column);
+
+  GeneratedColumn<String> get locationName =>
+      $composableBuilder(column: $table.locationName, builder: (column) => column);
+
+  GeneratedColumn<String> get town => $composableBuilder(column: $table.town, builder: (column) => column);
+
+  GeneratedColumn<String> get postcode =>
+      $composableBuilder(column: $table.postcode, builder: (column) => column);
+
+  GeneratedColumn<String> get localAuthority =>
+      $composableBuilder(column: $table.localAuthority, builder: (column) => column);
+
+  GeneratedColumn<String> get providerLocalAuthority =>
+      $composableBuilder(column: $table.providerLocalAuthority, builder: (column) => column);
+
+  GeneratedColumn<String> get activities =>
+      $composableBuilder(column: $table.activities, builder: (column) => column);
+
+  GeneratedColumn<String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<bool> get dormant =>
+      $composableBuilder(column: $table.dormant, builder: (column) => column);
+
+  GeneratedColumn<bool> get careHome =>
+      $composableBuilder(column: $table.careHome, builder: (column) => column);
+
+  GeneratedColumn<String> get companiesHouse =>
+      $composableBuilder(column: $table.companiesHouse, builder: (column) => column);
+
+  GeneratedColumn<String> get providerKey =>
+      $composableBuilder(column: $table.providerKey, builder: (column) => column);
+
+  GeneratedColumn<String> get locationKey =>
+      $composableBuilder(column: $table.locationKey, builder: (column) => column);
+}
+
+class $$CqcLocationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CqcLocationsTable,
+          CqcLocation,
+          $$CqcLocationsTableFilterComposer,
+          $$CqcLocationsTableOrderingComposer,
+          $$CqcLocationsTableAnnotationComposer,
+          $$CqcLocationsTableCreateCompanionBuilder,
+          $$CqcLocationsTableUpdateCompanionBuilder,
+          (CqcLocation, BaseReferences<_$AppDatabase, $CqcLocationsTable, CqcLocation>),
+          CqcLocation,
+          PrefetchHooks Function()
+        > {
+  $$CqcLocationsTableTableManager(_$AppDatabase db, $CqcLocationsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$CqcLocationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$CqcLocationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$CqcLocationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> locationId = const Value.absent(),
+                Value<String> providerId = const Value.absent(),
+                Value<String> providerName = const Value.absent(),
+                Value<String> locationName = const Value.absent(),
+                Value<String> town = const Value.absent(),
+                Value<String> postcode = const Value.absent(),
+                Value<String> localAuthority = const Value.absent(),
+                Value<String> providerLocalAuthority = const Value.absent(),
+                Value<String> activities = const Value.absent(),
+                Value<String> rating = const Value.absent(),
+                Value<bool> dormant = const Value.absent(),
+                Value<bool> careHome = const Value.absent(),
+                Value<String> companiesHouse = const Value.absent(),
+                Value<String> providerKey = const Value.absent(),
+                Value<String> locationKey = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CqcLocationsCompanion(
+                locationId: locationId,
+                providerId: providerId,
+                providerName: providerName,
+                locationName: locationName,
+                town: town,
+                postcode: postcode,
+                localAuthority: localAuthority,
+                providerLocalAuthority: providerLocalAuthority,
+                activities: activities,
+                rating: rating,
+                dormant: dormant,
+                careHome: careHome,
+                companiesHouse: companiesHouse,
+                providerKey: providerKey,
+                locationKey: locationKey,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String locationId,
+                required String providerId,
+                required String providerName,
+                required String locationName,
+                Value<String> town = const Value.absent(),
+                Value<String> postcode = const Value.absent(),
+                Value<String> localAuthority = const Value.absent(),
+                Value<String> providerLocalAuthority = const Value.absent(),
+                Value<String> activities = const Value.absent(),
+                Value<String> rating = const Value.absent(),
+                Value<bool> dormant = const Value.absent(),
+                Value<bool> careHome = const Value.absent(),
+                Value<String> companiesHouse = const Value.absent(),
+                required String providerKey,
+                required String locationKey,
+                Value<int> rowid = const Value.absent(),
+              }) => CqcLocationsCompanion.insert(
+                locationId: locationId,
+                providerId: providerId,
+                providerName: providerName,
+                locationName: locationName,
+                town: town,
+                postcode: postcode,
+                localAuthority: localAuthority,
+                providerLocalAuthority: providerLocalAuthority,
+                activities: activities,
+                rating: rating,
+                dormant: dormant,
+                careHome: careHome,
+                companiesHouse: companiesHouse,
+                providerKey: providerKey,
+                locationKey: locationKey,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CqcLocationsTable, CqcLocation>(table),
+                  BaseReferences<_$AppDatabase, $CqcLocationsTable, CqcLocation>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CqcLocationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CqcLocationsTable,
+      CqcLocation,
+      $$CqcLocationsTableFilterComposer,
+      $$CqcLocationsTableOrderingComposer,
+      $$CqcLocationsTableAnnotationComposer,
+      $$CqcLocationsTableCreateCompanionBuilder,
+      $$CqcLocationsTableUpdateCompanionBuilder,
+      (CqcLocation, BaseReferences<_$AppDatabase, $CqcLocationsTable, CqcLocation>),
+      CqcLocation,
+      PrefetchHooks Function()
+    >;
 typedef $$PrefsTableCreateCompanionBuilder = PrefsCompanion Function({
   required String id,
   Value<String> hlc,
@@ -25222,6 +26325,7 @@ class $AppDatabaseManager {
       $$CareerSavedSearchesTableTableManager(_db, _db.careerSavedSearches);
   $$CareerRoleInsightsTableTableManager get careerRoleInsights =>
       $$CareerRoleInsightsTableTableManager(_db, _db.careerRoleInsights);
+  $$CqcLocationsTableTableManager get cqcLocations => $$CqcLocationsTableTableManager(_db, _db.cqcLocations);
   $$PrefsTableTableManager get prefs => $$PrefsTableTableManager(_db, _db.prefs);
   $$OutboxTableTableManager get outbox => $$OutboxTableTableManager(_db, _db.outbox);
   $$SyncCursorsTableTableManager get syncCursors => $$SyncCursorsTableTableManager(_db, _db.syncCursors);
