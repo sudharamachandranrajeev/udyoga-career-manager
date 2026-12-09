@@ -274,6 +274,56 @@ care adverts near your towns) in your browser.
 A helper app can also pass on adverts through the hand-off folder: see
 [docs/handoff.md](handoff.md#social-adverts).
 
+## 6. Who lives around a workplace (optional)
+
+Udyoga can show census figures for the neighbourhood around a UK job: how
+the people who live there describe their ethnic group, beside the local
+authority and the country. It is off until you turn it on.
+
+### Step 1 – Turn it on
+
+1. Open **Settings**.
+2. Find **Area profile on jobs (UK)**.
+3. Turn on **Show who lives around a workplace**. This is set on each
+   device.
+
+### Step 2 – Open a UK job
+
+The **People living near this workplace** card shows:
+
+- the area: a neighbourhood (MSOA) in England and Wales, a data zone in
+  Scotland, a Super Data Zone in Northern Ireland, with its name and how
+  many people live there;
+- the five headline groups in alphabetical order, with Other last, each
+  with its share here and in the local authority and the country;
+- **Show all groups** for every group the census lists (19 in England,
+  Wales and Scotland, 13 in Northern Ireland).
+
+Scotland's figures use Scotland's own groups. Northern Ireland publishes
+13 groups with no headline totals, so the five headline groups there are
+Udyoga's grouping, and the card says so.
+
+The postcode comes from the advert's location, then the advert's text. If
+there is none, tap **Add postcode** and type the workplace postcode. On
+**Care employers that can sponsor**, **Who lives nearby** shows the same
+figures for a care service.
+
+### What the figures are, and are not
+
+- They count the **people who live here, not the staff** of the employer.
+- They come from the census: Census 2021 (England, Wales and Northern
+  Ireland) and Scotland's Census 2022. Areas change.
+- Small-area figures include small deliberate changes that protect privacy,
+  so very small shares show as "<0.5%".
+- Every group is drawn in the same colour. No colour means better or worse.
+- Udyoga **never** uses these figures to rank, filter or score jobs, never
+  sends them to an AI, never puts them in a notification, and never asks
+  about you.
+
+The figures ship with Udyoga (about 0.55 MB), so they work offline. Only
+the job's postcode goes online, to postcodes.io, once; the answer is kept
+on this device.
+
 ## Where the data comes from
 
 | Source | Licence | When it is used |
@@ -282,7 +332,12 @@ A helper app can also pass on adverts through the hand-off folder: see
 | Home Office register of licensed sponsors | Open Government Licence v3.0 | Downloaded once a day when you refresh |
 | Care Quality Commission, HSCA Active Locations | Open Government Licence v3.0 | Only after you ask for it in Settings |
 | Companies House | Open Government Licence v3.0 | Only with your own key |
-| postcodes.io (ONS Postcode Directory) | Open Government Licence v3.0 | Only in the employer finder, for postcodes without a position |
+| postcodes.io (ONS Postcode Directory) | Open Government Licence v3.0 | In the employer finder, for postcodes without a position, and for the area profile's census area |
+| Office for National Statistics, Census 2021 TS021 Ethnic group (England and Wales) | Open Government Licence v3.0 | Shipped as `assets/area/ew.tsv.gz`; shown only with the area profile on |
+| National Records of Scotland, Scotland's Census 2022 UV201 Ethnic group | Open Government Licence v3.0 | Shipped as `assets/area/sc.tsv.gz` |
+| NISRA, Census 2021 MS-B01 Ethnic group | Open Government Licence v3.0 | Shipped as `assets/area/ni.tsv.gz` |
+| Public Health Scotland, Data Zone 2022 names and council areas | Open Government Licence v3.0 | Used when the Scotland asset is made |
+| House of Commons Library, MSOA Names | Open Parliament Licence v3.0 | Neighbourhood names in the England and Wales asset |
 
 ## For developers
 
@@ -303,3 +358,15 @@ A helper app can also pass on adverts through the hand-off folder: see
   (`fetchDenied` in `lib/domain/recipes.dart`).
 - On Android the CQC download is a WorkManager task (`udyoga.cqc`) with an
   unmetered-network constraint.
+- The census assets are made by `dart run tool/gen_area_census.dart
+  [--cache DIR]`. It downloads the Nomis TS021 bulk file and API answer,
+  the MSOA names, the NRS data zone zip's UV201 table only (HTTP range
+  requests), Public Health Scotland's data zone lookup and NISRA's tables,
+  and writes the three gzipped, tab-separated files. The tests check the
+  columns, the area counts and England's published shares.
+- Schema 19 adds `census_area` and `district_code` to `postcode_points`.
+  Rows from schema 18 keep null and are asked again when the card needs
+  them.
+- Guard-rails are tested: only the card, its settings, the job page and the
+  finder import `lib/domain/area_profile.dart`, and nothing else in
+  `lib/domain` reads `censusArea`.
