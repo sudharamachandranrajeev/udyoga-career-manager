@@ -47,6 +47,7 @@ import '../domain/companies_house.dart';
 import '../domain/cqc.dart';
 import '../domain/employer_finder.dart';
 import '../domain/postcodes.dart';
+import '../domain/social_advert.dart';
 import '../domain/employer_check.dart';
 import '../domain/licence_watch.dart';
 import '../domain/occupations.dart' show loadSocIndex, socMatches;
@@ -259,6 +260,17 @@ final dueFollowUpsProvider = FutureProvider<List<FollowUpDue>>((ref) {
 
 /// Saved employers that left the sponsor register or went B-rated
 /// (domain/licence_watch.dart), for Today.
+/// The saved social adverts and searches (domain/social_advert.dart).
+final socialLeadsProvider = FutureProvider<List<SocialLead>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.socialLeads();
+});
+
+final socialSearchesProvider = FutureProvider<List<SocialSearch>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.socialSearches();
+});
+
 final licenceNoticesProvider = FutureProvider<List<LicenceNotice>>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.licenceNotices();
@@ -390,8 +402,7 @@ final channelSendersProvider = Provider<List<ChannelSender>>((ref) {
   final service = ref.watch(mailServiceProvider);
   final bluesky = ref.watch(blueskyAccountProvider).value;
   return [
-    for (final a in ref.watch(mailAccountsProvider).value ?? const <ChannelAccount>[])
-      EmailSender(service, a),
+    for (final a in ref.watch(mailAccountsProvider).value ?? const <ChannelAccount>[]) EmailSender(service, a),
     if (bluesky != null && bluesky.dms) BlueskySender(ref.watch(blueskyProvider), bluesky),
   ];
 });
@@ -646,11 +657,7 @@ final sponsorStoreProvider = FutureProvider<SponsorStore?>((ref) async {
   final s = ref.watch(sessionProvider);
   try {
     final dir = await getApplicationSupportDirectory();
-    return SponsorStore(
-      Directory('${dir.path}${Platform.pathSeparator}sponsors'),
-      ref.watch(httpClientProvider),
-      s.db,
-    );
+    return SponsorStore(Directory('${dir.path}${Platform.pathSeparator}sponsors'), ref.watch(httpClientProvider), s.db);
   } on Object {
     return null;
   }
