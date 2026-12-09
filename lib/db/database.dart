@@ -39,6 +39,9 @@ part 'database.g.dart';
     CareerRoleInsights,
     CqcLocations,
     CareerSwitchPaths,
+    PostcodePoints,
+    CareerEmployerStances,
+    CareerSocialLeads,
     Prefs,
     Outbox,
     SyncCursors,
@@ -82,11 +85,13 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
     'career_saved_searches',
     'career_role_insights',
     'career_switch_paths',
+    'career_employer_stances',
+    'career_social_leads',
     'prefs',
   ];
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -239,6 +244,27 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         // it can run again.
         await m.createTable(careerSwitchPaths);
       }
+      if (from < 18) {
+        // The employer finder and the social advert check: CQC contact and
+        // position columns (the table fills them at the next CQC load),
+        // looked-up postcodes (device only), employer stances and social
+        // leads (synced), and the new-entrant switch on saved searches.
+        // Only what is missing, so it can run again.
+        Future<List<String>> have(String table) =>
+            customSelect('PRAGMA table_info($table)').map((r) => r.read<String>('name')).get();
+        final cqc = await have('cqc_locations');
+        for (final c in [cqcLocations.website, cqcLocations.phone, cqcLocations.latitude, cqcLocations.longitude]) {
+          if (!cqc.contains(c.name)) await m.addColumn(cqcLocations, c);
+        }
+        final saved = await have('career_saved_searches');
+        if (!saved.contains(careerSavedSearches.newEntrant.name)) {
+          await m.addColumn(careerSavedSearches, careerSavedSearches.newEntrant);
+        }
+        await m.createTable(postcodePoints);
+        await m.createTable(careerEmployerStances);
+        await m.createTable(careerSocialLeads);
+        await customStatement(_v18Index);
+      }
     },
     // The background refresh opens the same file from another process (or
     // isolate) while the app may be open: wait for the other's write to end
@@ -258,7 +284,12 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
     ..._v8Indexes,
     _v14Index,
     ..._v16Indexes,
+    _v18Index,
   ];
+
+  /// Added in schema 18 (employer stances).
+  static const _v18Index =
+      'CREATE INDEX IF NOT EXISTS career_employer_stances_key ON career_employer_stances (employer_key)';
 
   /// Added in schema 16 (CQC locations).
   static const _v16Indexes = [

@@ -14,10 +14,16 @@ import '../db/database.dart';
 import 'ats.dart';
 import 'feeds.dart';
 import 'json.dart';
+import 'recipes.dart' show isFetchDenied;
 
 /// Thrown when robots.txt asks programs not to read a page.
 class RobotsRefused extends FeedException {
   RobotsRefused(String path) : super('its robots.txt asks programs not to read $path');
+}
+
+/// Thrown for a site Udyoga never reads (recipes.dart fetchDenied).
+class FetchDenied extends FeedException {
+  FetchDenied(String host) : super('Udyoga never reads $host');
 }
 
 /// Thrown when a use has made its requests for the day.
@@ -109,6 +115,36 @@ class PoliteFetcher {
     return utf8.decode(r.bodyBytes, allowMalformed: true);
   }
 
+  /// POSTs [body] as JSON to [uri] and returns the answer as text, with the
+  /// same robots.txt check, gap and daily cap as [get]. For lookup services
+  /// that take many keys at once (postcodes.io).
+  Future<String> postJson(
+    Uri uri,
+    Object body, {
+    Duration gap = Duration.zero,
+    String? use,
+    int? dailyCap,
+  }) async {
+    await checkRobots(uri);
+    final counter = DailyCounter(db, clock: _clock);
+    if (use != null && dailyCap != null && await counter.used(use) >= dailyCap) {
+      throw DailyCapReached(dailyCap);
+    }
+    await _wait(uri.host, gap);
+    final r = await client
+        .post(
+          uri,
+          headers: {'user-agent': politeAgent, 'accept': 'application/json', 'content-type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 30));
+    await db.setLocalSetting(PoliteKeys.last(uri.host), _clock().toIso8601String());
+    if (use != null) await counter.add(use);
+    if (r.statusCode == 403 || r.statusCode == 429) throw FeedException('the site turned Udyoga away');
+    if (r.statusCode != 200) throw FeedException('error ${r.statusCode}');
+    return utf8.decode(r.bodyBytes, allowMalformed: true);
+  }
+
   /// The size of the file at [uri] in bytes, from a HEAD request, or null
   /// when the server does not say (or does not answer).
   Future<int?> size(Uri uri) async {
@@ -163,8 +199,10 @@ class PoliteFetcher {
     await part.rename(to.path);
   }
 
-  /// Throws [RobotsRefused] when robots.txt asks programs not to read [uri].
+  /// Throws [FetchDenied] for a site Udyoga never reads, and
+  /// [RobotsRefused] when robots.txt asks programs not to read [uri].
   Future<void> checkRobots(Uri uri) async {
+    if (isFetchDenied(uri.host)) throw FetchDenied(uri.host);
     final path = uri.path.isEmpty ? '/' : uri.path;
     if (!robotsAllows(await robots(uri), path)) throw RobotsRefused(path);
   }

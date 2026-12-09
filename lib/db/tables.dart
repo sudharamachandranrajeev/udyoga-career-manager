@@ -667,6 +667,10 @@ class CareerSavedSearches extends Table with SyncedRow {
   /// Ids of the listed jobs it matched when last looked at, JSON list, so
   /// the rest count as new.
   TextColumn get seen => text().withDefault(const Constant('[]'))();
+
+  /// Only jobs a new entrant could be sponsored for: pay at the new-entrant
+  /// floor or more, in a code still open (schema 18).
+  BoolColumn get newEntrant => boolean().withDefault(const Constant(false))();
 }
 
 /// A role insight ("Approach this role", role search plan U4): one row per
@@ -709,6 +713,15 @@ class CqcLocations extends Table {
   BoolColumn get dormant => boolean().withDefault(const Constant(false))();
   BoolColumn get careHome => boolean().withDefault(const Constant(false))();
   TextColumn get companiesHouse => text().withDefault(const Constant(''))();
+
+  /// The location's public website and phone (schema 18). Never a person's
+  /// name: the registered manager and nominated individual are not read.
+  TextColumn get website => text().withDefault(const Constant(''))();
+  TextColumn get phone => text().withDefault(const Constant(''))();
+
+  /// Where the location is, when the file gives it (schema 18).
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
 
   /// The names reduced for matching (domain/cqc.dart cqcKey).
   TextColumn get providerKey => text()();
@@ -757,6 +770,81 @@ class CareerSwitchPaths extends Table with SyncedRow {
   /// Checklist items done, as JSON {item id: yyyy-MM-dd}.
   TextColumn get checklist => text().withDefault(const Constant('{}'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get created => text()();
+  TextColumn get updated => text()();
+}
+
+/// Postcodes looked up on postcodes.io (sponsorship plan S4), kept so each
+/// is asked once. Device only, not synced. A postcode the service did not
+/// know is kept with no position, so it is not asked again.
+@DataClassName('PostcodePoint')
+class PostcodePoints extends Table {
+  /// Upper case, one space before the last three characters.
+  TextColumn get postcode => text()();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
+
+  /// The local authority ("admin_district"), or ''.
+  TextColumn get district => text().withDefault(const Constant(''))();
+
+  /// When it was asked (yyyy-MM-dd).
+  TextColumn get fetched => text()();
+
+  @override
+  Set<Column> get primaryKey => {postcode};
+}
+
+/// What the person has learned about an employer's stance on sponsoring a
+/// switch (sponsorship plan S4): shown on every advert from that employer.
+@DataClassName('EmployerStanceRow')
+class CareerEmployerStances extends Table with SyncedRow {
+  TextColumn get employer => text()();
+
+  /// The name reduced for matching (domain/sponsors.dart sponsorKey).
+  TextColumn get employerKey => text()();
+
+  /// supports | refuses | unknown
+  TextColumn get stance => text().withDefault(const Constant('unknown'))();
+
+  /// The day it was learned (yyyy-MM-dd).
+  TextColumn get day => text()();
+
+  /// Where it came from ("email from HR", a link).
+  TextColumn get source => text().withDefault(const Constant(''))();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  TextColumn get created => text()();
+  TextColumn get updated => text()();
+}
+
+/// A care job advert seen on social media (sponsorship plan S5), kept with
+/// its check as evidence. Only the advert itself is kept: no poster's
+/// profile, no commenters, no other people's messages.
+@DataClassName('SocialLeadRow')
+class CareerSocialLeads extends Table with SyncedRow {
+  /// facebook | instagram | tiktok | telegram | whatsapp | linkedin | other
+  TextColumn get platform => text().withDefault(const Constant('other'))();
+  TextColumn get url => text().withDefault(const Constant(''))();
+
+  /// The advert's text as shown or read from the screenshot.
+  TextColumn get advertText => text().withDefault(const Constant(''))();
+
+  /// The screenshot's file name in the app's evidence folder, on the device
+  /// that saved it; '' when there is none.
+  TextColumn get imageFile => text().withDefault(const Constant(''))();
+
+  /// A hash of the normalised text, so a reposted advert is one lead.
+  TextColumn get textHash => text().withDefault(const Constant(''))();
+  TextColumn get employer => text().withDefault(const Constant(''))();
+
+  /// The verdict band's id (domain/social_advert.dart) when last checked.
+  TextColumn get verdict => text().withDefault(const Constant(''))();
+
+  /// The check's signals as JSON, with the day it ran.
+  TextColumn get evidence => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  /// new | checking | contacted | applied | dismissed | reported
+  TextColumn get status => text().withDefault(const Constant('new'))();
   TextColumn get created => text()();
   TextColumn get updated => text()();
 }

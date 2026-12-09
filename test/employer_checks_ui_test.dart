@@ -35,6 +35,8 @@ CqcLocation _loc(String id, String provider) => CqcLocation(
   companiesHouse: '',
   providerKey: cqcKey(provider),
   locationKey: cqcKey(provider),
+  website: '',
+  phone: '',
 );
 
 void main() {

@@ -121,7 +121,9 @@ bool hasCareActivity(String activities) => activities.split('|').any(_care.conta
 
 /// The CQC locations in HSCA rows: a header row (found by its "Location ID"
 /// and "Provider ID" cells), then one row per location. Columns are found
-/// by name. Personal-data columns are never read.
+/// by name; the website, phone and position are read when the file has
+/// them. Personal-data columns (the registered manager, the nominated
+/// individual) are never read.
 Future<List<CqcLocation>> readHsca(Stream<List<String>> rows) async {
   final out = <CqcLocation>[];
   Map<String, int>? at;
@@ -140,6 +142,15 @@ Future<List<CqcLocation>> readHsca(Stream<List<String>> rows) async {
     String cell(String name) {
       final i = at![name];
       return i == null || i >= r.length ? '' : r[i].trim();
+    }
+
+    // Columns whose names have varied between files: the first found.
+    String anyCell(List<String> names) {
+      for (final n in names) {
+        final v = cell(n);
+        if (v.isNotEmpty) return v;
+      }
+      return '';
     }
 
     final id = cell('Location ID');
@@ -164,6 +175,10 @@ Future<List<CqcLocation>> readHsca(Stream<List<String>> rows) async {
         dormant: cell('Dormant (Y/N)').toUpperCase() == 'Y',
         careHome: cell('Care home?').toUpperCase() == 'Y',
         companiesHouse: cell('Provider Companies House Number'),
+        website: anyCell(const ['Location Web Address', 'Location Website', 'Provider Web Address']),
+        phone: anyCell(const ['Location Telephone Number', 'Location Phone Number', 'Provider Telephone Number']),
+        latitude: double.tryParse(anyCell(const ['Location Latitude', 'Latitude'])),
+        longitude: double.tryParse(anyCell(const ['Location Longitude', 'Longitude'])),
         providerKey: cqcKey(providerName),
         locationKey: cqcKey(locationName),
       ),

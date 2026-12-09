@@ -121,6 +121,8 @@ CqcLocation _row1(
   companiesHouse: ch,
   providerKey: cqcKey(provider),
   locationKey: cqcKey(location.isEmpty ? provider : location),
+  website: '',
+  phone: '',
 );
 
 http.Response _page(String body, {int status = 200}) => http.Response(body, status);
