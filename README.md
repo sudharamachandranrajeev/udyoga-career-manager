@@ -41,7 +41,8 @@ or a Claude or ChatGPT plan.
 - 🎯 **An honest fit score** – every job gets a score. Open it to see what matches, what is
   missing and how to talk about the gaps.
 - ✍️ **A CV and cover letter per job** – reworded for one advert from your real experience only,
-  with a keyword check (the words hiring software looks for). Export to .docx.
+  with a keyword check (the words hiring software looks for). Export to .docx or PDF. A general
+  CV for no job in particular opens with your career narrative, in your own words.
 - 📋 **Every application on a board** – one column per stage. Drag a card to move it on.
   Follow-ups come round by themselves, and the AI drafts the chaser.
 - 🎤 **Interview practice** – type your answer and see how long it would take to say. Get scores,
@@ -78,7 +79,7 @@ or a Claude or ChatGPT plan.
 
 | Area | What is included |
 | --- | --- |
-| Profile | CV import (PDF, .docx, text, up to eight versions merged), target roles, countries, places and ways of working |
+| Profile | CV import (PDF, .docx, text, up to eight versions merged), target roles, countries, places and ways of working; an optional career narrative; a general CV (transferable skills first, optional right-to-work line) as Word, PDF or text, shared from Android's share sheet |
 | Jobs | Five free job-site feeds, plus an optional AI web search of employer and public-sector sites |
 | Fit | Quick score on every job; full verdict with matched requirements, gaps and how serious each is |
 | Applications | Preparing, applied, screening, interview, offer, closed; list or board; *No reply* after six weeks; drafted chasers, thank-you notes and feedback requests; reminders to your calendar or an `.ics` file |

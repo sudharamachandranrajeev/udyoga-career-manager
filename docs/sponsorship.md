@@ -324,6 +324,45 @@ The figures ship with Udyoga (about 0.55 MB), so they work offline. Only
 the job's postcode goes online, to postcodes.io, once; the answer is kept
 on this device.
 
+## 7. A general CV
+
+A switch often needs a CV for no job in particular: for an agency, a
+recruitment day or an employer's open application. The general CV is made
+from your profile, with no job attached.
+
+### Step 1 – Write your career narrative (optional)
+
+1. Open **Profile**.
+2. On **About you**, tap **Edit**.
+3. Fill in **Career narrative**: your story in your own words, such as where
+   you have been, what carries across and where you are going.
+4. Tap **Save**.
+
+The narrative opens the general CV. Without one, your personal statement
+opens it. It syncs to your other devices, apart from the rest of the
+profile, so an older version of Udyoga never drops it.
+
+### Step 2 – Make the CV
+
+1. On **Your CV**, tap **General CV**.
+2. Pick the **Right to work** line:
+   - **Leave it out** (the default);
+   - **Details available on request**, which says no more than needed;
+   - **Write my own line**.
+3. Tap **Make CV**.
+
+Skills that carry across roles (communication, teamwork, organisation,
+time management and the like) come first. There is no photo and no date of
+birth: UK employers do not ask for them.
+
+### Step 3 – Save or share it
+
+- **Word document** and **PDF** save a file. The PDF is real text in one
+  column, which applicant tracking systems can read.
+- On Android, **Share PDF** and **Share Word** open the share sheet, for
+  e-mail or a messaging app.
+- **Plain text** and **Copy** are for application forms.
+
 ## Where the data comes from
 
 | Source | Licence | When it is used |
@@ -367,6 +406,12 @@ on this device.
 - Schema 19 adds `census_area` and `district_code` to `postcode_points`.
   Rows from schema 18 keep null and are asked again when the card needs
   them.
+- The career narrative is the synced pref `udyoga.narrative`, loaded with
+  the profile like `udyoga.rights`, so no schema change was needed. The PDF
+  writer (`textPdf` in `lib/domain/pdf.dart`) uses the standard Helvetica
+  fonts with Windows-1252 text and needs no package. Android shares a file
+  through the `shareFile` method on the `dev.brahma.udyoga/share` channel,
+  from the cache's `outgoing/` folder.
 - Guard-rails are tested: only the card, its settings, the job page and the
   finder import `lib/domain/area_profile.dart`, and nothing else in
   `lib/domain` reads `censusArea`.
