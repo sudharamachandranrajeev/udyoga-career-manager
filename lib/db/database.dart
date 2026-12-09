@@ -38,6 +38,7 @@ part 'database.g.dart';
     CareerSavedSearches,
     CareerRoleInsights,
     CqcLocations,
+    CareerSwitchPaths,
     Prefs,
     Outbox,
     SyncCursors,
@@ -80,11 +81,12 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
     'career_file_docs',
     'career_saved_searches',
     'career_role_insights',
+    'career_switch_paths',
     'prefs',
   ];
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -231,6 +233,11 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         for (final sql in _v16Indexes) {
           await customStatement(sql);
         }
+      }
+      if (from < 17) {
+        // Care worker switch plans (synced). CREATE TABLE IF NOT EXISTS, so
+        // it can run again.
+        await m.createTable(careerSwitchPaths);
       }
     },
     // The background refresh opens the same file from another process (or

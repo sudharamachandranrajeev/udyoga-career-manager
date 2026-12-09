@@ -17110,6 +17110,701 @@ class CqcLocationsCompanion extends UpdateCompanion<CqcLocation> {
   }
 }
 
+class $CareerSwitchPathsTable extends CareerSwitchPaths
+    with TableInfo<$CareerSwitchPathsTable, SwitchPathRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CareerSwitchPathsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _employerMeta = const VerificationMeta('employer');
+  @override
+  late final GeneratedColumn<String> employer = GeneratedColumn<String>(
+    'employer',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jobTitleMeta = const VerificationMeta('jobTitle');
+  @override
+  late final GeneratedColumn<String> jobTitle = GeneratedColumn<String>(
+    'job_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _socMeta = const VerificationMeta('soc');
+  @override
+  late final GeneratedColumn<String> soc = GeneratedColumn<String>(
+    'soc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('6135'),
+  );
+  static const VerificationMeta _startedMeta = const VerificationMeta('started');
+  @override
+  late final GeneratedColumn<String> started = GeneratedColumn<String>(
+    'started',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _weeklyHoursMeta = const VerificationMeta('weeklyHours');
+  @override
+  late final GeneratedColumn<double> weeklyHours = GeneratedColumn<double>(
+    'weekly_hours',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hourlyRateMeta = const VerificationMeta('hourlyRate');
+  @override
+  late final GeneratedColumn<double> hourlyRate = GeneratedColumn<double>(
+    'hourly_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contractMeta = const VerificationMeta('contract');
+  @override
+  late final GeneratedColumn<String> contract = GeneratedColumn<String>(
+    'contract',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _checklistMeta = const VerificationMeta('checklist');
+  @override
+  late final GeneratedColumn<String> checklist = GeneratedColumn<String>(
+    'checklist',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdMeta = const VerificationMeta('created');
+  @override
+  late final GeneratedColumn<String> created = GeneratedColumn<String>(
+    'created',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedMeta = const VerificationMeta('updated');
+  @override
+  late final GeneratedColumn<String> updated = GeneratedColumn<String>(
+    'updated',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    employer,
+    jobTitle,
+    soc,
+    started,
+    weeklyHours,
+    hourlyRate,
+    contract,
+    checklist,
+    notes,
+    created,
+    updated,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'career_switch_paths';
+  @override
+  VerificationContext validateIntegrity(Insertable<SwitchPathRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(_hlcMeta, hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta));
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+    }
+    if (data.containsKey('employer')) {
+      context.handle(_employerMeta, employer.isAcceptableOrUnknown(data['employer']!, _employerMeta));
+    } else if (isInserting) {
+      context.missing(_employerMeta);
+    }
+    if (data.containsKey('job_title')) {
+      context.handle(_jobTitleMeta, jobTitle.isAcceptableOrUnknown(data['job_title']!, _jobTitleMeta));
+    }
+    if (data.containsKey('soc')) {
+      context.handle(_socMeta, soc.isAcceptableOrUnknown(data['soc']!, _socMeta));
+    }
+    if (data.containsKey('started')) {
+      context.handle(_startedMeta, started.isAcceptableOrUnknown(data['started']!, _startedMeta));
+    }
+    if (data.containsKey('weekly_hours')) {
+      context.handle(
+        _weeklyHoursMeta,
+        weeklyHours.isAcceptableOrUnknown(data['weekly_hours']!, _weeklyHoursMeta),
+      );
+    }
+    if (data.containsKey('hourly_rate')) {
+      context.handle(
+        _hourlyRateMeta,
+        hourlyRate.isAcceptableOrUnknown(data['hourly_rate']!, _hourlyRateMeta),
+      );
+    }
+    if (data.containsKey('contract')) {
+      context.handle(_contractMeta, contract.isAcceptableOrUnknown(data['contract']!, _contractMeta));
+    }
+    if (data.containsKey('checklist')) {
+      context.handle(_checklistMeta, checklist.isAcceptableOrUnknown(data['checklist']!, _checklistMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(_notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('created')) {
+      context.handle(_createdMeta, created.isAcceptableOrUnknown(data['created']!, _createdMeta));
+    } else if (isInserting) {
+      context.missing(_createdMeta);
+    }
+    if (data.containsKey('updated')) {
+      context.handle(_updatedMeta, updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta));
+    } else if (isInserting) {
+      context.missing(_updatedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SwitchPathRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SwitchPathRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      hlc: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}hlc'])!,
+      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      employer: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}employer'])!,
+      jobTitle: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}job_title'])!,
+      soc: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}soc'])!,
+      started: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}started']),
+      weeklyHours: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}weekly_hours'],
+      ),
+      hourlyRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hourly_rate'],
+      ),
+      contract: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}contract'])!,
+      checklist: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}checklist'])!,
+      notes: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      created: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}created'])!,
+      updated: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}updated'])!,
+    );
+  }
+
+  @override
+  $CareerSwitchPathsTable createAlias(String alias) {
+    return $CareerSwitchPathsTable(attachedDatabase, alias);
+  }
+}
+
+class SwitchPathRow extends DataClass implements Insertable<SwitchPathRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  final String employer;
+  final String jobTitle;
+
+  /// The occupation code the employer would sponsor: 6135 or 6136.
+  final String soc;
+
+  /// The day the job started (yyyy-MM-dd); null while it is only planned.
+  final String? started;
+
+  /// Hours a week the contract guarantees.
+  final double? weeklyHours;
+
+  /// Pounds an hour, before tax.
+  final double? hourlyRate;
+
+  /// guaranteed | zero (zero-hours) | bank | '' (not known yet).
+  final String contract;
+
+  /// Checklist items done, as JSON {item id: yyyy-MM-dd}.
+  final String checklist;
+  final String notes;
+  final String created;
+  final String updated;
+  const SwitchPathRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.employer,
+    required this.jobTitle,
+    required this.soc,
+    this.started,
+    this.weeklyHours,
+    this.hourlyRate,
+    required this.contract,
+    required this.checklist,
+    required this.notes,
+    required this.created,
+    required this.updated,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['employer'] = Variable<String>(employer);
+    map['job_title'] = Variable<String>(jobTitle);
+    map['soc'] = Variable<String>(soc);
+    if (!nullToAbsent || started != null) {
+      map['started'] = Variable<String>(started);
+    }
+    if (!nullToAbsent || weeklyHours != null) {
+      map['weekly_hours'] = Variable<double>(weeklyHours);
+    }
+    if (!nullToAbsent || hourlyRate != null) {
+      map['hourly_rate'] = Variable<double>(hourlyRate);
+    }
+    map['contract'] = Variable<String>(contract);
+    map['checklist'] = Variable<String>(checklist);
+    map['notes'] = Variable<String>(notes);
+    map['created'] = Variable<String>(created);
+    map['updated'] = Variable<String>(updated);
+    return map;
+  }
+
+  CareerSwitchPathsCompanion toCompanion(bool nullToAbsent) {
+    return CareerSwitchPathsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      employer: Value(employer),
+      jobTitle: Value(jobTitle),
+      soc: Value(soc),
+      started: started == null && nullToAbsent ? const Value.absent() : Value(started),
+      weeklyHours: weeklyHours == null && nullToAbsent ? const Value.absent() : Value(weeklyHours),
+      hourlyRate: hourlyRate == null && nullToAbsent ? const Value.absent() : Value(hourlyRate),
+      contract: Value(contract),
+      checklist: Value(checklist),
+      notes: Value(notes),
+      created: Value(created),
+      updated: Value(updated),
+    );
+  }
+
+  factory SwitchPathRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SwitchPathRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      employer: serializer.fromJson<String>(json['employer']),
+      jobTitle: serializer.fromJson<String>(json['jobTitle']),
+      soc: serializer.fromJson<String>(json['soc']),
+      started: serializer.fromJson<String?>(json['started']),
+      weeklyHours: serializer.fromJson<double?>(json['weeklyHours']),
+      hourlyRate: serializer.fromJson<double?>(json['hourlyRate']),
+      contract: serializer.fromJson<String>(json['contract']),
+      checklist: serializer.fromJson<String>(json['checklist']),
+      notes: serializer.fromJson<String>(json['notes']),
+      created: serializer.fromJson<String>(json['created']),
+      updated: serializer.fromJson<String>(json['updated']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'employer': serializer.toJson<String>(employer),
+      'jobTitle': serializer.toJson<String>(jobTitle),
+      'soc': serializer.toJson<String>(soc),
+      'started': serializer.toJson<String?>(started),
+      'weeklyHours': serializer.toJson<double?>(weeklyHours),
+      'hourlyRate': serializer.toJson<double?>(hourlyRate),
+      'contract': serializer.toJson<String>(contract),
+      'checklist': serializer.toJson<String>(checklist),
+      'notes': serializer.toJson<String>(notes),
+      'created': serializer.toJson<String>(created),
+      'updated': serializer.toJson<String>(updated),
+    };
+  }
+
+  SwitchPathRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? employer,
+    String? jobTitle,
+    String? soc,
+    Value<String?> started = const Value.absent(),
+    Value<double?> weeklyHours = const Value.absent(),
+    Value<double?> hourlyRate = const Value.absent(),
+    String? contract,
+    String? checklist,
+    String? notes,
+    String? created,
+    String? updated,
+  }) => SwitchPathRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    employer: employer ?? this.employer,
+    jobTitle: jobTitle ?? this.jobTitle,
+    soc: soc ?? this.soc,
+    started: started.present ? started.value : this.started,
+    weeklyHours: weeklyHours.present ? weeklyHours.value : this.weeklyHours,
+    hourlyRate: hourlyRate.present ? hourlyRate.value : this.hourlyRate,
+    contract: contract ?? this.contract,
+    checklist: checklist ?? this.checklist,
+    notes: notes ?? this.notes,
+    created: created ?? this.created,
+    updated: updated ?? this.updated,
+  );
+  SwitchPathRow copyWithCompanion(CareerSwitchPathsCompanion data) {
+    return SwitchPathRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      employer: data.employer.present ? data.employer.value : this.employer,
+      jobTitle: data.jobTitle.present ? data.jobTitle.value : this.jobTitle,
+      soc: data.soc.present ? data.soc.value : this.soc,
+      started: data.started.present ? data.started.value : this.started,
+      weeklyHours: data.weeklyHours.present ? data.weeklyHours.value : this.weeklyHours,
+      hourlyRate: data.hourlyRate.present ? data.hourlyRate.value : this.hourlyRate,
+      contract: data.contract.present ? data.contract.value : this.contract,
+      checklist: data.checklist.present ? data.checklist.value : this.checklist,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      created: data.created.present ? data.created.value : this.created,
+      updated: data.updated.present ? data.updated.value : this.updated,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SwitchPathRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('employer: $employer, ')
+          ..write('jobTitle: $jobTitle, ')
+          ..write('soc: $soc, ')
+          ..write('started: $started, ')
+          ..write('weeklyHours: $weeklyHours, ')
+          ..write('hourlyRate: $hourlyRate, ')
+          ..write('contract: $contract, ')
+          ..write('checklist: $checklist, ')
+          ..write('notes: $notes, ')
+          ..write('created: $created, ')
+          ..write('updated: $updated')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    employer,
+    jobTitle,
+    soc,
+    started,
+    weeklyHours,
+    hourlyRate,
+    contract,
+    checklist,
+    notes,
+    created,
+    updated,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SwitchPathRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.employer == this.employer &&
+          other.jobTitle == this.jobTitle &&
+          other.soc == this.soc &&
+          other.started == this.started &&
+          other.weeklyHours == this.weeklyHours &&
+          other.hourlyRate == this.hourlyRate &&
+          other.contract == this.contract &&
+          other.checklist == this.checklist &&
+          other.notes == this.notes &&
+          other.created == this.created &&
+          other.updated == this.updated);
+}
+
+class CareerSwitchPathsCompanion extends UpdateCompanion<SwitchPathRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> employer;
+  final Value<String> jobTitle;
+  final Value<String> soc;
+  final Value<String?> started;
+  final Value<double?> weeklyHours;
+  final Value<double?> hourlyRate;
+  final Value<String> contract;
+  final Value<String> checklist;
+  final Value<String> notes;
+  final Value<String> created;
+  final Value<String> updated;
+  final Value<int> rowid;
+  const CareerSwitchPathsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.employer = const Value.absent(),
+    this.jobTitle = const Value.absent(),
+    this.soc = const Value.absent(),
+    this.started = const Value.absent(),
+    this.weeklyHours = const Value.absent(),
+    this.hourlyRate = const Value.absent(),
+    this.contract = const Value.absent(),
+    this.checklist = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.created = const Value.absent(),
+    this.updated = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CareerSwitchPathsCompanion.insert({
+    required String id,
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    required String employer,
+    this.jobTitle = const Value.absent(),
+    this.soc = const Value.absent(),
+    this.started = const Value.absent(),
+    this.weeklyHours = const Value.absent(),
+    this.hourlyRate = const Value.absent(),
+    this.contract = const Value.absent(),
+    this.checklist = const Value.absent(),
+    this.notes = const Value.absent(),
+    required String created,
+    required String updated,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       employer = Value(employer),
+       created = Value(created),
+       updated = Value(updated);
+  static Insertable<SwitchPathRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? employer,
+    Expression<String>? jobTitle,
+    Expression<String>? soc,
+    Expression<String>? started,
+    Expression<double>? weeklyHours,
+    Expression<double>? hourlyRate,
+    Expression<String>? contract,
+    Expression<String>? checklist,
+    Expression<String>? notes,
+    Expression<String>? created,
+    Expression<String>? updated,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (employer != null) 'employer': employer,
+      if (jobTitle != null) 'job_title': jobTitle,
+      if (soc != null) 'soc': soc,
+      if (started != null) 'started': started,
+      if (weeklyHours != null) 'weekly_hours': weeklyHours,
+      if (hourlyRate != null) 'hourly_rate': hourlyRate,
+      if (contract != null) 'contract': contract,
+      if (checklist != null) 'checklist': checklist,
+      if (notes != null) 'notes': notes,
+      if (created != null) 'created': created,
+      if (updated != null) 'updated': updated,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CareerSwitchPathsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? employer,
+    Value<String>? jobTitle,
+    Value<String>? soc,
+    Value<String?>? started,
+    Value<double?>? weeklyHours,
+    Value<double?>? hourlyRate,
+    Value<String>? contract,
+    Value<String>? checklist,
+    Value<String>? notes,
+    Value<String>? created,
+    Value<String>? updated,
+    Value<int>? rowid,
+  }) {
+    return CareerSwitchPathsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      employer: employer ?? this.employer,
+      jobTitle: jobTitle ?? this.jobTitle,
+      soc: soc ?? this.soc,
+      started: started ?? this.started,
+      weeklyHours: weeklyHours ?? this.weeklyHours,
+      hourlyRate: hourlyRate ?? this.hourlyRate,
+      contract: contract ?? this.contract,
+      checklist: checklist ?? this.checklist,
+      notes: notes ?? this.notes,
+      created: created ?? this.created,
+      updated: updated ?? this.updated,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (employer.present) {
+      map['employer'] = Variable<String>(employer.value);
+    }
+    if (jobTitle.present) {
+      map['job_title'] = Variable<String>(jobTitle.value);
+    }
+    if (soc.present) {
+      map['soc'] = Variable<String>(soc.value);
+    }
+    if (started.present) {
+      map['started'] = Variable<String>(started.value);
+    }
+    if (weeklyHours.present) {
+      map['weekly_hours'] = Variable<double>(weeklyHours.value);
+    }
+    if (hourlyRate.present) {
+      map['hourly_rate'] = Variable<double>(hourlyRate.value);
+    }
+    if (contract.present) {
+      map['contract'] = Variable<String>(contract.value);
+    }
+    if (checklist.present) {
+      map['checklist'] = Variable<String>(checklist.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (created.present) {
+      map['created'] = Variable<String>(created.value);
+    }
+    if (updated.present) {
+      map['updated'] = Variable<String>(updated.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CareerSwitchPathsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('employer: $employer, ')
+          ..write('jobTitle: $jobTitle, ')
+          ..write('soc: $soc, ')
+          ..write('started: $started, ')
+          ..write('weeklyHours: $weeklyHours, ')
+          ..write('hourlyRate: $hourlyRate, ')
+          ..write('contract: $contract, ')
+          ..write('checklist: $checklist, ')
+          ..write('notes: $notes, ')
+          ..write('created: $created, ')
+          ..write('updated: $updated, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PrefsTable extends Prefs with TableInfo<$PrefsTable, Pref> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -17991,6 +18686,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CareerSavedSearchesTable careerSavedSearches = $CareerSavedSearchesTable(this);
   late final $CareerRoleInsightsTable careerRoleInsights = $CareerRoleInsightsTable(this);
   late final $CqcLocationsTable cqcLocations = $CqcLocationsTable(this);
+  late final $CareerSwitchPathsTable careerSwitchPaths = $CareerSwitchPathsTable(this);
   late final $PrefsTable prefs = $PrefsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SyncCursorsTable syncCursors = $SyncCursorsTable(this);
@@ -18029,6 +18725,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     careerSavedSearches,
     careerRoleInsights,
     cqcLocations,
+    careerSwitchPaths,
     prefs,
     outbox,
     syncCursors,
@@ -25778,6 +26475,309 @@ typedef $$CqcLocationsTableProcessedTableManager =
       CqcLocation,
       PrefetchHooks Function()
     >;
+typedef $$CareerSwitchPathsTableCreateCompanionBuilder = CareerSwitchPathsCompanion Function({
+  required String id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  required String employer,
+  Value<String> jobTitle,
+  Value<String> soc,
+  Value<String?> started,
+  Value<double?> weeklyHours,
+  Value<double?> hourlyRate,
+  Value<String> contract,
+  Value<String> checklist,
+  Value<String> notes,
+  required String created,
+  required String updated,
+  Value<int> rowid,
+});
+typedef $$CareerSwitchPathsTableUpdateCompanionBuilder = CareerSwitchPathsCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> employer,
+  Value<String> jobTitle,
+  Value<String> soc,
+  Value<String?> started,
+  Value<double?> weeklyHours,
+  Value<double?> hourlyRate,
+  Value<String> contract,
+  Value<String> checklist,
+  Value<String> notes,
+  Value<String> created,
+  Value<String> updated,
+  Value<int> rowid,
+});
+
+class $$CareerSwitchPathsTableFilterComposer extends Composer<_$AppDatabase, $CareerSwitchPathsTable> {
+  $$CareerSwitchPathsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get employer =>
+      $composableBuilder(column: $table.employer, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get jobTitle =>
+      $composableBuilder(column: $table.jobTitle, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get soc =>
+      $composableBuilder(column: $table.soc, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get started =>
+      $composableBuilder(column: $table.started, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get weeklyHours =>
+      $composableBuilder(column: $table.weeklyHours, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get hourlyRate =>
+      $composableBuilder(column: $table.hourlyRate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get contract =>
+      $composableBuilder(column: $table.contract, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get checklist =>
+      $composableBuilder(column: $table.checklist, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get created =>
+      $composableBuilder(column: $table.created, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnFilters(column));
+}
+
+class $$CareerSwitchPathsTableOrderingComposer extends Composer<_$AppDatabase, $CareerSwitchPathsTable> {
+  $$CareerSwitchPathsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get employer =>
+      $composableBuilder(column: $table.employer, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get jobTitle =>
+      $composableBuilder(column: $table.jobTitle, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get soc =>
+      $composableBuilder(column: $table.soc, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get started =>
+      $composableBuilder(column: $table.started, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get weeklyHours =>
+      $composableBuilder(column: $table.weeklyHours, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get hourlyRate =>
+      $composableBuilder(column: $table.hourlyRate, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get contract =>
+      $composableBuilder(column: $table.contract, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get checklist =>
+      $composableBuilder(column: $table.checklist, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get created =>
+      $composableBuilder(column: $table.created, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CareerSwitchPathsTableAnnotationComposer extends Composer<_$AppDatabase, $CareerSwitchPathsTable> {
+  $$CareerSwitchPathsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc => $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get employer =>
+      $composableBuilder(column: $table.employer, builder: (column) => column);
+
+  GeneratedColumn<String> get jobTitle =>
+      $composableBuilder(column: $table.jobTitle, builder: (column) => column);
+
+  GeneratedColumn<String> get soc => $composableBuilder(column: $table.soc, builder: (column) => column);
+
+  GeneratedColumn<String> get started =>
+      $composableBuilder(column: $table.started, builder: (column) => column);
+
+  GeneratedColumn<double> get weeklyHours =>
+      $composableBuilder(column: $table.weeklyHours, builder: (column) => column);
+
+  GeneratedColumn<double> get hourlyRate =>
+      $composableBuilder(column: $table.hourlyRate, builder: (column) => column);
+
+  GeneratedColumn<String> get contract =>
+      $composableBuilder(column: $table.contract, builder: (column) => column);
+
+  GeneratedColumn<String> get checklist =>
+      $composableBuilder(column: $table.checklist, builder: (column) => column);
+
+  GeneratedColumn<String> get notes => $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get created =>
+      $composableBuilder(column: $table.created, builder: (column) => column);
+
+  GeneratedColumn<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => column);
+}
+
+class $$CareerSwitchPathsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CareerSwitchPathsTable,
+          SwitchPathRow,
+          $$CareerSwitchPathsTableFilterComposer,
+          $$CareerSwitchPathsTableOrderingComposer,
+          $$CareerSwitchPathsTableAnnotationComposer,
+          $$CareerSwitchPathsTableCreateCompanionBuilder,
+          $$CareerSwitchPathsTableUpdateCompanionBuilder,
+          (SwitchPathRow, BaseReferences<_$AppDatabase, $CareerSwitchPathsTable, SwitchPathRow>),
+          SwitchPathRow,
+          PrefetchHooks Function()
+        > {
+  $$CareerSwitchPathsTableTableManager(_$AppDatabase db, $CareerSwitchPathsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$CareerSwitchPathsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$CareerSwitchPathsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CareerSwitchPathsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> employer = const Value.absent(),
+                Value<String> jobTitle = const Value.absent(),
+                Value<String> soc = const Value.absent(),
+                Value<String?> started = const Value.absent(),
+                Value<double?> weeklyHours = const Value.absent(),
+                Value<double?> hourlyRate = const Value.absent(),
+                Value<String> contract = const Value.absent(),
+                Value<String> checklist = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> created = const Value.absent(),
+                Value<String> updated = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CareerSwitchPathsCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                employer: employer,
+                jobTitle: jobTitle,
+                soc: soc,
+                started: started,
+                weeklyHours: weeklyHours,
+                hourlyRate: hourlyRate,
+                contract: contract,
+                checklist: checklist,
+                notes: notes,
+                created: created,
+                updated: updated,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                required String employer,
+                Value<String> jobTitle = const Value.absent(),
+                Value<String> soc = const Value.absent(),
+                Value<String?> started = const Value.absent(),
+                Value<double?> weeklyHours = const Value.absent(),
+                Value<double?> hourlyRate = const Value.absent(),
+                Value<String> contract = const Value.absent(),
+                Value<String> checklist = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required String created,
+                required String updated,
+                Value<int> rowid = const Value.absent(),
+              }) => CareerSwitchPathsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                employer: employer,
+                jobTitle: jobTitle,
+                soc: soc,
+                started: started,
+                weeklyHours: weeklyHours,
+                hourlyRate: hourlyRate,
+                contract: contract,
+                checklist: checklist,
+                notes: notes,
+                created: created,
+                updated: updated,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CareerSwitchPathsTable, SwitchPathRow>(table),
+                  BaseReferences<_$AppDatabase, $CareerSwitchPathsTable, SwitchPathRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CareerSwitchPathsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CareerSwitchPathsTable,
+      SwitchPathRow,
+      $$CareerSwitchPathsTableFilterComposer,
+      $$CareerSwitchPathsTableOrderingComposer,
+      $$CareerSwitchPathsTableAnnotationComposer,
+      $$CareerSwitchPathsTableCreateCompanionBuilder,
+      $$CareerSwitchPathsTableUpdateCompanionBuilder,
+      (SwitchPathRow, BaseReferences<_$AppDatabase, $CareerSwitchPathsTable, SwitchPathRow>),
+      SwitchPathRow,
+      PrefetchHooks Function()
+    >;
 typedef $$PrefsTableCreateCompanionBuilder = PrefsCompanion Function({
   required String id,
   Value<String> hlc,
@@ -26326,6 +27326,8 @@ class $AppDatabaseManager {
   $$CareerRoleInsightsTableTableManager get careerRoleInsights =>
       $$CareerRoleInsightsTableTableManager(_db, _db.careerRoleInsights);
   $$CqcLocationsTableTableManager get cqcLocations => $$CqcLocationsTableTableManager(_db, _db.cqcLocations);
+  $$CareerSwitchPathsTableTableManager get careerSwitchPaths =>
+      $$CareerSwitchPathsTableTableManager(_db, _db.careerSwitchPaths);
   $$PrefsTableTableManager get prefs => $$PrefsTableTableManager(_db, _db.prefs);
   $$OutboxTableTableManager get outbox => $$OutboxTableTableManager(_db, _db.outbox);
   $$SyncCursorsTableTableManager get syncCursors => $$SyncCursorsTableTableManager(_db, _db.syncCursors);

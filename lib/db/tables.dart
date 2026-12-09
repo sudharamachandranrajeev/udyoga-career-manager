@@ -729,3 +729,34 @@ class SyncCursors extends Table with SyncCursorColumns {}
 
 @DataClassName('LocalSetting')
 class LocalSettings extends Table with LocalSettingColumns {}
+
+/// A switch into a sponsored care job from inside the UK (sponsorship plan
+/// S3): the care job the person works in for three months before that
+/// employer can issue a certificate of sponsorship. The dates and checks
+/// are worked out from these facts and the shipped rules, never stored.
+@DataClassName('SwitchPathRow')
+class CareerSwitchPaths extends Table with SyncedRow {
+  TextColumn get employer => text()();
+  TextColumn get jobTitle => text().withDefault(const Constant(''))();
+
+  /// The occupation code the employer would sponsor: 6135 or 6136.
+  TextColumn get soc => text().withDefault(const Constant('6135'))();
+
+  /// The day the job started (yyyy-MM-dd); null while it is only planned.
+  TextColumn get started => text().nullable()();
+
+  /// Hours a week the contract guarantees.
+  RealColumn get weeklyHours => real().nullable()();
+
+  /// Pounds an hour, before tax.
+  RealColumn get hourlyRate => real().nullable()();
+
+  /// guaranteed | zero (zero-hours) | bank | '' (not known yet).
+  TextColumn get contract => text().withDefault(const Constant(''))();
+
+  /// Checklist items done, as JSON {item id: yyyy-MM-dd}.
+  TextColumn get checklist => text().withDefault(const Constant('{}'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get created => text()();
+  TextColumn get updated => text()();
+}
