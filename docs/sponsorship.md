@@ -171,6 +171,109 @@ settlement. Ask a regulated immigration adviser (registered with the
 Immigration Advice Authority) or a solicitor before you apply. The plan
 links to the GOV.UK adviser finder.
 
+## 4. Find care employers near you
+
+**Employers you watch → Care employers that can sponsor (UK)** lists
+care providers near a postcode that are registered with CQC and, by
+default, hold a sponsor licence. It needs the CQC data from section 2.
+
+### Step 1 – Set where and how far
+
+1. Type your postcode and pick a distance: 3, 5, 10 or 15 miles.
+2. Pick the lowest CQC rating you want, and turn on **Nursing homes
+   only** if you want those.
+3. Tap **Exclude areas** to leave out whole local authorities. There are
+   none until you add them. A career file can set them with
+   `targets.excludeAreas`.
+4. Tap **Find employers**.
+
+Distances use the position in the CQC file when it has one. Otherwise
+Udyoga asks postcodes.io for the position of each postcode. Only
+postcodes are sent, and each answer is kept on this device.
+
+### Step 2 – Read each employer
+
+Each card shows the distance, the CQC rating, how many services the
+provider runs, what it is registered to do, its sponsor licence, its
+website, a search for its careers page and any of its adverts already in
+Udyoga.
+
+### Step 3 – Note its answer on sponsoring a switch
+
+Tap **Note stance** to record what the employer told you: **supports a
+switch**, **refuses** or **not known**, with the day and where you heard
+it. The note shows on every job from that employer.
+
+### Step 4 – Ask them
+
+**Contact** starts an email thread in Conversations with a polite
+enquiry ready in the message box. Nothing is sent until you send it
+yourself.
+
+### New entrant jobs
+
+The **New entrant (£33,400+)** chip on Jobs, and the same switch on a
+saved search, keep only jobs paying at least the new-entrant minimum
+(£33,400, or 70% of the job's going rate when that is higher) in an
+occupation still open to new applicants.
+
+### Key dates from a career file
+
+A career file can list `targets.keyDates` as `[{"date": "2027-01-31",
+"what": "Visa expires"}]`. Each becomes a to-do due on that day, so it
+shows with your other deadlines.
+
+## 5. Check a social media advert
+
+Care jobs are often advertised on Facebook, Instagram, TikTok, Telegram
+and WhatsApp. Many are genuine. Some ask for money for a "sponsorship
+package", which UK employers may not do.
+
+### Step 1 – Bring the advert in
+
+- **Android:** in the social app, tap **Share** on the post and pick
+  Udyoga. You can share the text, the link or a screenshot.
+- **Desktop:** open **Employers you watch → Check a social media
+  advert**, tap **+**, then **Paste** the text or link, or **Add
+  screenshot**.
+
+Udyoga reads a screenshot's words on this device. It never opens
+Facebook, Instagram, TikTok or Telegram itself: a link is kept as a link.
+
+### Step 2 – Read the verdict
+
+| Verdict | What it means |
+| --- | --- |
+| Do not pay | The advert asks for money for sponsorship, a certificate or a visa, guarantees a visa, or offers a new care visa from abroad. |
+| High risk | Several serious warning signs. Check the employer yourself before you send money or documents. |
+| Check first | Some things to check. They can have innocent reasons: small care homes often post on Facebook and use WhatsApp. |
+| Could not verify | The advert names no company, CQC service or address to check. Ask the employer for its CQC location ID or company number. |
+| Checks out so far | An A-rated sponsor, registered with CQC for care and rated Good or Outstanding. This does not prove the job is real. |
+
+Each sign shows the words that matched, or what the register said, and
+its source. The check also says what it could not tell you.
+
+### Step 3 – Get help if you need it
+
+- **Report Fraud:** 0300 123 2040 (England, Wales and Northern Ireland; in
+  Scotland call Police Scotland on 101).
+- **Fair Work Agency:** 0800 432 0804, for fees, deductions, a kept
+  passport or forced housing.
+- **Modern Slavery and Exploitation Helpline:** 08000 121 700, free and
+  open all day and night.
+
+### Step 4 – Keep a record
+
+**Save as a social lead** keeps the advert's words, link and screenshot as
+evidence. Saving the same words again updates the lead. Udyoga keeps
+nothing about the people in the post beyond the advert itself.
+
+**Searches** on the same page open site searches (for example Facebook
+care adverts near your towns) in your browser.
+
+A helper app can also pass on adverts through the hand-off folder: see
+[docs/handoff.md](handoff.md#social-adverts).
+
 ## Where the data comes from
 
 | Source | Licence | When it is used |
@@ -179,6 +282,7 @@ links to the GOV.UK adviser finder.
 | Home Office register of licensed sponsors | Open Government Licence v3.0 | Downloaded once a day when you refresh |
 | Care Quality Commission, HSCA Active Locations | Open Government Licence v3.0 | Only after you ask for it in Settings |
 | Companies House | Open Government Licence v3.0 | Only with your own key |
+| postcodes.io (ONS Postcode Directory) | Open Government Licence v3.0 | Only in the employer finder, for postcodes without a position |
 
 ## For developers
 
@@ -190,5 +294,12 @@ links to the GOV.UK adviser finder.
   row at a time, on a background isolate.
 - The CQC table (`cqc_locations`) is device-only and not synced. The switch
   plans (`career_switch_paths`) sync like other career data.
+- Postcode positions (`postcode_points`) are device-only. Employer stances
+  (`career_employer_stances`) and social leads (`career_social_leads`)
+  sync. Schema 18.
+- The advert rubric is in `lib/domain/social_advert.dart`. Phone types use
+  a small UK number-range rule, not a phone library.
+- Never fetched: facebook.com, instagram.com, tiktok.com, t.me
+  (`fetchDenied` in `lib/domain/recipes.dart`).
 - On Android the CQC download is a WorkManager task (`udyoga.cqc`) with an
   unmetered-network constraint.
