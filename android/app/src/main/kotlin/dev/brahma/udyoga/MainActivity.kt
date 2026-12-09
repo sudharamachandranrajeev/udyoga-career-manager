@@ -18,7 +18,8 @@ import java.io.File
  * for the pairing request, and hands an update's APK to the system's
  * installer (lib/domain/update.dart), and answers what Sentinel asks
  * about the device, and hands adverts shared from other apps (text, links,
- * screenshots) to the social advert check (lib/app/share_intake.dart). A
+ * screenshots) to the social advert check (lib/app/share_intake.dart), and
+ * shares a file Udyoga made (a CV) through the system's share sheet. A
  * fragment activity, which local_auth needs for the
  * app lock's fingerprint and face prompt.
  */
@@ -34,11 +35,13 @@ class MainActivity : FlutterFragmentActivity() {
         pendingShare = shareOf(intent)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.brahma.udyoga/share").apply {
             setMethodCallHandler { call, result ->
-                if (call.method == "takeShare") {
-                    result.success(pendingShare)
-                    pendingShare = null
-                } else {
-                    result.notImplemented()
+                when (call.method) {
+                    "takeShare" -> {
+                        result.success(pendingShare)
+                        pendingShare = null
+                    }
+                    "shareFile" -> result.success(shareFile(call.argument("path"), call.argument("mime")))
+                    else -> result.notImplemented()
                 }
             }
         }
@@ -140,6 +143,25 @@ class MainActivity : FlutterFragmentActivity() {
         }
     } catch (error: Exception) {
         null
+    }
+
+    /**
+     * Opens the system's share sheet for a file Udyoga wrote to
+     * cacheDir/outgoing (a CV to send; res/xml/file_paths.xml). False when
+     * the path is not there.
+     */
+    private fun shareFile(path: String?, mime: String?): Boolean {
+        val dir = File(cacheDir, "outgoing").canonicalFile
+        val file = path?.let { File(it).canonicalFile } ?: return false
+        if (file.parentFile != dir || !file.isFile) return false
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mime ?: "application/octet-stream"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(send, file.name))
+        return true
     }
 
     private fun linkOf(intent: Intent?): String? =
