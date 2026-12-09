@@ -8,8 +8,10 @@ import '../domain/occupations.dart';
 import '../domain/sponsor_route.dart';
 import '../domain/sponsor_rules.dart';
 import '../domain/sponsorship_wording.dart';
+import '../domain/switch_path.dart';
 import 'common.dart';
 import 'kit/kit.dart';
+import 'switch_path_page.dart';
 
 Status routeStatus(RouteTone t) => switch (t) {
   RouteTone.blocked => Status.serious,
@@ -106,6 +108,29 @@ class SponsorRouteCard extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text('Not settled yet: $u.', style: t.bodySmall?.copyWith(color: muted)),
               ),
+          if (r.soc == '6135' || r.soc == '6136') ...[
+            Text(switchPrompt(rules), style: t.bodyMedium),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('job.trackSwitch'),
+                onPressed: () => editSwitchPath(
+                  context,
+                  ref,
+                  null,
+                  from: SwitchPath(
+                    id: '',
+                    employer: job.company,
+                    jobTitle: job.title,
+                    soc: r.soc,
+                    hourlyRate: hourlyRateIn('${job.salaryText} ${job.description}'),
+                  ),
+                ),
+                icon: const Icon(Icons.swap_horiz),
+                label: const Text('Track a switch with this job'),
+              ),
+            ),
+          ],
           if (rule != null && rule.sourceUrl.isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,

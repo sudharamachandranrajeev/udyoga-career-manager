@@ -29,6 +29,8 @@ import 'todos.dart';
 import 'vidya_practice_ui.dart' show pendingPractiseProvider;
 import '../domain/tracks.dart';
 import 'story_editor.dart' show captureHandled;
+import 'switch_path_page.dart';
+import '../domain/switch_path.dart';
 
 /// Next steps, from setting up to the day's chasing.
 List<({IconData icon, String text})> nextSteps({
@@ -195,6 +197,17 @@ class TodayPage extends ConsumerWidget {
             when: relativeDay(d.milestone.due!, now),
             open: () => goToPage(ref, 'explore'),
           ),
+      for (final plan in ref.watch(switchPlansProvider).value ?? const <SwitchPlan>[])
+        for (final r in switchDue(plan, now))
+          if (r.date.compareTo(now) >= 0)
+            (
+              title: r.title,
+              detail: plan.path.employer,
+              date: r.date,
+              when: relativeDay(r.date, now),
+              open: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SwitchPathPage())),
+            ),
       for (final v in visas)
         (
           title: v.milestone.title,
@@ -218,6 +231,10 @@ class TodayPage extends ConsumerWidget {
     final chaseLeads = dueLeads.where((l) => !keepInTouch.any((d) => d.contact.id == l.id)).toList();
     final followUps = dueApps.length + chaseLeads.length + keepInTouch.length;
     final licence = ref.watch(licenceNoticesProvider).value ?? const <LicenceNotice>[];
+    // Care worker switch plans with a date in the next 30 days, or a problem.
+    final switches = (ref.watch(switchPlansProvider).value ?? const <SwitchPlan>[])
+        .where((p) => p.blocked || switchDue(p, now).isNotEmpty)
+        .toList();
     final pace = ref.watch(paceProvider).value;
     final sent = apps.where((a) => a.applied != null).length;
     // Heard back: shortlisted or further, up to accepted.
@@ -344,6 +361,7 @@ class TodayPage extends ConsumerWidget {
                   ],
                 ),
               ),
+            if (switches.isNotEmpty) SwitchTodayCard(switches),
             if (licence.isNotEmpty)
               SectionCard(
                 title: 'Sponsor licence changes',
@@ -383,6 +401,8 @@ class TodayPage extends ConsumerWidget {
                     [
                       v.milestone.detail,
                       if (v.clock.next case final n?) 'Next reminder ${niceDate(n.date)}',
+                      for (final p in ref.watch(switchPlansProvider).value ?? const <SwitchPlan>[])
+                        'Care worker switch with ${p.path.employer}: apply by ${niceDate(p.applyBy)}',
                     ].join('\n'),
                   ),
                   onTap: () => goToPage(ref, 'profile'),
@@ -414,6 +434,7 @@ class TodayPage extends ConsumerWidget {
               dueTodos +
               visas.length +
               licence.length +
+              switches.length +
               watched.length,
           pace: pace == null || pace.level == PaceLevel.calm ? null : pace,
           nothingLabel: fresh.isEmpty ? 'Open Jobs' : 'See new matches',

@@ -49,6 +49,7 @@ import '../domain/employer_check.dart';
 import '../domain/licence_watch.dart';
 import '../domain/occupations.dart' show loadSocIndex, socMatches;
 import '../domain/polite.dart';
+import '../domain/switch_path.dart';
 import '../domain/sponsor_rules.dart';
 import '../domain/sponsors.dart';
 import '../domain/n8n.dart';
@@ -259,6 +260,24 @@ final dueFollowUpsProvider = FutureProvider<List<FollowUpDue>>((ref) {
 final licenceNoticesProvider = FutureProvider<List<LicenceNotice>>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.licenceNotices();
+});
+
+/// The care worker switch plans (domain/switch_path.dart).
+final switchPathsProvider = FutureProvider<List<SwitchPath>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.switchPaths();
+});
+
+/// The switch plans worked out for today, with the person's UK right to
+/// work.
+final switchPlansProvider = FutureProvider<List<SwitchPlan>>((ref) async {
+  final paths = await ref.watch(switchPathsProvider.future);
+  if (paths.isEmpty) return const [];
+  final rules = await ref.watch(sponsorRulesProvider.future);
+  final profile = await ref.watch(profileProvider.future);
+  final now = today();
+  final ends = ukRightEnds(profile.rights, today: now);
+  return [for (final p in paths) planSwitch(p, rules, today: now, rightEnds: ends)];
 });
 
 /// A thread another page asked the Conversations page to open, such as a
