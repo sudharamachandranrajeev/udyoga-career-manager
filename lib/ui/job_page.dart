@@ -20,6 +20,7 @@ import 'common.dart';
 import 'contacts_page.dart';
 import 'eligibility_view.dart';
 import 'sponsor_route_view.dart';
+import 'care_finder_page.dart' show JobStanceLine;
 import 'employer_cards.dart';
 import 'interview_page.dart';
 import 'jobs_page.dart';
@@ -127,6 +128,7 @@ class JobPage extends ConsumerWidget {
           ),
         EligibilityCard(j),
         SponsorRouteCard(j),
+        JobStanceLine(j),
         Wrap(
           spacing: 8,
           runSpacing: 8,

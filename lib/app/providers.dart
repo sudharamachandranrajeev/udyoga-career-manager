@@ -45,6 +45,8 @@ import '../domain/role_insight.dart';
 import '../domain/saved_searches.dart';
 import '../domain/companies_house.dart';
 import '../domain/cqc.dart';
+import '../domain/employer_finder.dart';
+import '../domain/postcodes.dart';
 import '../domain/employer_check.dart';
 import '../domain/licence_watch.dart';
 import '../domain/occupations.dart' show loadSocIndex, socMatches;
@@ -260,6 +262,25 @@ final dueFollowUpsProvider = FutureProvider<List<FollowUpDue>>((ref) {
 final licenceNoticesProvider = FutureProvider<List<LicenceNotice>>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.licenceNotices();
+});
+
+/// What the person has noted about each employer's stance on sponsoring a
+/// switch, by reduced name (domain/employer_finder.dart).
+final employerStancesProvider = FutureProvider<Map<String, EmployerStance>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.stancesByKey();
+});
+
+/// The employer finder's "Exclude areas" (null: never set).
+final excludeAreasProvider = FutureProvider<List<String>?>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.excludeAreas();
+});
+
+/// postcodes.io through the polite fetcher, cached in the database.
+final postcodesProvider = Provider<Postcodes>((ref) {
+  final s = ref.watch(sessionProvider);
+  return Postcodes(s.db, PoliteFetcher(s.db, ref.watch(httpClientProvider)));
 });
 
 /// The care worker switch plans (domain/switch_path.dart).

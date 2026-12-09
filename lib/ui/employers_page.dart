@@ -9,6 +9,7 @@ import '../domain/discovery.dart';
 import '../domain/employers.dart';
 import '../domain/feeds.dart';
 import '../domain/profile.dart';
+import 'care_finder_page.dart';
 import 'common.dart';
 import 'job_page.dart';
 import 'site_watch_page.dart';
@@ -30,6 +31,13 @@ class EmployersPage extends ConsumerWidget {
           icon: const Icon(Icons.radar_outlined),
           onPressed: () =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SiteWatchPage())),
+        ),
+        IconButton(
+          key: const Key('employers-care-finder'),
+          tooltip: 'Care employers that can sponsor (UK)',
+          icon: const Icon(Icons.health_and_safety_outlined),
+          onPressed: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CareFinderPage())),
         ),
         IconButton(
           tooltip: 'Find employers near you',
