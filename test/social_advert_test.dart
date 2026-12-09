@@ -116,6 +116,8 @@ void main() {
 
     test('guaranteed visas, paper jobs, gift cards and overseas care visas', () {
       expect(ids(checkAdvert('100% visa guaranteed for all applicants.', today: today)), contains('C3'));
+      expect(ids(checkAdvert('Care assistants wanted. Visa sponsorship guaranteed.', today: today)), contains('C3'));
+      expect(ids(checkAdvert('Your sponsorship is guaranteed.', today: today)), contains('C3'));
       expect(ids(checkAdvert('Payroll only, no work needed, just for visa.', today: today)), contains('C2'));
       expect(ids(checkAdvert('Pay by gift card to secure your place.', today: today)), contains('C4'));
       expect(

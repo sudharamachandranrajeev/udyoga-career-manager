@@ -486,7 +486,7 @@ List<AdvertSign> textSigns(String text, AdvertFacts f, {double? hourFloor, int y
     _find(
       ss,
       _r(
-        r'\bguaranteed? (?:visa|cos|sponsorship|work permit)\b|\b100\s?% visa\b|\b(?:visa|cos)(?: success)? guaranteed\b',
+        r'\bguaranteed? (?:visa|cos|sponsorship|work permit)\b|\b100\s?% visa\b|\b(?:visa|cos|sponsorship|work permit)(?: success)? (?:is )?guaranteed\b',
       ),
     ),
     _fraud,
