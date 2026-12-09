@@ -5,6 +5,7 @@ import 'package:brahma_core/brahma_core.dart' show Store;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:udyoga/db/database.dart';
 import 'package:udyoga/domain/book.dart';
+import 'package:udyoga/domain/career_handoff.dart';
 import 'package:udyoga/domain/companies_house.dart';
 import 'package:udyoga/domain/cqc.dart';
 import 'package:udyoga/domain/polite.dart';
@@ -262,6 +263,40 @@ void main() {
       final saved = await book.socialSearches();
       expect(saved.first.query, contains('site:facebook.com ("care assistant") (Northtown)'));
       expect(saved.first.url, startsWith('https://duckduckgo.com/?q=site%3Afacebook.com'));
+    });
+  });
+
+  group('hand-off', () {
+    test('a helper\'s social advert becomes a lead with its screenshot copied', () async {
+      final book = CareerBook(await Store.open(memoryDatabase()));
+      final dir = Directory.systemTemp.createTempSync('udyoga-handoff');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      Directory('${dir.path}/inbox').createSync();
+      Directory('${dir.path}/media').createSync();
+      File('${dir.path}/media/a1.png').writeAsBytesSync([137, 80, 78, 71]);
+      File('${dir.path}/inbox/1.jsonl').writeAsStringSync(
+        '${[
+          {
+            'v': 1,
+            'kind': 'social_advert',
+            'id': 'a1',
+            'url': 'https://www.facebook.com/groups/1',
+            'text': 'Care workers. Pay £2,000 for your CoS.',
+            'image': 'media/a1.png',
+            'helper': {'verdict': 'high'},
+          },
+          {'v': 1, 'kind': 'social_advert', 'id': 'a2', 'image': '../secret.png'},
+        ].map(jsonEncode).join('\n')}\n',
+      );
+      final r = await HandoffFolder(dir.path, evidence: '${dir.path}/evidence').run(book, today: today);
+      expect(r.imported, 1);
+      expect(r.rejected, 1);
+      final lead = (await book.socialLeads()).single;
+      expect(lead.platform, 'facebook');
+      expect(lead.verdictBand, AdvertVerdict.doNotPay);
+      expect(lead.helperView['verdict'], 'high');
+      expect(File(lead.imageFile).existsSync(), isTrue);
+      expect(lead.imageFile, startsWith('${dir.path}/evidence'));
     });
   });
 }

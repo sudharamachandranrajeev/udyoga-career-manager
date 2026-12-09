@@ -790,7 +790,9 @@ class HandoffController extends Notifier<String> {
     _running = true;
     try {
       final book = ref.read(sessionProvider).book;
-      final r = await HandoffFolder(dir).run(book, today: today());
+      final support = await getApplicationSupportDirectory();
+      final evidence = [support.path, 'social-evidence'].join(Platform.pathSeparator);
+      final r = await HandoffFolder(dir, evidence: evidence).run(book, today: today());
       final answers = await book.importHelperStatuses(dir) + await book.importHelperPostStatuses(dir);
       if (r.files > 0) state = 'Last import: $r.';
       if (r.imported > 0 || answers > 0) {

@@ -1153,14 +1153,16 @@ extension SocialLeads on CareerBook {
 
   /// The hashes of the saved adverts.
   Future<Set<String>> socialLeadHashes() async => {
-    for (final r in await (db.select(db.careerSocialLeads)..where((s) => s.deleted.not())).get()) r.textHash,
+    for (final r in await (db.select(db.careerSocialLeads)..where((s) => s.deleted.not())).get())
+      if (r.textHash.isNotEmpty) r.textHash,
   };
 
   /// Saves [l]. An advert with the same words as a saved one updates that
   /// lead instead of adding another. Returns the lead as saved.
   Future<SocialLead> saveSocialLead(SocialLead l) async {
-    final hash = advertHash(l.text);
-    final same = l.id.isNotEmpty
+    // A screenshot not yet read has no words to match on.
+    final hash = l.text.trim().isEmpty ? '' : advertHash(l.text);
+    final same = l.id.isNotEmpty || hash.isEmpty
         ? null
         : await (db.select(
             db.careerSocialLeads,
