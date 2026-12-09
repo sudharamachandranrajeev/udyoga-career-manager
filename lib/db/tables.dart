@@ -787,6 +787,16 @@ class PostcodePoints extends Table {
   /// The local authority ("admin_district"), or ''.
   TextColumn get district => text().withDefault(const Constant(''))();
 
+  /// The local authority's code ("codes.admin_district"); null for a row
+  /// asked before schema 19.
+  TextColumn get districtCode => text().nullable()();
+
+  /// The census small area for the area profile (schema 19): the 2021 MSOA
+  /// in England and Wales, the 2022 data zone in Scotland, the Super Data
+  /// Zone in Northern Ireland. '' when postcodes.io gives none; null for a
+  /// row asked before schema 19, which is asked again when the card needs it.
+  TextColumn get censusArea => text().nullable()();
+
   /// When it was asked (yyyy-MM-dd).
   TextColumn get fetched => text()();
 

@@ -91,7 +91,7 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
   ];
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -253,7 +253,12 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         Future<List<String>> have(String table) =>
             customSelect('PRAGMA table_info($table)').map((r) => r.read<String>('name')).get();
         final cqc = await have('cqc_locations');
-        for (final c in [cqcLocations.website, cqcLocations.phone, cqcLocations.latitude, cqcLocations.longitude]) {
+        for (final c in [
+          cqcLocations.website,
+          cqcLocations.phone,
+          cqcLocations.latitude,
+          cqcLocations.longitude,
+        ]) {
           if (!cqc.contains(c.name)) await m.addColumn(cqcLocations, c);
         }
         final saved = await have('career_saved_searches');
@@ -264,6 +269,17 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         await m.createTable(careerEmployerStances);
         await m.createTable(careerSocialLeads);
         await customStatement(_v18Index);
+      }
+      if (from < 19) {
+        // The area profile: each looked-up postcode's census small area and
+        // local authority code (device only). Old rows keep null, so they
+        // are asked again when the card needs them. Only what is missing.
+        final have = await customSelect('PRAGMA table_info(postcode_points)')
+            .map((r) => r.read<String>('name'))
+            .get();
+        for (final c in [postcodePoints.districtCode, postcodePoints.censusArea]) {
+          if (!have.contains(c.name)) await m.addColumn(postcodePoints, c);
+        }
       }
     },
     // The background refresh opens the same file from another process (or

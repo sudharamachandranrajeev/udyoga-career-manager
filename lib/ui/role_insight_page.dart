@@ -889,6 +889,7 @@ class DataSourcesPage extends ConsumerWidget {
             const SizedBox(height: 12),
             Text('UK employer checks', style: t.titleMedium),
             entry(sponsorRegisterCredit),
+            entry(areaCensusCredit, status: 'opt-in, shipped with the app'),
             entry(cqcDataCredit, status: 'opt-in'),
             entry(
               companiesHouseDataCredit,

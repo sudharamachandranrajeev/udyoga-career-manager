@@ -9,6 +9,7 @@ import '../domain/cqc.dart';
 import '../domain/employer_finder.dart';
 import '../domain/postcodes.dart';
 import '../domain/sponsors.dart';
+import 'area_profile_card.dart';
 import 'common.dart';
 import 'job_page.dart';
 import 'kit/kit.dart';
@@ -142,7 +143,9 @@ class _CareFinderPageState extends ConsumerState<CareFinderPage> {
                 key: const Key('finder-nursing'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Nursing homes only'),
-                subtitle: const Text('Registered for nursing care: what a healthcare assistant (6131) job needs.'),
+                subtitle: const Text(
+                  'Registered for nursing care: what a healthcare assistant (6131) job needs.',
+                ),
                 value: filter.nursingOnly,
                 onChanged: (v) => setState(() => filter = filter.copyWith(nursingOnly: v)),
               ),
@@ -156,7 +159,9 @@ class _CareFinderPageState extends ConsumerState<CareFinderPage> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Exclude areas'),
-                subtitle: Text(areas.isEmpty ? 'None. Add local authorities to leave out.' : areas.join(', ')),
+                subtitle: Text(
+                  areas.isEmpty ? 'None. Add local authorities to leave out.' : areas.join(', '),
+                ),
                 trailing: TextButton(onPressed: () => _editAreas(areas), child: const Text('Edit')),
               ),
               Align(
@@ -165,7 +170,11 @@ class _CareFinderPageState extends ConsumerState<CareFinderPage> {
                   key: const Key('finder-search'),
                   onPressed: busy ? null : _search,
                   icon: busy
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.search),
                   label: const Text('Find employers'),
                 ),
@@ -229,6 +238,7 @@ class CareProviderCard extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final first = p.near.first.location;
     final rating = p.bestRating.isEmpty ? 'Not yet rated' : p.bestRating;
+    final areaOn = ref.watch(areaProfileOnProvider).value ?? false;
     return SectionCard(
       title: p.name,
       child: Column(
@@ -238,7 +248,11 @@ class CareProviderCard extends ConsumerWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              StatusPill('${p.miles.toStringAsFixed(1)} miles', status: Status.info, icon: Icons.place_outlined),
+              StatusPill(
+                '${p.miles.toStringAsFixed(1)} miles',
+                status: Status.info,
+                icon: Icons.place_outlined,
+              ),
               StatusPill(
                 'CQC: $rating',
                 status: ratingRank(p.bestRating) >= 2 ? Status.good : Status.info,
@@ -271,7 +285,8 @@ class CareProviderCard extends ConsumerWidget {
             for (final j in p.adverts.take(5))
               TextButton(
                 style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: EdgeInsets.zero),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => JobPage(j.id))),
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => JobPage(j.id))),
                 child: Text(j.title),
               ),
           ],
@@ -291,6 +306,13 @@ class CareProviderCard extends ConsumerWidget {
                 icon: const Icon(Icons.work_outline, size: 18),
                 label: const Text('Find its careers page'),
               ),
+              if (areaOn && first.postcode.isNotEmpty)
+                OutlinedButton.icon(
+                  key: Key('finder-area-${p.providerId}'),
+                  onPressed: () => showAreaProfileSheet(context, first.postcode, title: first.locationName),
+                  icon: const Icon(Icons.groups_outlined, size: 18),
+                  label: const Text('Who lives nearby'),
+                ),
               FilledButton.tonalIcon(
                 key: Key('finder-contact-${p.providerId}'),
                 onPressed: () => contactEmployer(context, ref, p),
@@ -366,7 +388,9 @@ class StanceLine extends ConsumerWidget {
       children: [
         Flexible(
           child: Tooltip(
-            message: s?.note.isNotEmpty ?? false ? s!.note : 'What you have learned about sponsoring a switch here.',
+            message: s?.note.isNotEmpty ?? false
+                ? s!.note
+                : 'What you have learned about sponsoring a switch here.',
             child: StatusPill(
               s == null ? 'Sponsorship stance: not known' : s.summary,
               status: status,

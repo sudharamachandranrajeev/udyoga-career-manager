@@ -20972,6 +20972,28 @@ class $PostcodePointsTable extends PostcodePoints
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _districtCodeMeta = const VerificationMeta(
+    'districtCode',
+  );
+  @override
+  late final GeneratedColumn<String> districtCode = GeneratedColumn<String>(
+    'district_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _censusAreaMeta = const VerificationMeta(
+    'censusArea',
+  );
+  @override
+  late final GeneratedColumn<String> censusArea = GeneratedColumn<String>(
+    'census_area',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fetchedMeta = const VerificationMeta(
     'fetched',
   );
@@ -20989,6 +21011,8 @@ class $PostcodePointsTable extends PostcodePoints
     latitude,
     longitude,
     district,
+    districtCode,
+    censusArea,
     fetched,
   ];
   @override
@@ -21029,6 +21053,21 @@ class $PostcodePointsTable extends PostcodePoints
         district.isAcceptableOrUnknown(data['district']!, _districtMeta),
       );
     }
+    if (data.containsKey('district_code')) {
+      context.handle(
+        _districtCodeMeta,
+        districtCode.isAcceptableOrUnknown(
+          data['district_code']!,
+          _districtCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('census_area')) {
+      context.handle(
+        _censusAreaMeta,
+        censusArea.isAcceptableOrUnknown(data['census_area']!, _censusAreaMeta),
+      );
+    }
     if (data.containsKey('fetched')) {
       context.handle(
         _fetchedMeta,
@@ -21062,6 +21101,14 @@ class $PostcodePointsTable extends PostcodePoints
         DriftSqlType.string,
         data['${effectivePrefix}district'],
       )!,
+      districtCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}district_code'],
+      ),
+      censusArea: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}census_area'],
+      ),
       fetched: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}fetched'],
@@ -21084,6 +21131,16 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
   /// The local authority ("admin_district"), or ''.
   final String district;
 
+  /// The local authority's code ("codes.admin_district"); null for a row
+  /// asked before schema 19.
+  final String? districtCode;
+
+  /// The census small area for the area profile (schema 19): the 2021 MSOA
+  /// in England and Wales, the 2022 data zone in Scotland, the Super Data
+  /// Zone in Northern Ireland. '' when postcodes.io gives none; null for a
+  /// row asked before schema 19, which is asked again when the card needs it.
+  final String? censusArea;
+
   /// When it was asked (yyyy-MM-dd).
   final String fetched;
   const PostcodePoint({
@@ -21091,6 +21148,8 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
     this.latitude,
     this.longitude,
     required this.district,
+    this.districtCode,
+    this.censusArea,
     required this.fetched,
   });
   @override
@@ -21104,6 +21163,12 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
       map['longitude'] = Variable<double>(longitude);
     }
     map['district'] = Variable<String>(district);
+    if (!nullToAbsent || districtCode != null) {
+      map['district_code'] = Variable<String>(districtCode);
+    }
+    if (!nullToAbsent || censusArea != null) {
+      map['census_area'] = Variable<String>(censusArea);
+    }
     map['fetched'] = Variable<String>(fetched);
     return map;
   }
@@ -21118,6 +21183,12 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
           ? const Value.absent()
           : Value(longitude),
       district: Value(district),
+      districtCode: districtCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(districtCode),
+      censusArea: censusArea == null && nullToAbsent
+          ? const Value.absent()
+          : Value(censusArea),
       fetched: Value(fetched),
     );
   }
@@ -21132,6 +21203,8 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
       latitude: serializer.fromJson<double?>(json['latitude']),
       longitude: serializer.fromJson<double?>(json['longitude']),
       district: serializer.fromJson<String>(json['district']),
+      districtCode: serializer.fromJson<String?>(json['districtCode']),
+      censusArea: serializer.fromJson<String?>(json['censusArea']),
       fetched: serializer.fromJson<String>(json['fetched']),
     );
   }
@@ -21143,6 +21216,8 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
       'latitude': serializer.toJson<double?>(latitude),
       'longitude': serializer.toJson<double?>(longitude),
       'district': serializer.toJson<String>(district),
+      'districtCode': serializer.toJson<String?>(districtCode),
+      'censusArea': serializer.toJson<String?>(censusArea),
       'fetched': serializer.toJson<String>(fetched),
     };
   }
@@ -21152,12 +21227,16 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
     Value<double?> latitude = const Value.absent(),
     Value<double?> longitude = const Value.absent(),
     String? district,
+    Value<String?> districtCode = const Value.absent(),
+    Value<String?> censusArea = const Value.absent(),
     String? fetched,
   }) => PostcodePoint(
     postcode: postcode ?? this.postcode,
     latitude: latitude.present ? latitude.value : this.latitude,
     longitude: longitude.present ? longitude.value : this.longitude,
     district: district ?? this.district,
+    districtCode: districtCode.present ? districtCode.value : this.districtCode,
+    censusArea: censusArea.present ? censusArea.value : this.censusArea,
     fetched: fetched ?? this.fetched,
   );
   PostcodePoint copyWithCompanion(PostcodePointsCompanion data) {
@@ -21166,6 +21245,12 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
       latitude: data.latitude.present ? data.latitude.value : this.latitude,
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
       district: data.district.present ? data.district.value : this.district,
+      districtCode: data.districtCode.present
+          ? data.districtCode.value
+          : this.districtCode,
+      censusArea: data.censusArea.present
+          ? data.censusArea.value
+          : this.censusArea,
       fetched: data.fetched.present ? data.fetched.value : this.fetched,
     );
   }
@@ -21177,14 +21262,23 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('district: $district, ')
+          ..write('districtCode: $districtCode, ')
+          ..write('censusArea: $censusArea, ')
           ..write('fetched: $fetched')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(postcode, latitude, longitude, district, fetched);
+  int get hashCode => Object.hash(
+    postcode,
+    latitude,
+    longitude,
+    district,
+    districtCode,
+    censusArea,
+    fetched,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -21193,6 +21287,8 @@ class PostcodePoint extends DataClass implements Insertable<PostcodePoint> {
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
           other.district == this.district &&
+          other.districtCode == this.districtCode &&
+          other.censusArea == this.censusArea &&
           other.fetched == this.fetched);
 }
 
@@ -21201,6 +21297,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
   final Value<double?> latitude;
   final Value<double?> longitude;
   final Value<String> district;
+  final Value<String?> districtCode;
+  final Value<String?> censusArea;
   final Value<String> fetched;
   final Value<int> rowid;
   const PostcodePointsCompanion({
@@ -21208,6 +21306,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.district = const Value.absent(),
+    this.districtCode = const Value.absent(),
+    this.censusArea = const Value.absent(),
     this.fetched = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -21216,6 +21316,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
     this.district = const Value.absent(),
+    this.districtCode = const Value.absent(),
+    this.censusArea = const Value.absent(),
     required String fetched,
     this.rowid = const Value.absent(),
   }) : postcode = Value(postcode),
@@ -21225,6 +21327,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
     Expression<double>? latitude,
     Expression<double>? longitude,
     Expression<String>? district,
+    Expression<String>? districtCode,
+    Expression<String>? censusArea,
     Expression<String>? fetched,
     Expression<int>? rowid,
   }) {
@@ -21233,6 +21337,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       if (district != null) 'district': district,
+      if (districtCode != null) 'district_code': districtCode,
+      if (censusArea != null) 'census_area': censusArea,
       if (fetched != null) 'fetched': fetched,
       if (rowid != null) 'rowid': rowid,
     });
@@ -21243,6 +21349,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
     Value<double?>? latitude,
     Value<double?>? longitude,
     Value<String>? district,
+    Value<String?>? districtCode,
+    Value<String?>? censusArea,
     Value<String>? fetched,
     Value<int>? rowid,
   }) {
@@ -21251,6 +21359,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       district: district ?? this.district,
+      districtCode: districtCode ?? this.districtCode,
+      censusArea: censusArea ?? this.censusArea,
       fetched: fetched ?? this.fetched,
       rowid: rowid ?? this.rowid,
     );
@@ -21271,6 +21381,12 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
     if (district.present) {
       map['district'] = Variable<String>(district.value);
     }
+    if (districtCode.present) {
+      map['district_code'] = Variable<String>(districtCode.value);
+    }
+    if (censusArea.present) {
+      map['census_area'] = Variable<String>(censusArea.value);
+    }
     if (fetched.present) {
       map['fetched'] = Variable<String>(fetched.value);
     }
@@ -21287,6 +21403,8 @@ class PostcodePointsCompanion extends UpdateCompanion<PostcodePoint> {
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
           ..write('district: $district, ')
+          ..write('districtCode: $districtCode, ')
+          ..write('censusArea: $censusArea, ')
           ..write('fetched: $fetched, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -34216,6 +34334,8 @@ typedef $$PostcodePointsTableCreateCompanionBuilder =
       Value<double?> latitude,
       Value<double?> longitude,
       Value<String> district,
+      Value<String?> districtCode,
+      Value<String?> censusArea,
       required String fetched,
       Value<int> rowid,
     });
@@ -34225,6 +34345,8 @@ typedef $$PostcodePointsTableUpdateCompanionBuilder =
       Value<double?> latitude,
       Value<double?> longitude,
       Value<String> district,
+      Value<String?> districtCode,
+      Value<String?> censusArea,
       Value<String> fetched,
       Value<int> rowid,
     });
@@ -34255,6 +34377,16 @@ class $$PostcodePointsTableFilterComposer
 
   ColumnFilters<String> get district => $composableBuilder(
     column: $table.district,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get districtCode => $composableBuilder(
+    column: $table.districtCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get censusArea => $composableBuilder(
+    column: $table.censusArea,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -34293,6 +34425,16 @@ class $$PostcodePointsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get districtCode => $composableBuilder(
+    column: $table.districtCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get censusArea => $composableBuilder(
+    column: $table.censusArea,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get fetched => $composableBuilder(
     column: $table.fetched,
     builder: (column) => ColumnOrderings(column),
@@ -34319,6 +34461,16 @@ class $$PostcodePointsTableAnnotationComposer
 
   GeneratedColumn<String> get district =>
       $composableBuilder(column: $table.district, builder: (column) => column);
+
+  GeneratedColumn<String> get districtCode => $composableBuilder(
+    column: $table.districtCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get censusArea => $composableBuilder(
+    column: $table.censusArea,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get fetched =>
       $composableBuilder(column: $table.fetched, builder: (column) => column);
@@ -34361,6 +34513,8 @@ class $$PostcodePointsTableTableManager
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
                 Value<String> district = const Value.absent(),
+                Value<String?> districtCode = const Value.absent(),
+                Value<String?> censusArea = const Value.absent(),
                 Value<String> fetched = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PostcodePointsCompanion(
@@ -34368,6 +34522,8 @@ class $$PostcodePointsTableTableManager
                 latitude: latitude,
                 longitude: longitude,
                 district: district,
+                districtCode: districtCode,
+                censusArea: censusArea,
                 fetched: fetched,
                 rowid: rowid,
               ),
@@ -34377,6 +34533,8 @@ class $$PostcodePointsTableTableManager
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
                 Value<String> district = const Value.absent(),
+                Value<String?> districtCode = const Value.absent(),
+                Value<String?> censusArea = const Value.absent(),
                 required String fetched,
                 Value<int> rowid = const Value.absent(),
               }) => PostcodePointsCompanion.insert(
@@ -34384,6 +34542,8 @@ class $$PostcodePointsTableTableManager
                 latitude: latitude,
                 longitude: longitude,
                 district: district,
+                districtCode: districtCode,
+                censusArea: censusArea,
                 fetched: fetched,
                 rowid: rowid,
               ),

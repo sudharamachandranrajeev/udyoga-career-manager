@@ -3,7 +3,9 @@
 /// Licence data from the ONS and Ordnance Survey) through the polite
 /// fetcher, many postcodes to a request, and each answer is kept in the
 /// postcode_points table so a postcode is asked once. Only postcodes are
-/// sent: of care services, and the one the person types for home.
+/// sent: of care services, the one the person types for home, and (for the
+/// opt-in area profile) a job's workplace. Each row also keeps the census
+/// small area postcodes.io names, for the area profile (S6).
 library;
 
 import 'dart:convert';
@@ -41,12 +43,23 @@ double milesBetween(double lat1, double lon1, double lat2, double lon2) {
   double rad(double d) => d * math.pi / 180;
   final dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
   final a =
-      math.pow(math.sin(dLat / 2), 2) + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLon / 2), 2);
+      math.pow(math.sin(dLat / 2), 2) +
+      math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLon / 2), 2);
   return 2 * r * math.asin(math.min(1, math.sqrt(a)));
 }
 
 /// A position.
 typedef LatLng = ({double lat, double lng});
+
+/// The census small area in a postcodes.io "codes" object: the 2021 MSOA
+/// in England and Wales; in Scotland and Northern Ireland postcodes.io puts
+/// the 2022 data zone and the Super Data Zone under lsoa21. '' for none.
+String censusAreaOf(Json codes) {
+  final msoa = str(codes['msoa21']), lsoa = str(codes['lsoa21']);
+  if (msoa.startsWith('E02') || msoa.startsWith('W02')) return msoa;
+  if (lsoa.startsWith('S01') || lsoa.startsWith('N21')) return lsoa;
+  return '';
+}
 
 /// postcodes.io, cached.
 class Postcodes {
@@ -71,6 +84,53 @@ class Postcodes {
   /// then from postcodes.io for the rest. A postcode the service does not
   /// know is remembered as unknown and left out.
   Future<Map<String, PostcodePoint>> lookup(Iterable<String> postcodes) async {
+    final rows = await _rows(postcodes);
+    return {
+      for (final e in rows.entries)
+        if (e.value.latitude != null && e.value.longitude != null) e.key: e.value,
+    };
+  }
+
+  /// The rows for [postcodes] with their census small area, from the table
+  /// first; rows from before schema 19 (no census area yet) are asked again.
+  /// A postcode postcodes.io does not know comes back with an empty area.
+  Future<Map<String, PostcodePoint>> areas(Iterable<String> postcodes) => _rows(postcodes, needArea: true);
+
+  /// The census small area of the postcode nearest to a position (within
+  /// postcodes.io's default 100 m), kept like any other postcode. Null when
+  /// none is near.
+  Future<PostcodePoint?> nearest(double lat, double lng) async {
+    final text = await fetcher.get(
+      Uri.parse('$base/postcodes?lon=$lng&lat=$lat&limit=1'),
+      accept: 'application/json',
+      gap: const Duration(seconds: 1),
+      use: use,
+      dailyCap: dailyCap,
+    );
+    final first = objs(decodeObject(text)['result']).firstOrNull;
+    final row = first == null ? null : _point(str(first['postcode']), first);
+    if (row == null) return null;
+    await db.into(db.postcodePoints).insertOnConflictUpdate(row);
+    return row;
+  }
+
+  /// A postcodes.io result as a row, or null when [query] is not a postcode.
+  PostcodePoint? _point(String query, Json r) {
+    final q = normalisePostcode(query);
+    if (q.isEmpty) return null;
+    final codes = obj(r['codes']);
+    return PostcodePoint(
+      postcode: q,
+      latitude: numOf(r['latitude']),
+      longitude: numOf(r['longitude']),
+      district: str(r['admin_district']),
+      districtCode: str(codes['admin_district']),
+      censusArea: censusAreaOf(codes),
+      fetched: _today,
+    );
+  }
+
+  Future<Map<String, PostcodePoint>> _rows(Iterable<String> postcodes, {bool needArea = false}) async {
     final wanted = {
       for (final p in postcodes)
         if (normalisePostcode(p) case final n when n.isNotEmpty) n,
@@ -81,7 +141,7 @@ class Postcodes {
     for (var i = 0; i < list.length; i += 500) {
       final part = list.sublist(i, math.min(i + 500, list.length));
       for (final r in await (db.select(db.postcodePoints)..where((p) => p.postcode.isIn(part))).get()) {
-        out[r.postcode] = r;
+        if (!needArea || r.censusArea != null) out[r.postcode] = r;
       }
     }
     final missing = [
@@ -97,34 +157,21 @@ class Postcodes {
         use: use,
         dailyCap: dailyCap,
       );
-      final got = <PostcodePoint>[];
-      for (final item in objs(decodeObject(text)['result'])) {
-        final q = normalisePostcode(str(item['query']));
-        if (q.isEmpty) continue;
-        final r = obj(item['result']);
-        got.add(
-          PostcodePoint(
-            postcode: q,
-            latitude: numOf(r['latitude']),
-            longitude: numOf(r['longitude']),
-            district: str(r['admin_district']),
-            fetched: _today,
-          ),
-        );
-      }
+      final got = <PostcodePoint>[
+        for (final item in objs(decodeObject(text)['result']))
+          ?_point(str(item['query']), obj(item['result'])),
+      ];
       await db.batch((b) => b.insertAll(db.postcodePoints, got, mode: InsertMode.insertOrReplace));
       for (final g in got) {
         out[g.postcode] = g;
       }
     }
-    return {
-      for (final e in out.entries)
-        if (e.value.latitude != null && e.value.longitude != null) e.key: e.value,
-    };
+    return out;
   }
 
   /// One postcode's position, or null when it is not known.
-  Future<PostcodePoint?> one(String postcode) async => (await lookup([postcode]))[normalisePostcode(postcode)];
+  Future<PostcodePoint?> one(String postcode) async =>
+      (await lookup([postcode]))[normalisePostcode(postcode)];
 
   /// The outcodes within about [metres] of [outcode] (postcodes.io allows
   /// up to 25 km), with their centres, kept for [nearKeep].

@@ -22,6 +22,7 @@ import '../ui/role_insight_page.dart';
 import 'background.dart';
 import 'check_in_reminder.dart';
 import 'employer_checks_settings.dart';
+import '../ui/area_profile_card.dart' show AreaProfileSettingsCard;
 import 'page_tools.dart';
 import 'providers.dart';
 
@@ -193,6 +194,7 @@ class SettingsPage extends ConsumerWidget {
           ),
         ),
         if (s != null) const EmployerChecksCard(),
+        if (s != null) const AreaProfileSettingsCard(),
         SectionCard(
           title: 'Data sources',
           trailing: TextButton(

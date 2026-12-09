@@ -127,6 +127,15 @@ abstract final class LocalKeys {
   /// Offline practice, the local AI and live captions on this device
   /// (InterviewDevice as JSON).
   static const interviewDevice = 'udyoga.interview.device';
+
+  /// 'on' when job pages show the area profile (census figures for the
+  /// workplace's neighbourhood, lib/domain/area_profile.dart); off by
+  /// default.
+  static const areaProfile = 'udyoga.area.profile';
+
+  /// Workplace postcodes the person typed for jobs whose advert gives
+  /// none, as JSON {job id: postcode}.
+  static const areaPostcodes = 'udyoga.area.postcodes';
 }
 
 /// Udyoga's write path and the reads screens share.

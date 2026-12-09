@@ -16,6 +16,7 @@ import '../domain/pipeline.dart';
 import '../domain/resume.dart';
 import '../domain/vidya_link.dart';
 import 'applications_page.dart';
+import 'area_profile_card.dart';
 import 'common.dart';
 import 'contacts_page.dart';
 import 'eligibility_view.dart';
@@ -197,6 +198,7 @@ class JobPage extends ConsumerWidget {
           SectionCard(title: 'Why ${j.fit ?? 0}%', child: QuickMatchView(fitOf(j, p))),
         PayChangeCard(j),
         EmployerCard(j),
+        AreaProfileCard(j),
         SectionCard(
           title: 'Tailored CV',
           hint: 'job.tailor',

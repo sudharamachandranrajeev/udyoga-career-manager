@@ -119,6 +119,21 @@ const cqcDataCredit = DataCredit(
   note: 'Only downloaded when you ask for it in Settings (care employer checks).',
 );
 
+/// The area profile's census figures and postcode lookup (lib/domain/area_profile.dart).
+const areaCensusCredit = DataCredit(
+  name: 'Census ethnic group figures',
+  text:
+      'Ethnic group figures: Office for National Statistics, Census 2021 (England and Wales); National Records '
+      "of Scotland, Scotland's Census 2022; NISRA, Census 2021 (www.nisra.gov.uk). Data zone names: Public "
+      'Health Scotland. All licensed under the Open Government Licence v3.0. Area names: House of Commons '
+      'Library MSOA Names, Open Parliament Licence v3.0. Postcode lookup: postcodes.io, using ONS Postcode '
+      'Directory data. Contains OS data © Crown copyright and database right. Contains Royal Mail data © Royal '
+      'Mail copyright and database right.',
+  url: 'https://www.ons.gov.uk/census',
+  licenceUrl: oglUrl,
+  note: 'Shipped with the app; shown only when you turn on the area profile in Settings.',
+);
+
 const companiesHouseDataCredit = DataCredit(
   name: 'Companies House',
   text: 'Contains Companies House data, licensed under the Open Government Licence v3.0.',
