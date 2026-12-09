@@ -21,6 +21,7 @@ import '../ui/interview_lab_page.dart';
 import '../ui/role_insight_page.dart';
 import 'background.dart';
 import 'check_in_reminder.dart';
+import 'employer_checks_settings.dart';
 import 'page_tools.dart';
 import 'providers.dart';
 
@@ -191,6 +192,7 @@ class SettingsPage extends ConsumerWidget {
             ].where((x) => x.isNotEmpty).join(' '),
           ),
         ),
+        if (s != null) const EmployerChecksCard(),
         SectionCard(
           title: 'Data sources',
           trailing: TextButton(

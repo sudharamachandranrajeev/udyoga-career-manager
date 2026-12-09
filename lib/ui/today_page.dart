@@ -9,6 +9,7 @@ import '../db/database.dart';
 import '../domain/conversations.dart';
 import '../domain/employers.dart';
 import '../domain/evidence.dart' show captureNudgeDue;
+import '../domain/licence_watch.dart';
 import '../domain/pipeline.dart';
 import '../domain/profile.dart';
 import '../domain/visa_clock.dart';
@@ -216,6 +217,7 @@ class TodayPage extends ConsumerWidget {
     final keepInTouch = ref.watch(dueFollowUpsProvider).value ?? const <FollowUpDue>[];
     final chaseLeads = dueLeads.where((l) => !keepInTouch.any((d) => d.contact.id == l.id)).toList();
     final followUps = dueApps.length + chaseLeads.length + keepInTouch.length;
+    final licence = ref.watch(licenceNoticesProvider).value ?? const <LicenceNotice>[];
     final pace = ref.watch(paceProvider).value;
     final sent = apps.where((a) => a.applied != null).length;
     // Heard back: shortlisted or further, up to accepted.
@@ -342,6 +344,33 @@ class TodayPage extends ConsumerWidget {
                   ],
                 ),
               ),
+            if (licence.isNotEmpty)
+              SectionCard(
+                title: 'Sponsor licence changes',
+                hint: 'today.licence',
+                child: Column(
+                  children: [
+                    for (final n in licence)
+                      ListTile(
+                        key: ValueKey('licence-${n.employer}'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          n.removed ? Icons.gpp_bad_outlined : Icons.gpp_maybe_outlined,
+                          color: n.removed ? Theme.of(context).colorScheme.error : null,
+                        ),
+                        title: Text(
+                          n.removed ? 'Licence may be revoked: ${n.employer}' : '${n.employer} is B-rated',
+                        ),
+                        subtitle: Text('${n.message} Seen ${niceDate(n.on)}.'),
+                        trailing: IconButton(
+                          tooltip: 'Dismiss',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => ref.mutate((s) => s.book.dismissLicenceNotice(n.employer)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (dueTodos > 0) TodoCard(openTodos, limit: 5, onMore: () => goToPage(ref, 'growth')),
             for (final v in visas)
               SectionCard(
@@ -384,6 +413,7 @@ class TodayPage extends ConsumerWidget {
               closing.length +
               dueTodos +
               visas.length +
+              licence.length +
               watched.length,
           pace: pace == null || pace.level == PaceLevel.calm ? null : pace,
           nothingLabel: fresh.isEmpty ? 'Open Jobs' : 'See new matches',

@@ -43,7 +43,12 @@ import '../domain/refresh.dart';
 import '../domain/route_refresh.dart';
 import '../domain/role_insight.dart';
 import '../domain/saved_searches.dart';
-import '../domain/occupations.dart' show loadSocIndex;
+import '../domain/companies_house.dart';
+import '../domain/cqc.dart';
+import '../domain/employer_check.dart';
+import '../domain/licence_watch.dart';
+import '../domain/occupations.dart' show loadSocIndex, socMatches;
+import '../domain/polite.dart';
 import '../domain/sponsor_rules.dart';
 import '../domain/sponsors.dart';
 import '../domain/n8n.dart';
@@ -247,6 +252,13 @@ final threadMessagesProvider = FutureProvider.family<List<ThreadMessage>, String
 final dueFollowUpsProvider = FutureProvider<List<FollowUpDue>>((ref) {
   ref.watch(revisionProvider);
   return ref.watch(sessionProvider).book.dueFollowUps(today());
+});
+
+/// Saved employers that left the sponsor register or went B-rated
+/// (domain/licence_watch.dart), for Today.
+final licenceNoticesProvider = FutureProvider<List<LicenceNotice>>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.licenceNotices();
 });
 
 /// A thread another page asked the Conversations page to open, such as a
@@ -549,6 +561,7 @@ class RefreshController extends Notifier<RefreshState> {
             client,
             advisor: await ref.read(advisorProvider.future),
             sponsors: await ref.read(sponsorStoreProvider.future),
+            cqc: Platform.isAndroid ? null : await ref.read(cqcStoreProvider.future),
             secrets: s.keys.store,
             watch: EmployerWatch(s.book, client),
             siteWatch: SiteWatch(s.db, client),
@@ -605,6 +618,53 @@ final sponsorStoreProvider = FutureProvider<SponsorStore?>((ref) async {
 
 /// The cached register (null before its first download). Re-read after a
 /// refresh; the store keeps it in memory until the file changes.
+/// CQC's care locations on this device (domain/cqc.dart), or null where
+/// there is no app folder.
+final cqcStoreProvider = FutureProvider<CqcStore?>((ref) async {
+  final s = ref.watch(sessionProvider);
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final client = ref.watch(httpClientProvider);
+    return CqcStore(s.db, PoliteFetcher(s.db, client), Directory('${dir.path}${Platform.pathSeparator}cqc'));
+  } on Object {
+    return null;
+  }
+});
+
+/// The CQC table's state; refreshed with [revisionProvider].
+final cqcStatusProvider = FutureProvider<CqcStatus?>((ref) async {
+  ref.watch(revisionProvider);
+  return (await ref.watch(cqcStoreProvider.future))?.status();
+});
+
+/// The person's Companies House client, or null without a key.
+final companiesHouseProvider = FutureProvider<CompaniesHouse?>((ref) async {
+  ref.watch(revisionProvider);
+  final s = ref.watch(sessionProvider);
+  return CompaniesHouse.from(s.keys.store, ref.watch(httpClientProvider), s.db);
+});
+
+/// The employer checks for one job: (employer, places, title).
+final employerCheckProvider = FutureProvider.family<EmployerCheck, (String, String, String)>((ref, k) async {
+  final (employer, places, title) = k;
+  await ref.watch(sponsorRulesProvider.future);
+  final register = await ref.watch(sponsorRegisterProvider.future);
+  final cqc = await ref.watch(cqcStoreProvider.future);
+  await ref.watch(cqcStatusProvider.future);
+  final sponsor = register?.lookup(employer);
+  final area = cqc == null
+      ? <String>{}
+      : await cqc.areaOf([places, if (sponsor != null) sponsor.town, if (sponsor != null) sponsor.county]);
+  return checkEmployer(
+    employer: employer,
+    register: register,
+    cqc: cqc,
+    area: area,
+    companiesHouse: await ref.watch(companiesHouseProvider.future),
+    careJob: isCareJob(title, socMatches(title)),
+  );
+});
+
 /// The shipped UK sponsorship rules, with the SOC coding index loaded
 /// alongside so job titles can be coded.
 final sponsorRulesProvider = FutureProvider<SponsorRules>((ref) async {

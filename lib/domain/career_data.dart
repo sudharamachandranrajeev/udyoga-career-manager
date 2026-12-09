@@ -103,6 +103,30 @@ final onsCredit = DataCredit(
   licenceUrl: oglUrl,
 );
 
+const sponsorRegisterCredit = DataCredit(
+  name: 'Home Office register of licensed sponsors',
+  text: 'Contains public sector information licensed under the Open Government Licence v3.0.',
+  url: 'https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers',
+  licenceUrl: oglUrl,
+  note: 'Downloaded once a day when you refresh, to show licensed sponsors and changes to their licence.',
+);
+
+const cqcDataCredit = DataCredit(
+  name: 'Care Quality Commission',
+  text: 'Contains Care Quality Commission data, licensed under the Open Government Licence v3.0.',
+  url: 'https://www.cqc.org.uk/about-us/transparency/using-cqc-data',
+  licenceUrl: oglUrl,
+  note: 'Only downloaded when you ask for it in Settings (care employer checks).',
+);
+
+const companiesHouseDataCredit = DataCredit(
+  name: 'Companies House',
+  text: 'Contains Companies House data, licensed under the Open Government Licence v3.0.',
+  url: 'https://developer.company-information.service.gov.uk/',
+  licenceUrl: oglUrl,
+  note: 'Only used with your own key.',
+);
+
 const escoDataCredit = DataCredit(
   name: 'ESCO',
   text:

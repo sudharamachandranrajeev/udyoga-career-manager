@@ -195,9 +195,7 @@ class SponsorRules {
       newEntrantShare: numOf(ne['share']) ?? 0.7,
       newEntrantConditions: strs(ne['conditions']),
       newEntrantSourceUrl: str(ne['source_url']),
-      bandRates: {
-        for (final e in obj(bands['rates']).entries) e.key.toLowerCase(): ?intOf(e.value),
-      },
+      bandRates: {for (final e in obj(bands['rates']).entries) e.key.toLowerCase(): ?intOf(e.value)},
       bandsNever: {...strs(bands['never']).map((b) => b.toLowerCase())},
       bandSourceUrl: str(bands['source_url']),
       rules: [for (final r in objs(j['rules'])) SocRule.fromJson(r)],

@@ -40,6 +40,12 @@ const udyogaHints = <String, String>{
   'job.sponsorRoute':
       'For UK jobs when you would need a visa: the likely occupation code, what the published rules say '
       'about sponsoring it, the NHS band and the pay floors. Not legal advice.',
+  'today.licence':
+      'An employer you saved, watch or applied to has left the register of licensed sponsors or gone B-rated '
+      'since the last daily check. Check with the employer before you rely on its sponsorship.',
+  'settings.employerChecks':
+      'Optional checks for UK care jobs: CQC registration (a public file you download once, then monthly) '
+      'and Companies House (your own free key).',
   'profile.rights': 'Passports, rights to work and languages. Udyoga checks every advert against them.',
   'todos': 'Your own to-do list. Due and overdue ones show on Today.',
   // Explore

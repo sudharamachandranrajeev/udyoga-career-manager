@@ -469,6 +469,7 @@ class _Header extends StatelessWidget {
               StatusPill('Found ${niceDate(j.found)} via ${sourceName(j.source)}'),
               if (SourceCredit.needed(j.source)) SourceCredit(j.source),
               SponsorBadge(j.company, country: j.country),
+              EmployerChecksPills(j),
             ],
           ),
         ],
