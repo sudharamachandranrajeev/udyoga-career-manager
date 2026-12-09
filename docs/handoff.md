@@ -2,8 +2,7 @@
 
 Another app on the same computer can pass career items to Udyoga. For
 example, an app that reads your social network messages can pass on the
-messages a recruiter sent you. Vani is one such helper app, but any app can
-do this. The other app writes small files into a shared folder. Udyoga reads
+messages a recruiter sent you. Any app can do this. The other app writes small files into a shared folder. Udyoga reads
 them and adds the items to **Conversations**.
 
 Nothing goes over the network. The folder is on your own computer. Udyoga
@@ -129,7 +128,7 @@ their own fields.
 ## Career signals
 
 A helper app can also pass on what a social network shows about your job
-search. Vani, for example, reads your LinkedIn applied jobs, notifications
+search. For example, it can read your LinkedIn applied jobs, notifications
 and profile views two or three times a day. These signals use the same
 files and the same version, `v: 1`. Udyoga ignores fields it does not
 know.
@@ -157,8 +156,8 @@ What each kind needs, or the line is refused under `rejected/`:
   `title`) and a `status`. An unknown `status` is read as `unknown`.
 - `invite_accepted` and `profile_view`: a `peer` with a `name`.
 
-The helper app decides what to pass on. Vani passes every job alert, every
-status and every accepted invitation, but a profile view only when the
+The helper app decides what to pass on. A typical helper passes every job
+alert, every status and every accepted invitation, but a profile view only when the
 viewer works at an employer in your career file.
 
 ### What Udyoga does with a signal
@@ -222,7 +221,7 @@ The good lines in the same file are still imported.
 ## Sending LinkedIn messages through a helper app
 
 These are additions to format version 1. A helper app that can send
-LinkedIn messages (Vani is one) can send them for Udyoga. Udyoga never
+LinkedIn messages can send them for Udyoga. Udyoga never
 sends anything itself: it leaves the message in the folder, and the helper
 app shows it to you. **Nothing is sent until you check it in the helper app
 and press Send there.** You can change the text first, or cancel it.
@@ -326,7 +325,7 @@ refuses a message over its budget (`waiting`), so the numbers agree.
 ## Posting to LinkedIn through a helper app
 
 These are also additions to format version 1. A helper app that can post
-on LinkedIn (Vani is one) can post a finished draft from the LinkedIn
+on LinkedIn can post a finished draft from the LinkedIn
 studio: a post, or a carousel (its caption and its PDF). Udyoga never posts
 anything itself. **Nothing is posted until you check it in the helper app
 and tap Post there.** You can change the text or who sees it first, or
