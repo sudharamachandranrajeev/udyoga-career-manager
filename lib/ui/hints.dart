@@ -37,6 +37,9 @@ const udyogaHints = <String, String>{
   'job.eligibility':
       'Lines in the advert that limit who can apply (visa, nationality, residence, vetting, language, local '
       'experience), checked against the rights and languages on your profile.',
+  'job.sponsorRoute':
+      'For UK jobs when you would need a visa: the likely occupation code, what the published rules say '
+      'about sponsoring it, the NHS band and the pay floors. Not legal advice.',
   'profile.rights': 'Passports, rights to work and languages. Udyoga checks every advert against them.',
   'todos': 'Your own to-do list. Due and overdue ones show on Today.',
   // Explore

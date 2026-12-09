@@ -43,6 +43,8 @@ import '../domain/refresh.dart';
 import '../domain/route_refresh.dart';
 import '../domain/role_insight.dart';
 import '../domain/saved_searches.dart';
+import '../domain/occupations.dart' show loadSocIndex;
+import '../domain/sponsor_rules.dart';
 import '../domain/sponsors.dart';
 import '../domain/n8n.dart';
 import '../domain/subscription.dart';
@@ -603,6 +605,13 @@ final sponsorStoreProvider = FutureProvider<SponsorStore?>((ref) async {
 
 /// The cached register (null before its first download). Re-read after a
 /// refresh; the store keeps it in memory until the file changes.
+/// The shipped UK sponsorship rules, with the SOC coding index loaded
+/// alongside so job titles can be coded.
+final sponsorRulesProvider = FutureProvider<SponsorRules>((ref) async {
+  await loadSocIndex();
+  return loadSponsorRules();
+});
+
 final sponsorRegisterProvider = FutureProvider<SponsorRegister?>((ref) async {
   ref.watch(revisionProvider);
   final store = await ref.watch(sponsorStoreProvider.future);
