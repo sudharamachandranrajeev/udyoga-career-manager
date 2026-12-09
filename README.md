@@ -63,6 +63,10 @@ or a Claude or ChatGPT plan.
 - 🧑‍🤝‍🧑 **People in your field** – who you already know at the employers you are applying to,
   search links for people in the same role, named contacts from job adverts, and NHS and
   digital-health communities to join.
+- 🇬🇧 **UK sponsorship checks** – on UK jobs, the likely occupation code, what the advert's
+  sponsorship wording really means, and whether the pay meets the rules. For care jobs, whether
+  the employer is a licensed sponsor and registered with CQC, and a plan for switching to a care
+  visa from inside the UK. A guide to the rules, not advice: [docs/sponsorship.md](docs/sponsorship.md).
 - 🔒 **Private by design** – data is encrypted on the device. Sync is optional, and one account
   works in every Brahma app.
 
@@ -85,6 +89,7 @@ or a Claude or ChatGPT plan.
 | Growth | Certifications, courses and experience to get; *Ideas and wins* notes the AI reads in every request; LinkedIn data import (the ZIP LinkedIn sends you) |
 | LinkedIn studio | Eleven tools: profile score and rewrite, posts, comments, connection notes and follow-ups, inbox triage, replies, week plan, post audit, carousel PDF, repurposing; a five-check "sounds human" score |
 | Leads (optional) | Your own [n8n](https://n8n.io) workflow finds contacts from public search results: [docs/n8n](docs/n8n/README.md) |
+| UK sponsorship | Rules per occupation code with the date checked; advert wording sorted into offer, NHS standard wording, refusal or UK-only; sponsor register with A/B rating and licence-loss notices; optional CQC data (Wi-Fi only on phones) and Companies House key; care worker switch plan with dates, pay checks and a checklist: [docs/sponsorship.md](docs/sponsorship.md) |
 | Updates | Checks for a new release at start, verifies it and installs it after asking |
 
 </details>
