@@ -72,7 +72,11 @@ class CoachPage extends ConsumerWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(c.prompt),
-                    subtitle: Text('${niceDate(c.day)}: ${c.entry}', maxLines: 3, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      '${niceDate(c.day)}: ${c.entry}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
             ),
@@ -188,7 +192,11 @@ class _CheckInCardState extends ConsumerState<_CheckInCard> {
                   alignment: Alignment.centerLeft,
                   child: FilledButton.icon(
                     icon: busy
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.wb_twilight_outlined),
                     label: Text(logged.isEmpty ? 'How was your day?' : 'Anything the log leaves out?'),
                     onPressed: busy ? null : _start,
@@ -300,7 +308,11 @@ class ProfileQuestionTile extends ConsumerWidget {
     await showFormDialog(
       context,
       title: q.topic,
-      fields: (_) => [Text(q.question), const SizedBox(height: 12), Field(c, 'Answer', autofocus: true, lines: 2)],
+      fields: (_) => [
+        Text(q.question),
+        const SizedBox(height: 12),
+        Field(c, 'Answer', autofocus: true, lines: 2),
+      ],
       onSave: () async {
         if (c.text.trim().isEmpty) return 'Type your answer, or press Cancel.';
         await _answer(ref, c.text);
@@ -389,7 +401,9 @@ class _StoryBank extends ConsumerWidget {
         onPressed: () => editStory(context, ref, null),
       ),
       child: stories.isEmpty
-          ? const Text('Stories come from your check-ins and documents. Each one is an answer ready for interview.')
+          ? const Text(
+              'Stories come from your check-ins and documents. Each one is an answer ready for interview.',
+            )
           : Column(
               children: [
                 for (final s in stories)
@@ -407,10 +421,13 @@ class _StoryBank extends ConsumerWidget {
                         if (tagsOf(s).isNotEmpty) '${tagsOf(s).length} standards',
                         if (s.source == 'practice') 'From practice',
                         if (s.source == sachivaSource)
-                          (importedOf(s)?.gone ?? false) ? 'From Sachiva, no longer in Sachiva' : 'From Sachiva',
+                          (importedOf(s)?.gone ?? false)
+                              ? 'From Sachiva, no longer in Sachiva'
+                              : 'From Sachiva',
                         if (!s.confirmed && (importedOf(s)?.questions.length ?? 0) > 0)
                           '${importedOf(s)!.questions.length} to answer',
-                        if (decodeList(s.criteria).isNotEmpty) 'Evidenced: ${strs(decodeList(s.criteria)).join('; ')}',
+                        if (decodeList(s.criteria).isNotEmpty)
+                          'Evidenced: ${strs(decodeList(s.criteria)).join('; ')}',
                         if (usedInLines(uses, s.id) case final u when u.isNotEmpty) 'Used in: ${u.first}',
                         if (needsRefresh(s, today: day)) 'Over a year old: refresh the details',
                         if (!s.confirmed) 'Draft: check it is true as written',
@@ -514,7 +531,11 @@ class _WorkLogCard extends ConsumerWidget {
       title: Text(text),
       trailing: Wrap(
         children: [
-          IconButton(icon: const Icon(Icons.content_copy), tooltip: 'Copy', onPressed: () => copyText(context, text)),
+          IconButton(
+            icon: const Icon(Icons.content_copy),
+            tooltip: 'Copy',
+            onPressed: () => copyText(context, text),
+          ),
           have.contains(text.toLowerCase())
               ? const IconButton(icon: Icon(Icons.check), tooltip: 'On your profile', onPressed: null)
               : IconButton(
@@ -523,7 +544,10 @@ class _WorkLogCard extends ConsumerWidget {
                   onPressed: () async {
                     final added = await ref.mutate((s) => s.book.addAchievement(text));
                     if (context.mounted) {
-                      showMessage(context, added ? 'Added to your achievements.' : 'Already on your profile.');
+                      showMessage(
+                        context,
+                        added ? 'Added to your achievements.' : 'Already on your profile.',
+                      );
                     }
                   },
                 ),
@@ -675,7 +699,9 @@ class _Documents extends ConsumerWidget {
               value: readNew,
               onChanged: (v) => ref.mutate((s) => s.book.setReadNewDocuments(v)),
               title: const Text('Read new documents automatically'),
-              subtitle: const Text('New files in your folders are then sent to your AI to read when Udyoga starts.'),
+              subtitle: const Text(
+                'New files in your folders are then sent to your AI to read when Udyoga starts.',
+              ),
             ),
           ],
           if (docs.isNotEmpty) const Divider(),
@@ -765,7 +791,10 @@ class _VidyaCard extends ConsumerWidget {
                 onPressed: () async {
                   final r = await ref.mutate((s) => s.book.importVidya(bridge!.done, today: today()));
                   if (context.mounted) {
-                    showMessage(context, '${r.learning} finished on Growth, ${r.skills} skills added to your profile.');
+                    showMessage(
+                      context,
+                      '${r.learning} finished on Growth, ${r.skills} skills added to your profile.',
+                    );
                   }
                 },
               ),

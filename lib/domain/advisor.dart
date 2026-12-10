@@ -177,25 +177,29 @@ Map every realistic career progression from the candidate's current role: up the
   /// honest CV wording and the career path. [known] is what the device and
   /// any keyed sources already found ([knownForAi]); the AI fills the rest.
   /// Works with any provider: a local model answers without web search.
-  Future<AiResult> roleInsight(CandidateProfile p, {required String role, required Json known, Progress? onProgress}) =>
-      ai.ask(
-        system: _system(p),
-        content: [
-          _candidate(p),
-          _text('<known>\n${jsonEncode(known)}\n</known>'),
-          _text(
-            '''
+  Future<AiResult> roleInsight(
+    CandidateProfile p, {
+    required String role,
+    required Json known,
+    Progress? onProgress,
+  }) => ai.ask(
+    system: _system(p),
+    content: [
+      _candidate(p),
+      _text('<known>\n${jsonEncode(known)}\n</known>'),
+      _text(
+        '''
 The candidate wants to move into the role of "${_attr(role)}". Show the realistic way in from where they are now.
 
 Cover: what the role is; how ready they are (fit 0 to 100) and every gap against the role's essential and optional criteria (start from known_criteria, which says what the CV already shows), each gap marked blocker, major or minor with a concrete way to close it; the real entry routes in their country (apprenticeship, internal move, qualification, bank or temporary work, secondment); two or three concrete stepping-stone roles with real titles they are advertised under and how long people stay in them; pay with its source and year (the NHS Agenda for Change band where the role is on NHS pay) and where it leads; a checklist for studying people who hold the title now; three to five first moves for the next 30 days, each tied to a gap; honest CV wording that says what they really did in the target role's terms (never add experience they do not have); and a career path from their current role through the stepping stones to the target and one step beyond, each step with a timeframe and likelihood. Name real titles, routes and bodies; say plainly when the move is a long shot.''',
-          ),
-        ],
-        schema: RoleInsight.aiSchema,
-        web: true,
-        searches: 6,
-        effort: 'medium',
-        onProgress: onProgress,
-      );
+      ),
+    ],
+    schema: RoleInsight.aiSchema,
+    web: true,
+    searches: 6,
+    effort: 'medium',
+    onProgress: onProgress,
+  );
 
   /// How well the candidate fits [job], with research on the employer.
   Future<AiResult> assessJob(CandidateProfile p, Job job, {Progress? onProgress}) => ai.ask(
@@ -229,7 +233,9 @@ Evaluate this job for the candidate as a demanding hiring manager would. If the 
       _candidate(p),
       _text('<screen>\n${jsonEncode(screenForPrompt(screen))}\n</screen>'),
       if (occupations.isNotEmpty)
-        _text('<occupation_codes>\n${jsonEncode([for (final o in occupations) o.toJson()])}\n</occupation_codes>'),
+        _text(
+          '<occupation_codes>\n${jsonEncode([for (final o in occupations) o.toJson()])}\n</occupation_codes>',
+        ),
       if (economy != null && economy.figures.isNotEmpty)
         _text('<economy>\n${jsonEncode(economy.toJson())}\n</economy>'),
       _text(
@@ -281,23 +287,27 @@ Qualification planner: decide whether the route or the target jobs need the cand
 
   /// Research on what it is like to work for [employer]: systems, culture
   /// evidence with sources, and risks.
-  Future<AiResult> researchEmployer(CandidateProfile p, String employer, {String place = '', Progress? onProgress}) =>
-      ai.ask(
-        system: _system(p),
-        content: [
-          _candidate(p),
-          _text('<employer>$employer${place.isEmpty ? '' : ' ($place)'}</employer>'),
-          _text(
-            '''
+  Future<AiResult> researchEmployer(
+    CandidateProfile p,
+    String employer, {
+    String place = '',
+    Progress? onProgress,
+  }) => ai.ask(
+    system: _system(p),
+    content: [
+      _candidate(p),
+      _text('<employer>$employer${place.isEmpty ? '' : ' ($place)'}</employer>'),
+      _text(
+        '''
 Research what it is like to work for this employer in the candidate's kind of role. Find the systems staff use day to day (for health employers: the electronic patient record, patient administration and rostering systems, and any planned replacement with its date), evidence on culture from official sources (the latest staff survey results such as "would recommend as a place to work", inspection ratings, awards, recent news), and any risks such as restructures, mergers or financial pressure. Cite a source URL for every culture point. Say plainly when you could not find something; do not guess. End with good questions the candidate could ask at interview.''',
-          ),
-        ],
-        schema: EmployerBrief.schema,
-        web: true,
-        searches: 8,
-        effort: 'medium',
-        onProgress: onProgress,
-      );
+      ),
+    ],
+    schema: EmployerBrief.schema,
+    web: true,
+    searches: 8,
+    effort: 'medium',
+    onProgress: onProgress,
+  );
 
   /// A CV (and cover letter) for [job], from the profile.
   Future<AiResult> tailor(CandidateProfile p, Job job, {FitAssessment? fit, Progress? onProgress}) => ai.ask(
@@ -307,14 +317,16 @@ Research what it is like to work for this employer in the candidate's kind of ro
       _text('<base_cv>\n${jsonEncode(ResumeDoc.fromProfile(p).toJson())}\n</base_cv>'),
       _text('<job>\n${_job(job)}\n</job>'),
       if (fit != null) _text('<fit_assessment>\n${jsonEncode(fit.j)}\n</fit_assessment>'),
-      _text('''
+      _text(
+        '''
 Tailor the CV to this job. Follow the job description, key responsibilities, essential and desirable criteria and the employer's values:
 - Rewrite the profile for this role. Order skills and bullets so the most relevant come first; lead bullets with actions and results, using real figures from the CV only.
 - Use the advert's wording where it truthfully describes the candidate's experience, so applicant tracking systems match it. Do not add a skill, duty, qualification or result the candidate does not have; list such keywords as missing instead.
 - Keep it to about two pages: cut or shorten what does not serve this job.
 - Keep the candidate's real job titles, employers and dates.
 - A work story marked "Evidences: ..." shows the standards it is tagged with; when you use it, you may name that standard (for example a value or leadership dimension the advert asks for).
-Then write the cover letter (or supporting statement, if the advert asks for one against criteria), and the notes.'''),
+Then write the cover letter (or supporting statement, if the advert asks for one against criteria), and the notes.''',
+      ),
     ],
     schema: tailorSchema,
     effort: 'high',
@@ -440,22 +452,23 @@ Return up to 20, best fit first.'''),
 
   /// People worth contacting about [job] or at [company]: recruiters,
   /// hiring managers, teams, from public professional pages.
-  Future<AiResult> findLeads(CandidateProfile p, {Job? job, String company = '', Progress? onProgress}) => ai.ask(
-    system: _system(p),
-    content: [
-      _candidate(p),
-      if (job != null) _text('<job>\n${_job(job)}\n</job>'),
-      _text(
-        '''
+  Future<AiResult> findLeads(CandidateProfile p, {Job? job, String company = '', Progress? onProgress}) =>
+      ai.ask(
+        system: _system(p),
+        content: [
+          _candidate(p),
+          if (job != null) _text('<job>\n${_job(job)}\n</job>'),
+          _text(
+            '''
 Find people and teams the candidate could contact about ${job != null ? 'this job' : 'openings${company.isEmpty ? ' in their field' : ' at $company'}'}: the recruiter or hiring manager named on the advert, the employer's recruitment team, specialist recruitment agencies and consultants for this field and area, and professional groups or events where they would meet hiring managers. Use only professional information that people or organisations publish for this purpose (adverts, team pages, agency sites, public LinkedIn profiles and company pages). Do not guess e-mail addresses or include private contact details. For each, say how to approach them and what to say first.''',
-      ),
-    ],
-    schema: LeadSuggestion.schema,
-    web: true,
-    searches: 8,
-    effort: 'medium',
-    onProgress: onProgress,
-  );
+          ),
+        ],
+        schema: LeadSuggestion.schema,
+        web: true,
+        searches: 8,
+        effort: 'medium',
+        onProgress: onProgress,
+      );
 
   /// A short message: outreach to a lead, chasing feedback, thanks after an
   /// interview.
@@ -600,7 +613,11 @@ Then the overall score, what was strong, what to improve (most important first; 
 
   /// Reads the candidate's own documents: what each is, what it states
   /// about them and the stories in it. A few at a time.
-  Future<List<DocumentReading>> readDocuments(CandidateProfile p, List<CvSource> docs, {Progress? onProgress}) async {
+  Future<List<DocumentReading>> readDocuments(
+    CandidateProfile p,
+    List<CvSource> docs, {
+    Progress? onProgress,
+  }) async {
     final r = await ai.ask(
       system:
           'You read a job candidate\'s own documents (CVs, references, interview notes, application answers, '
@@ -723,7 +740,11 @@ Then the overall score, what was strong, what to improve (most important first; 
   }
 
   /// What a check-in answer adds: stories, skills, wins, learning.
-  Future<CheckInDigest> digestCheckIn(CandidateProfile p, {required String question, required String answer}) async {
+  Future<CheckInDigest> digestCheckIn(
+    CandidateProfile p, {
+    required String question,
+    required String answer,
+  }) async {
     final r = await ai.ask(
       system:
           '${_system(p)}\n\nYou are reading the candidate\'s end-of-day check-in. Take only what they actually '

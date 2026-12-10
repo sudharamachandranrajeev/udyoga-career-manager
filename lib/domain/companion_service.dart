@@ -275,10 +275,14 @@ class Companion {
     return d;
   }
 
-  static CvSource _source(FoundDocument f) => f.isPdf ? PdfCv(f.bytes, name: f.name) : TextCv(f.text, name: f.name);
+  static CvSource _source(FoundDocument f) =>
+      f.isPdf ? PdfCv(f.bytes, name: f.name) : TextCv(f.text, name: f.name);
 
   /// Up to four documents and about 8 MB per request.
-  static Iterable<List<CareerDocument>> _batches(List<CareerDocument> docs, Map<String, FoundDocument> files) sync* {
+  static Iterable<List<CareerDocument>> _batches(
+    List<CareerDocument> docs,
+    Map<String, FoundDocument> files,
+  ) sync* {
     var batch = <CareerDocument>[];
     var bytes = 0;
     for (final d in docs) {

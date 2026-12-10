@@ -8756,9 +8756,7 @@ class $CareerStoriesTable extends CareerStories with TableInfo<$CareerStoriesTab
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _importedMeta = const VerificationMeta(
-    'imported',
-  );
+  static const VerificationMeta _importedMeta = const VerificationMeta('imported');
   @override
   late final GeneratedColumn<String> imported = GeneratedColumn<String>(
     'imported',
@@ -8768,9 +8766,7 @@ class $CareerStoriesTable extends CareerStories with TableInfo<$CareerStoriesTab
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _criteriaMeta = const VerificationMeta(
-    'criteria',
-  );
+  static const VerificationMeta _criteriaMeta = const VerificationMeta('criteria');
   @override
   late final GeneratedColumn<String> criteria = GeneratedColumn<String>(
     'criteria',
@@ -8889,10 +8885,7 @@ class $CareerStoriesTable extends CareerStories with TableInfo<$CareerStoriesTab
       context.handle(_sourceIdMeta, sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta));
     }
     if (data.containsKey('imported')) {
-      context.handle(
-        _importedMeta,
-        imported.isAcceptableOrUnknown(data['imported']!, _importedMeta),
-      );
+      context.handle(_importedMeta, imported.isAcceptableOrUnknown(data['imported']!, _importedMeta));
     }
     if (data.containsKey('criteria')) {
       context.handle(_criteriaMeta, criteria.isAcceptableOrUnknown(data['criteria']!, _criteriaMeta));
@@ -8932,38 +8925,14 @@ class $CareerStoriesTable extends CareerStories with TableInfo<$CareerStoriesTab
         DriftSqlType.string,
         data['${effectivePrefix}competencies'],
       )!,
-      source: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source'],
-      )!,
-      sourceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_id'],
-      ),
-      imported: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}imported'],
-      )!,
-      criteria: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}criteria'],
-      )!,
-      confirmed: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}confirmed'],
-      )!,
-      added: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}added'],
-      )!,
-      tags: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tags'],
-      )!,
-      happened: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}happened'],
-      ),
+      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      sourceId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source_id']),
+      imported: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}imported'])!,
+      criteria: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}criteria'])!,
+      confirmed: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}confirmed'])!,
+      added: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}added'])!,
+      tags: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tags'])!,
+      happened: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}happened']),
     );
   }
 
@@ -9069,9 +9038,7 @@ class Story extends DataClass implements Insertable<Story> {
       result: Value(result),
       competencies: Value(competencies),
       source: Value(source),
-      sourceId: sourceId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sourceId),
+      sourceId: sourceId == null && nullToAbsent ? const Value.absent() : Value(sourceId),
       imported: Value(imported),
       criteria: Value(criteria),
       confirmed: Value(confirmed),
@@ -14755,8 +14722,7 @@ class BridgeStudyProgressCompanion extends UpdateCompanion<StudyProgressRow> {
   }
 }
 
-class $BridgeWorkLogTable extends BridgeWorkLog
-    with TableInfo<$BridgeWorkLogTable, WorkLogRow> {
+class $BridgeWorkLogTable extends BridgeWorkLog with TableInfo<$BridgeWorkLogTable, WorkLogRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -14780,9 +14746,7 @@ class $BridgeWorkLogTable extends BridgeWorkLog
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _deletedMeta = const VerificationMeta(
-    'deleted',
-  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
   @override
   late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
     'deleted',
@@ -14790,9 +14754,7 @@ class $BridgeWorkLogTable extends BridgeWorkLog
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("deleted" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
@@ -14813,9 +14775,7 @@ class $BridgeWorkLogTable extends BridgeWorkLog
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _updatedMeta = const VerificationMeta(
-    'updated',
-  );
+  static const VerificationMeta _updatedMeta = const VerificationMeta('updated');
   @override
   late final GeneratedColumn<String> updated = GeneratedColumn<String>(
     'updated',
@@ -14825,24 +14785,14 @@ class $BridgeWorkLogTable extends BridgeWorkLog
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    hlc,
-    deleted,
-    source,
-    log,
-    updated,
-  ];
+  List<GeneratedColumn> get $columns => [id, hlc, deleted, source, log, updated];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'bridge_work_log';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<WorkLogRow> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<WorkLogRow> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -14851,38 +14801,23 @@ class $BridgeWorkLogTable extends BridgeWorkLog
       context.missing(_idMeta);
     }
     if (data.containsKey('hlc')) {
-      context.handle(
-        _hlcMeta,
-        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
-      );
+      context.handle(_hlcMeta, hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta));
     }
     if (data.containsKey('deleted')) {
-      context.handle(
-        _deletedMeta,
-        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
-      );
+      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
     }
     if (data.containsKey('source')) {
-      context.handle(
-        _sourceMeta,
-        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
-      );
+      context.handle(_sourceMeta, source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
     if (data.containsKey('log')) {
-      context.handle(
-        _logMeta,
-        log.isAcceptableOrUnknown(data['log']!, _logMeta),
-      );
+      context.handle(_logMeta, log.isAcceptableOrUnknown(data['log']!, _logMeta));
     } else if (isInserting) {
       context.missing(_logMeta);
     }
     if (data.containsKey('updated')) {
-      context.handle(
-        _updatedMeta,
-        updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta),
-      );
+      context.handle(_updatedMeta, updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta));
     } else if (isInserting) {
       context.missing(_updatedMeta);
     }
@@ -14895,30 +14830,12 @@ class $BridgeWorkLogTable extends BridgeWorkLog
   WorkLogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return WorkLogRow(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      hlc: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}hlc'],
-      )!,
-      deleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}deleted'],
-      )!,
-      source: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source'],
-      )!,
-      log: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}log'],
-      )!,
-      updated: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}updated'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      hlc: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}hlc'])!,
+      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      log: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}log'])!,
+      updated: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}updated'])!,
     );
   }
 
@@ -14972,10 +14889,7 @@ class WorkLogRow extends DataClass implements Insertable<WorkLogRow> {
     );
   }
 
-  factory WorkLogRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory WorkLogRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return WorkLogRow(
       id: serializer.fromJson<String>(json['id']),
@@ -15163,8 +15077,7 @@ class BridgeWorkLogCompanion extends UpdateCompanion<WorkLogRow> {
   }
 }
 
-class $CareerFileDocsTable extends CareerFileDocs
-    with TableInfo<$CareerFileDocsTable, CareerFileDoc> {
+class $CareerFileDocsTable extends CareerFileDocs with TableInfo<$CareerFileDocsTable, CareerFileDoc> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -21076,16 +20989,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MessagesTable messages = $MessagesTable(this);
   late final $CareerPostsTable careerPosts = $CareerPostsTable(this);
   late final $CareerTracksTable careerTracks = $CareerTracksTable(this);
-  late final $CareerRoleProfilesTable careerRoleProfiles =
-      $CareerRoleProfilesTable(this);
-  late final $CareerProcessesTable careerProcesses = $CareerProcessesTable(
-    this,
-  );
-  late final $BridgeStudyPlansTable bridgeStudyPlans = $BridgeStudyPlansTable(
-    this,
-  );
-  late final $BridgeStudyProgressTable bridgeStudyProgress =
-      $BridgeStudyProgressTable(this);
+  late final $CareerRoleProfilesTable careerRoleProfiles = $CareerRoleProfilesTable(this);
+  late final $CareerProcessesTable careerProcesses = $CareerProcessesTable(this);
+  late final $BridgeStudyPlansTable bridgeStudyPlans = $BridgeStudyPlansTable(this);
+  late final $BridgeStudyProgressTable bridgeStudyProgress = $BridgeStudyProgressTable(this);
   late final $BridgeWorkLogTable bridgeWorkLog = $BridgeWorkLogTable(this);
   late final $CareerFileDocsTable careerFileDocs = $CareerFileDocsTable(this);
   late final $CareerSavedSearchesTable careerSavedSearches = $CareerSavedSearchesTable(this);
@@ -25025,48 +24932,46 @@ typedef $$CareerJournalTableProcessedTableManager =
       CheckIn,
       PrefetchHooks Function()
     >;
-typedef $$CareerStoriesTableCreateCompanionBuilder =
-    CareerStoriesCompanion Function({
-      required String id,
-      Value<String> hlc,
-      Value<bool> deleted,
-      required String title,
-      Value<String> situation,
-      Value<String> task,
-      Value<String> action,
-      Value<String> result,
-      Value<String> competencies,
-      Value<String> source,
-      Value<String?> sourceId,
-      Value<String> imported,
-      Value<String> criteria,
-      Value<bool> confirmed,
-      required String added,
-      Value<String> tags,
-      Value<String?> happened,
-      Value<int> rowid,
-    });
-typedef $$CareerStoriesTableUpdateCompanionBuilder =
-    CareerStoriesCompanion Function({
-      Value<String> id,
-      Value<String> hlc,
-      Value<bool> deleted,
-      Value<String> title,
-      Value<String> situation,
-      Value<String> task,
-      Value<String> action,
-      Value<String> result,
-      Value<String> competencies,
-      Value<String> source,
-      Value<String?> sourceId,
-      Value<String> imported,
-      Value<String> criteria,
-      Value<bool> confirmed,
-      Value<String> added,
-      Value<String> tags,
-      Value<String?> happened,
-      Value<int> rowid,
-    });
+typedef $$CareerStoriesTableCreateCompanionBuilder = CareerStoriesCompanion Function({
+  required String id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  required String title,
+  Value<String> situation,
+  Value<String> task,
+  Value<String> action,
+  Value<String> result,
+  Value<String> competencies,
+  Value<String> source,
+  Value<String?> sourceId,
+  Value<String> imported,
+  Value<String> criteria,
+  Value<bool> confirmed,
+  required String added,
+  Value<String> tags,
+  Value<String?> happened,
+  Value<int> rowid,
+});
+typedef $$CareerStoriesTableUpdateCompanionBuilder = CareerStoriesCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> title,
+  Value<String> situation,
+  Value<String> task,
+  Value<String> action,
+  Value<String> result,
+  Value<String> competencies,
+  Value<String> source,
+  Value<String?> sourceId,
+  Value<String> imported,
+  Value<String> criteria,
+  Value<bool> confirmed,
+  Value<String> added,
+  Value<String> tags,
+  Value<String?> happened,
+  Value<int> rowid,
+});
 
 class $$CareerStoriesTableFilterComposer extends Composer<_$AppDatabase, $CareerStoriesTable> {
   $$CareerStoriesTableFilterComposer({
@@ -25109,15 +25014,11 @@ class $$CareerStoriesTableFilterComposer extends Composer<_$AppDatabase, $Career
   ColumnFilters<String> get sourceId =>
       $composableBuilder(column: $table.sourceId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get imported => $composableBuilder(
-    column: $table.imported,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get imported =>
+      $composableBuilder(column: $table.imported, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get criteria => $composableBuilder(
-    column: $table.criteria,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get criteria =>
+      $composableBuilder(column: $table.criteria, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get confirmed =>
       $composableBuilder(column: $table.confirmed, builder: (column) => ColumnFilters(column));
@@ -25173,15 +25074,11 @@ class $$CareerStoriesTableOrderingComposer extends Composer<_$AppDatabase, $Care
   ColumnOrderings<String> get sourceId =>
       $composableBuilder(column: $table.sourceId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get imported => $composableBuilder(
-    column: $table.imported,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get imported =>
+      $composableBuilder(column: $table.imported, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get criteria => $composableBuilder(
-    column: $table.criteria,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get criteria =>
+      $composableBuilder(column: $table.criteria, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<bool> get confirmed =>
       $composableBuilder(column: $table.confirmed, builder: (column) => ColumnOrderings(column));
@@ -27833,29 +27730,26 @@ typedef $$BridgeStudyProgressTableProcessedTableManager =
       StudyProgressRow,
       PrefetchHooks Function()
     >;
-typedef $$BridgeWorkLogTableCreateCompanionBuilder =
-    BridgeWorkLogCompanion Function({
-      required String id,
-      Value<String> hlc,
-      Value<bool> deleted,
-      required String source,
-      required String log,
-      required String updated,
-      Value<int> rowid,
-    });
-typedef $$BridgeWorkLogTableUpdateCompanionBuilder =
-    BridgeWorkLogCompanion Function({
-      Value<String> id,
-      Value<String> hlc,
-      Value<bool> deleted,
-      Value<String> source,
-      Value<String> log,
-      Value<String> updated,
-      Value<int> rowid,
-    });
+typedef $$BridgeWorkLogTableCreateCompanionBuilder = BridgeWorkLogCompanion Function({
+  required String id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  required String source,
+  required String log,
+  required String updated,
+  Value<int> rowid,
+});
+typedef $$BridgeWorkLogTableUpdateCompanionBuilder = BridgeWorkLogCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> source,
+  Value<String> log,
+  Value<String> updated,
+  Value<int> rowid,
+});
 
-class $$BridgeWorkLogTableFilterComposer
-    extends Composer<_$AppDatabase, $BridgeWorkLogTable> {
+class $$BridgeWorkLogTableFilterComposer extends Composer<_$AppDatabase, $BridgeWorkLogTable> {
   $$BridgeWorkLogTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -27863,39 +27757,26 @@ class $$BridgeWorkLogTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get hlc => $composableBuilder(
-    column: $table.hlc,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get source => $composableBuilder(
-    column: $table.source,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get log => $composableBuilder(
-    column: $table.log,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get log =>
+      $composableBuilder(column: $table.log, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get updated => $composableBuilder(
-    column: $table.updated,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnFilters(column));
 }
 
-class $$BridgeWorkLogTableOrderingComposer
-    extends Composer<_$AppDatabase, $BridgeWorkLogTable> {
+class $$BridgeWorkLogTableOrderingComposer extends Composer<_$AppDatabase, $BridgeWorkLogTable> {
   $$BridgeWorkLogTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -27903,39 +27784,26 @@ class $$BridgeWorkLogTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get hlc => $composableBuilder(
-    column: $table.hlc,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get source => $composableBuilder(
-    column: $table.source,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get log => $composableBuilder(
-    column: $table.log,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get log =>
+      $composableBuilder(column: $table.log, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get updated => $composableBuilder(
-    column: $table.updated,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnOrderings(column));
 }
 
-class $$BridgeWorkLogTableAnnotationComposer
-    extends Composer<_$AppDatabase, $BridgeWorkLogTable> {
+class $$BridgeWorkLogTableAnnotationComposer extends Composer<_$AppDatabase, $BridgeWorkLogTable> {
   $$BridgeWorkLogTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -27943,11 +27811,9 @@ class $$BridgeWorkLogTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get hlc =>
-      $composableBuilder(column: $table.hlc, builder: (column) => column);
+  GeneratedColumn<String> get hlc => $composableBuilder(column: $table.hlc, builder: (column) => column);
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
@@ -27955,8 +27821,7 @@ class $$BridgeWorkLogTableAnnotationComposer
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
-  GeneratedColumn<String> get log =>
-      $composableBuilder(column: $table.log, builder: (column) => column);
+  GeneratedColumn<String> get log => $composableBuilder(column: $table.log, builder: (column) => column);
 
   GeneratedColumn<String> get updated =>
       $composableBuilder(column: $table.updated, builder: (column) => column);
@@ -27973,10 +27838,7 @@ class $$BridgeWorkLogTableTableManager
           $$BridgeWorkLogTableAnnotationComposer,
           $$BridgeWorkLogTableCreateCompanionBuilder,
           $$BridgeWorkLogTableUpdateCompanionBuilder,
-          (
-            WorkLogRow,
-            BaseReferences<_$AppDatabase, $BridgeWorkLogTable, WorkLogRow>,
-          ),
+          (WorkLogRow, BaseReferences<_$AppDatabase, $BridgeWorkLogTable, WorkLogRow>),
           WorkLogRow,
           PrefetchHooks Function()
         > {
@@ -27985,12 +27847,9 @@ class $$BridgeWorkLogTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$BridgeWorkLogTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$BridgeWorkLogTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$BridgeWorkLogTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$BridgeWorkLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$BridgeWorkLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$BridgeWorkLogTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
@@ -28031,11 +27890,7 @@ class $$BridgeWorkLogTableTableManager
               .map(
                 (e) => (
                   e.readTable<$BridgeWorkLogTable, WorkLogRow>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $BridgeWorkLogTable,
-                    WorkLogRow
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $BridgeWorkLogTable, WorkLogRow>(db, table, e),
                 ),
               )
               .toList(),
@@ -28054,39 +27909,34 @@ typedef $$BridgeWorkLogTableProcessedTableManager =
       $$BridgeWorkLogTableAnnotationComposer,
       $$BridgeWorkLogTableCreateCompanionBuilder,
       $$BridgeWorkLogTableUpdateCompanionBuilder,
-      (
-        WorkLogRow,
-        BaseReferences<_$AppDatabase, $BridgeWorkLogTable, WorkLogRow>,
-      ),
+      (WorkLogRow, BaseReferences<_$AppDatabase, $BridgeWorkLogTable, WorkLogRow>),
       WorkLogRow,
       PrefetchHooks Function()
     >;
-typedef $$CareerFileDocsTableCreateCompanionBuilder =
-    CareerFileDocsCompanion Function({
-      required String id,
-      Value<String> hlc,
-      Value<bool> deleted,
-      required String path,
-      required String kind,
-      required String sha256,
-      Value<String> content,
-      required String updated,
-      Value<String> device,
-      Value<int> rowid,
-    });
-typedef $$CareerFileDocsTableUpdateCompanionBuilder =
-    CareerFileDocsCompanion Function({
-      Value<String> id,
-      Value<String> hlc,
-      Value<bool> deleted,
-      Value<String> path,
-      Value<String> kind,
-      Value<String> sha256,
-      Value<String> content,
-      Value<String> updated,
-      Value<String> device,
-      Value<int> rowid,
-    });
+typedef $$CareerFileDocsTableCreateCompanionBuilder = CareerFileDocsCompanion Function({
+  required String id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  required String path,
+  required String kind,
+  required String sha256,
+  Value<String> content,
+  required String updated,
+  Value<String> device,
+  Value<int> rowid,
+});
+typedef $$CareerFileDocsTableUpdateCompanionBuilder = CareerFileDocsCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> path,
+  Value<String> kind,
+  Value<String> sha256,
+  Value<String> content,
+  Value<String> updated,
+  Value<String> device,
+  Value<int> rowid,
+});
 
 class $$CareerFileDocsTableFilterComposer extends Composer<_$AppDatabase, $CareerFileDocsTable> {
   $$CareerFileDocsTableFilterComposer({
