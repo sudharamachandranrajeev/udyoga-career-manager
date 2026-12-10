@@ -99,7 +99,9 @@ class _SocialCheckPageState extends ConsumerState<SocialCheckPage> {
       );
       await dir.create(recursive: true);
       final ext = path.contains('.') ? path.substring(path.lastIndexOf('.')).toLowerCase() : '.png';
-      final copy = File([dir.path, 'social-${DateTime.now().microsecondsSinceEpoch}$ext'].join(Platform.pathSeparator));
+      final copy = File(
+        [dir.path, 'social-${DateTime.now().microsecondsSinceEpoch}$ext'].join(Platform.pathSeparator),
+      );
       await copy.writeAsBytes(bytes);
       image = copy.path;
       final ocr = await ref.read(ocrProvider.future);
@@ -223,7 +225,11 @@ class _SocialCheckPageState extends ConsumerState<SocialCheckPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(onPressed: _paste, icon: const Icon(Icons.content_paste), label: const Text('Paste')),
+              OutlinedButton.icon(
+                onPressed: _paste,
+                icon: const Icon(Icons.content_paste),
+                label: const Text('Paste'),
+              ),
               OutlinedButton.icon(
                 onPressed: busy ? null : _pickImage,
                 icon: const Icon(Icons.image_outlined),
@@ -344,7 +350,10 @@ class AdvertCheckView extends StatelessWidget {
                       Text(s.phone.isEmpty ? s.title : '${s.title}: ${s.phone}', style: t.titleSmall),
                       Text(s.body, style: t.bodySmall),
                       if (s.url.isNotEmpty)
-                        TextButton(onPressed: () => openLink(context, s.url), child: const Text('Open website')),
+                        TextButton(
+                          onPressed: () => openLink(context, s.url),
+                          child: const Text('Open website'),
+                        ),
                     ],
                   ),
                 ),
@@ -372,7 +381,8 @@ class SocialLeadsPage extends ConsumerWidget {
             key: const Key('social-new'),
             tooltip: 'Check an advert',
             icon: const Icon(Icons.add),
-            onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SocialCheckPage())),
+            onPressed: () =>
+                Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SocialCheckPage())),
           ),
         ],
       ),
@@ -421,8 +431,10 @@ class SocialLeadsPage extends ConsumerWidget {
                       trailing: l.verdictBand == null
                           ? null
                           : StatusPill(l.verdictBand!.band, status: _statusOf(l.verdictBand!)),
-                      onTap: () =>
-                          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SocialCheckPage(lead: l))),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(builder: (_) => SocialCheckPage(lead: l)),
+                      ),
                     ),
                 ],
               ),
@@ -465,6 +477,8 @@ class SocialLeadsPage extends ConsumerWidget {
       ),
     );
     if (ok != true || query.text.trim().isEmpty) return;
-    await ref.mutate((s) => s.book.setSocialSearches([...have, SocialSearch(name.text.trim(), query.text.trim())]));
+    await ref.mutate(
+      (s) => s.book.setSocialSearches([...have, SocialSearch(name.text.trim(), query.text.trim())]),
+    );
   }
 }

@@ -145,7 +145,9 @@ abstract final class FinderKeys {
 extension FinderAreas on CareerBook {
   /// The areas left out, or null when the person never set them.
   Future<List<String>?> excludeAreas() async {
-    final row = await (db.select(db.prefs)..where((p) => p.id.equals(FinderPrefs.excludeAreas))).getSingleOrNull();
+    final row = await (db.select(
+      db.prefs,
+    )..where((p) => p.id.equals(FinderPrefs.excludeAreas))).getSingleOrNull();
     if (row == null || row.deleted) return null;
     return strs(decodeList(row.value));
   }
@@ -241,7 +243,9 @@ class CareProvider {
 
   double get miles => near.first.miles;
 
-  Set<String> get activities => {for (final n in near) ...n.location.activities.split('|').where((a) => a.isNotEmpty)};
+  Set<String> get activities => {
+    for (final n in near) ...n.location.activities.split('|').where((a) => a.isNotEmpty),
+  };
 
   bool get nursing => activities.contains('Nursing care');
   bool get careHome => near.any((n) => n.location.careHome);
@@ -266,7 +270,8 @@ class CareProvider {
   }
 
   /// A search for its careers page in the person's browser.
-  String get careersSearch => 'https://duckduckgo.com/?q=${Uri.encodeQueryComponent('"$name" careers OR vacancies')}';
+  String get careersSearch =>
+      'https://duckduckgo.com/?q=${Uri.encodeQueryComponent('"$name" careers OR vacancies')}';
 }
 
 /// The providers among [locations] within [filter], nearest first. [home]
@@ -336,7 +341,8 @@ List<CareProvider> findCareProviders({
 /// locations in outcodes near home (asked of postcodes.io). Returns them,
 /// the postcode positions found, and how many active locations each of
 /// their providers runs anywhere.
-Future<({List<CqcLocation> locations, Map<String, PostcodePoint> points, Map<String, int> services})> nearbyLocations(
+Future<({List<CqcLocation> locations, Map<String, PostcodePoint> points, Map<String, int> services})>
+nearbyLocations(
   AppDatabase db,
   Postcodes postcodes, {
   required String homePostcode,
@@ -416,7 +422,9 @@ extension EmployerEnquiry on CareerBook {
     required String at,
   }) async {
     final who = '$employer (recruitment)';
-    final existing = await (db.select(db.careerContacts)..where((c) => c.name.equals(who) & c.deleted.not())).get();
+    final existing = await (db.select(
+      db.careerContacts,
+    )..where((c) => c.name.equals(who) & c.deleted.not())).get();
     var contactId = existing.firstOrNull?.id;
     if (contactId == null) {
       contactId = newId();

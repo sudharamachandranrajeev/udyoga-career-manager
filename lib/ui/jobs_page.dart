@@ -32,6 +32,7 @@ class JobsPage extends ConsumerStatefulWidget {
 class _JobsPageState extends ConsumerState<JobsPage> {
   var status = 'new';
   var byFit = true;
+
   /// Only jobs that fit the new-entrant track (domain/new_entrant.dart).
   var newEntrant = false;
   final search = TextEditingController();

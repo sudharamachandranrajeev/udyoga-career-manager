@@ -30,19 +30,22 @@ class EmployersPage extends ConsumerWidget {
         IconButton(
           tooltip: 'Job sites you watch',
           icon: const Icon(Icons.radar_outlined),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SiteWatchPage())),
+          onPressed: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SiteWatchPage())),
         ),
         IconButton(
           key: const Key('employers-care-finder'),
           tooltip: 'Care employers that can sponsor (UK)',
           icon: const Icon(Icons.health_and_safety_outlined),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CareFinderPage())),
+          onPressed: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CareFinderPage())),
         ),
         IconButton(
           key: const Key('employers-social-check'),
           tooltip: 'Check a social media advert',
           icon: const Icon(Icons.fact_check_outlined),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SocialLeadsPage())),
+          onPressed: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SocialLeadsPage())),
         ),
         IconButton(
           tooltip: 'Find employers near you',
@@ -101,7 +104,8 @@ class _EmployerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sources = sourceLines(e);
-    final open = jobs.where((j) => j.status != 'dismissed').toList()..sort((a, b) => b.found.compareTo(a.found));
+    final open = jobs.where((j) => j.status != 'dismissed').toList()
+      ..sort((a, b) => b.found.compareTo(a.found));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -124,7 +128,9 @@ class _EmployerView extends StatelessWidget {
               dense: true,
               leading: Icon(j.status == 'new' ? Icons.fiber_new_outlined : Icons.work_outline),
               title: Text(j.title),
-              subtitle: Text([j.location, 'found ${niceDate(j.found)}'].where((t) => t.isNotEmpty).join(' · ')),
+              subtitle: Text(
+                [j.location, 'found ${niceDate(j.found)}'].where((t) => t.isNotEmpty).join(' · '),
+              ),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => JobPage(j.id))),
             ),
       ],
@@ -255,7 +261,9 @@ class _DiscoveryState extends ConsumerState<_Discovery> {
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(profileProvider).value ?? const CandidateProfile();
-    final watched = {for (final e in ref.watch(watchedEmployersProvider).value ?? const <WatchedEmployer>[]) e.id};
+    final watched = {
+      for (final e in ref.watch(watchedEmployersProvider).value ?? const <WatchedEmployer>[]) e.id,
+    };
     final areas = p.targets.homeAreas;
     final found = _found;
     return ConstrainedBox(
@@ -318,7 +326,10 @@ class _DiscoveryState extends ConsumerState<_Discovery> {
             if (_error != null)
               Padding(padding: const EdgeInsets.only(top: 8), child: Text('Could not look: $_error.')),
             if (found != null && found.isEmpty)
-              const Padding(padding: EdgeInsets.only(top: 8), child: Text('None found near your home areas.')),
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('None found near your home areas.'),
+              ),
             if (found != null && found.isNotEmpty)
               Flexible(
                 child: ListView(

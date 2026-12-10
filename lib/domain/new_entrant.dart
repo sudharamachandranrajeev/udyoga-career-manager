@@ -61,6 +61,16 @@ NewEntrantFit newEntrantFit({
   final base = r?.newEntrantFloor ?? 33400;
   final floor = [base, ?t?.newEntrantFloor].reduce((a, b) => a > b ? a : b);
   return pay >= floor
-      ? NewEntrantFit(fits: true, soc: soc, floor: floor, why: '$soc, pay reaches the new-entrant floor of £$floor.')
-      : NewEntrantFit(fits: false, soc: soc, floor: floor, why: '$soc, pay is below the new-entrant floor of £$floor.');
+      ? NewEntrantFit(
+          fits: true,
+          soc: soc,
+          floor: floor,
+          why: '$soc, pay reaches the new-entrant floor of £$floor.',
+        )
+      : NewEntrantFit(
+          fits: false,
+          soc: soc,
+          floor: floor,
+          why: '$soc, pay is below the new-entrant floor of £$floor.',
+        );
 }

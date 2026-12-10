@@ -134,7 +134,11 @@ class PoliteFetcher {
     final r = await client
         .post(
           uri,
-          headers: {'user-agent': politeAgent, 'accept': 'application/json', 'content-type': 'application/json'},
+          headers: {
+            'user-agent': politeAgent,
+            'accept': 'application/json',
+            'content-type': 'application/json',
+          },
           body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 30));

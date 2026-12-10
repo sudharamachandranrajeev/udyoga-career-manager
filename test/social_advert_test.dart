@@ -21,25 +21,26 @@ const today = '2026-12-09';
 
 Set<String> ids(AdvertCheck c) => {for (final s in c.signs) s.id};
 
-CqcLocation loc(String provider, {String rating = 'Good', String website = '', String phone = ''}) => CqcLocation(
-  locationId: '1-000000001',
-  providerId: '1-100000001',
-  providerName: provider,
-  locationName: '$provider House',
-  town: 'Northtown',
-  postcode: 'ZZ1 1AA',
-  localAuthority: 'Northshire',
-  providerLocalAuthority: 'Northshire',
-  activities: 'Personal care',
-  rating: rating,
-  dormant: false,
-  careHome: true,
-  companiesHouse: '',
-  providerKey: cqcKey(provider),
-  locationKey: cqcKey('$provider House'),
-  website: website,
-  phone: phone,
-);
+CqcLocation loc(String provider, {String rating = 'Good', String website = '', String phone = ''}) =>
+    CqcLocation(
+      locationId: '1-000000001',
+      providerId: '1-100000001',
+      providerName: provider,
+      locationName: '$provider House',
+      town: 'Northtown',
+      postcode: 'ZZ1 1AA',
+      localAuthority: 'Northshire',
+      providerLocalAuthority: 'Northshire',
+      activities: 'Personal care',
+      rating: rating,
+      dormant: false,
+      careHome: true,
+      companiesHouse: '',
+      providerKey: cqcKey(provider),
+      locationKey: cqcKey('$provider House'),
+      website: website,
+      phone: phone,
+    );
 
 CqcMatch confirmed(String provider, {String website = '', String phone = ''}) => CqcMatch(
   kind: CqcMatchKind.provider,
@@ -70,7 +71,10 @@ void main() {
       expect(platformOf('https://www.instagram.com/p/x'), 'instagram');
       expect(platformOf('https://t.me/s/somechannel'), 'telegram');
       expect(platformOf('https://example.org'), 'other');
-      expect(advertHash('Care Assistant needed!!  Sponsorship.'), advertHash('care assistant needed sponsorship'));
+      expect(
+        advertHash('Care Assistant needed!!  Sponsorship.'),
+        advertHash('care assistant needed sponsorship'),
+      );
     });
 
     test('UK number ranges', () {
@@ -116,17 +120,30 @@ void main() {
 
     test('guaranteed visas, paper jobs, gift cards and overseas care visas', () {
       expect(ids(checkAdvert('100% visa guaranteed for all applicants.', today: today)), contains('C3'));
-      expect(ids(checkAdvert('Care assistants wanted. Visa sponsorship guaranteed.', today: today)), contains('C3'));
+      expect(
+        ids(checkAdvert('Care assistants wanted. Visa sponsorship guaranteed.', today: today)),
+        contains('C3'),
+      );
       expect(ids(checkAdvert('Your sponsorship is guaranteed.', today: today)), contains('C3'));
       expect(ids(checkAdvert('Payroll only, no work needed, just for visa.', today: today)), contains('C2'));
       expect(ids(checkAdvert('Pay by gift card to secure your place.', today: today)), contains('C4'));
       expect(
-        ids(checkAdvert('Care workers needed. Overseas applicants welcome, visa sponsorship provided.', today: today)),
+        ids(
+          checkAdvert(
+            'Care workers needed. Overseas applicants welcome, visa sponsorship provided.',
+            today: today,
+          ),
+        ),
         contains('C5'),
       );
       // Nurses can still come from abroad: no C5.
       expect(
-        ids(checkAdvert('Registered nurses. Overseas applicants welcome, visa sponsorship provided.', today: today)),
+        ids(
+          checkAdvert(
+            'Registered nurses. Overseas applicants welcome, visa sponsorship provided.',
+            today: today,
+          ),
+        ),
         isNot(contains('C5')),
       );
     });

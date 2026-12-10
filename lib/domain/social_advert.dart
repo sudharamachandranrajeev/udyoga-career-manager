@@ -58,7 +58,10 @@ const _register = SignSource(
   'https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers',
 );
 const _cqc = SignSource('Care Quality Commission register', 'https://www.cqc.org.uk/search/services');
-const _companies = SignSource('Companies House', 'https://find-and-update.company-information.service.gov.uk/');
+const _companies = SignSource(
+  'Companies House',
+  'https://find-and-update.company-information.service.gov.uk/',
+);
 const _ofcom = SignSource(
   'Ofcom: 070 personal numbers are often misused',
   'https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/review-070-number-range',
@@ -244,7 +247,8 @@ class AdvertCheck {
       if (verdict == AdvertVerdict.doNotPay) _platform,
       if (verdict == AdvertVerdict.doNotPay || verdict == AdvertVerdict.highRisk) reportFraud,
       if (ids.contains('C1')) _immigrationCrime,
-      if (ids.intersection(const {'C1', 'C4', 'H1', 'H2', 'H3', 'H12'}).isNotEmpty || verdict == AdvertVerdict.highRisk)
+      if (ids.intersection(const {'C1', 'C4', 'H1', 'H2', 'H3', 'H12'}).isNotEmpty ||
+          verdict == AdvertVerdict.highRisk)
         fairWorkAgency,
       modernSlaveryHelpline,
       if (verdict != AdvertVerdict.doNotPay) _adviser,
@@ -297,14 +301,23 @@ final _orgName = RegExp(
   r'(?:Ltd|Limited|LLP|CIC|Care Homes?|Homecare|Home Care|Healthcare|Care Services|Care Group|Nursing Homes?|Care Ltd))\b',
 );
 const _messagingHosts = ['wa.me', 'chat.whatsapp.com', 'whatsapp.com', 't.me', 'telegram.me'];
-const _socialHosts = ['facebook.com', 'fb.com', 'instagram.com', 'tiktok.com', 'linkedin.com', ..._messagingHosts];
+const _socialHosts = [
+  'facebook.com',
+  'fb.com',
+  'instagram.com',
+  'tiktok.com',
+  'linkedin.com',
+  ..._messagingHosts,
+];
 
-String _host(String url) => (Uri.tryParse(url.startsWith('http') ? url : 'https://$url')?.host ?? '').toLowerCase();
+String _host(String url) =>
+    (Uri.tryParse(url.startsWith('http') ? url : 'https://$url')?.host ?? '').toLowerCase();
 
 bool _hostIs(String host, String rule) => host == rule || host.endsWith('.$rule');
 
 AdvertFacts extractFacts(String text) {
-  final urls = {for (final m in _url.allMatches(text)) m[0]!.replaceFirst(RegExp(r'[.,;:!?]+$'), '')}.toList();
+  final urls = {for (final m in _url.allMatches(text)) m[0]!.replaceFirst(RegExp(r'[.,;:!?]+$'), '')}
+      .toList();
   return AdvertFacts(
     emails: {for (final m in _email.allMatches(text)) m[0]!.toLowerCase()}.toList(),
     phones: {for (final m in _phone.allMatches(text)) m[0]!.trim()}.toList(),
@@ -314,7 +327,10 @@ AdvertFacts extractFacts(String text) {
         if (_messagingHosts.any((h) => _hostIs(_host(u), h))) u,
       if (RegExp(r'\bwhats\s?app\b', caseSensitive: false).hasMatch(text)) 'WhatsApp',
       if (RegExp(r'\btelegram\b', caseSensitive: false).hasMatch(text)) 'Telegram',
-      if (RegExp(r'\b(?:dm|inbox) (?:me|us)\b|\bsend (?:me |us )?a dm\b', caseSensitive: false).hasMatch(text))
+      if (RegExp(
+        r'\b(?:dm|inbox) (?:me|us)\b|\bsend (?:me |us )?a dm\b',
+        caseSensitive: false,
+      ).hasMatch(text))
         'a direct message',
     ],
     cqcIds: {for (final m in _cqcId.allMatches(text)) m[0]!}.toList(),
@@ -354,7 +370,17 @@ String advertHash(String text) =>
 // ---- phone numbers ----
 
 /// UK number types that matter for the check (Ofcom's numbering plan).
-enum PhoneKind { mobile, personal, pager, premium, geographic, nonGeographic, freephone, international, unknown }
+enum PhoneKind {
+  mobile,
+  personal,
+  pager,
+  premium,
+  geographic,
+  nonGeographic,
+  freephone,
+  international,
+  unknown,
+}
 
 /// The kind of [raw] by its UK number range: 070 personal numbers and 076
 /// pagers (07624 is an Isle of Man mobile), 09 and 0871-0873 premium,
@@ -410,7 +436,9 @@ final _careAdvert = _r(
   r'\b(?:care|support)\s+(?:workers?|assistants?)\b|\bhome\s+carers?\b|\bcarers?\b|\bdomiciliary\b|\bcare\s*givers?\b|\bsenior carers?\b',
 );
 
-final _sponsorWord = _r(r'\b(?:cos|certificates? of sponsorship|sponsor(?:ship|ed|s)?|visas?|work permits?)\b');
+final _sponsorWord = _r(
+  r'\b(?:cos|certificates? of sponsorship|sponsor(?:ship|ed|s)?|visas?|work permits?)\b',
+);
 final _negated = _r(
   r'\b(?:never|not|no|don.?t|do not|won.?t|will not|without)\b[^.!?\n]{0,30}\b(?:charge|fee|fees|pay|payment|cost)|free of charge|no (?:hidden )?fees?',
 );
@@ -453,9 +481,18 @@ String? _find(List<String> sentences, RegExp re, {RegExp? unless}) {
 List<AdvertSign> textSigns(String text, AdvertFacts f, {double? hourFloor, int yearFloor = 25000}) {
   final ss = _sentences(text);
   final out = <AdvertSign>[];
-  void add(String id, String label, SignLevel level, int weight, String? evidence, [SignSource source = _advert]) {
+  void add(
+    String id,
+    String label,
+    SignLevel level,
+    int weight,
+    String? evidence, [
+    SignSource source = _advert,
+  ]) {
     if (evidence != null) {
-      out.add(AdvertSign(id: id, label: label, level: level, weight: weight, evidence: evidence, source: source));
+      out.add(
+        AdvertSign(id: id, label: label, level: level, weight: weight, evidence: evidence, source: source),
+      );
     }
   }
 
@@ -513,7 +550,10 @@ List<AdvertSign> textSigns(String text, AdvertFacts f, {double? hourFloor, int y
       'Offers a new care worker visa to people outside the UK (closed since 22 July 2025)',
       SignLevel.stop,
       0,
-      ss.where((s) => abroad.hasMatch(s) && (_sponsorWord.hasMatch(s) || claimsSponsor)).map(_clip).firstOrNull,
+      ss
+          .where((s) => abroad.hasMatch(s) && (_sponsorWord.hasMatch(s) || claimsSponsor))
+          .map(_clip)
+          .firstOrNull,
       _rules,
     );
   }
@@ -662,7 +702,10 @@ List<AdvertSign> textSigns(String text, AdvertFacts f, {double? hourFloor, int y
     'An offer without an interview, or "no experience, visa included"',
     SignLevel.medium,
     15,
-    _find(ss, _r(r'\bno interview\b|\bwithout (?:an )?interview\b|\bdirect offer\b|\bno experience needed,? visa\b')),
+    _find(
+      ss,
+      _r(r'\bno interview\b|\bwithout (?:an )?interview\b|\bdirect offer\b|\bno experience needed,? visa\b'),
+    ),
     _dhsc,
   );
   add(
@@ -691,7 +734,10 @@ List<AdvertSign> textSigns(String text, AdvertFacts f, {double? hourFloor, int y
     'English test shortcuts',
     SignLevel.low,
     10,
-    _find(ss, _r(r'\bielts without (?:exam|test)\b|\b(?:b1|b2|english) certificate guaranteed\b|\bno english test\b')),
+    _find(
+      ss,
+      _r(r'\bielts without (?:exam|test)\b|\b(?:b1|b2|english) certificate guaranteed\b|\bno english test\b'),
+    ),
     _dhsc,
   );
   if (RegExp(r'\bNHS\b').hasMatch(text) && !f.urls.any(officialSite)) {
@@ -705,7 +751,10 @@ List<AdvertSign> textSigns(String text, AdvertFacts f, {double? hourFloor, int y
       'Says it never charges for sponsorship (scammers copy this line too)',
       SignLevel.positive,
       -5,
-      _find(ss, _r(r'\bnever (?:charge|ask for (?:any )?(?:money|payment|fees?))\b|\bno fees?\b|\bfree of charge\b')),
+      _find(
+        ss,
+        _r(r'\bnever (?:charge|ask for (?:any )?(?:money|payment|fees?))\b|\bno fees?\b|\bfree of charge\b'),
+      ),
     );
   }
   return out;
@@ -919,7 +968,8 @@ List<AdvertSign> registerSigns(String text, AdvertFacts f, AdvertLookups l, {req
         label: 'A-rated sponsor, registered with CQC for care, rated Good or Outstanding',
         level: SignLevel.positive,
         weight: -20,
-        evidence: '${s.name} is an A-rated licensed sponsor and CQC-registered for care (rated ${c.ratingText}).',
+        evidence:
+            '${s.name} is an A-rated licensed sponsor and CQC-registered for care (rated ${c.ratingText}).',
         source: _register,
       ),
     );
@@ -1038,7 +1088,10 @@ Future<AdvertLookups> lookupAdvert(
       }
     }
     if (name.isNotEmpty) {
-      final area = await cqc.areaOf([...f.postcodes.map((p) => p.split(' ').first), if (sponsor != null) sponsor.town]);
+      final area = await cqc.areaOf([
+        ...f.postcodes.map((p) => p.split(' ').first),
+        if (sponsor != null) sponsor.town,
+      ]);
       match = await matchCqc(cqc, sponsor?.name ?? name, area);
     }
   }
@@ -1100,7 +1153,9 @@ class SocialLead {
   AdvertVerdict? get verdictBand => AdvertVerdict.parse(verdict);
 
   /// The signs of the last check.
-  List<AdvertSign> get signs => [for (final s in objs(decodeObject(evidence)['signs'])) AdvertSign.fromJson(s)];
+  List<AdvertSign> get signs => [
+    for (final s in objs(decodeObject(evidence)['signs'])) AdvertSign.fromJson(s),
+  ];
 
   /// The day of the last check, or ''.
   String get checkedOn => str(decodeObject(evidence)['checkedOn']);
@@ -1190,7 +1245,9 @@ extension SocialLeads on CareerBook {
       ),
       id,
     );
-    return SocialLead.fromRow((await (db.select(db.careerSocialLeads)..where((s) => s.id.equals(id))).getSingle()));
+    return SocialLead.fromRow(
+      (await (db.select(db.careerSocialLeads)..where((s) => s.id.equals(id))).getSingle()),
+    );
   }
 
   Future<void> removeSocialLead(String id) => remove(db.careerSocialLeads, id);

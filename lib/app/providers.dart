@@ -402,7 +402,8 @@ final channelSendersProvider = Provider<List<ChannelSender>>((ref) {
   final service = ref.watch(mailServiceProvider);
   final bluesky = ref.watch(blueskyAccountProvider).value;
   return [
-    for (final a in ref.watch(mailAccountsProvider).value ?? const <ChannelAccount>[]) EmailSender(service, a),
+    for (final a in ref.watch(mailAccountsProvider).value ?? const <ChannelAccount>[])
+      EmailSender(service, a),
     if (bluesky != null && bluesky.dms) BlueskySender(ref.watch(blueskyProvider), bluesky),
   ];
 });
@@ -657,7 +658,11 @@ final sponsorStoreProvider = FutureProvider<SponsorStore?>((ref) async {
   final s = ref.watch(sessionProvider);
   try {
     final dir = await getApplicationSupportDirectory();
-    return SponsorStore(Directory('${dir.path}${Platform.pathSeparator}sponsors'), ref.watch(httpClientProvider), s.db);
+    return SponsorStore(
+      Directory('${dir.path}${Platform.pathSeparator}sponsors'),
+      ref.watch(httpClientProvider),
+      s.db,
+    );
   } on Object {
     return null;
   }

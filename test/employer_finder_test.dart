@@ -158,7 +158,12 @@ void main() {
       ),
       loc('4', 'Far Away Care Ltd', postcode: 'ZZ4 4DD'),
       loc('5', 'Unlicensed Care Ltd', postcode: 'ZZ1 1AA', rating: 'Requires improvement'),
-      loc('6', 'Clinic Only Ltd', postcode: 'ZZ1 1AA', activities: 'Treatment of disease, disorder or injury'),
+      loc(
+        '6',
+        'Clinic Only Ltd',
+        postcode: 'ZZ1 1AA',
+        activities: 'Treatment of disease, disorder or injury',
+      ),
       loc('7', 'Bright Meadow Care Ltd', pid: 'P1', postcode: 'ZZ5 5EE', la: 'Southshire'),
     ];
     final points = {
@@ -382,7 +387,10 @@ void main() {
           ],
         },
       });
-      expect([for (final t in s.todos) '${t.due} ${t.title}'], ['2027-01-15 English test', '2027-03-01 Course starts']);
+      expect(
+        [for (final t in s.todos) '${t.due} ${t.title}'],
+        ['2027-01-15 English test', '2027-03-01 Course starts'],
+      );
       await CareerFile(book).apply(s, today: '2026-12-09');
       final todos = await book.todos();
       expect(todos.map((t) => t.target), containsAll(['2027-01-15', '2027-03-01']));
@@ -397,10 +405,16 @@ void main() {
       expect(dev.floor, greaterThan(33400));
       expect(newEntrantFit(title: 'Software developer', salaryMin: 40000, rules: rules).fits, isTrue);
       expect(newEntrantFit(title: 'Software developer', salaryMin: 30000, rules: rules).fits, isFalse);
-      expect(newEntrantFit(title: 'Software developer', salaryMin: 30000, salaryMax: 40000, rules: rules).fits, isTrue);
+      expect(
+        newEntrantFit(title: 'Software developer', salaryMin: 30000, salaryMax: 40000, rules: rules).fits,
+        isTrue,
+      );
       expect(newEntrantFit(title: 'Software developer', rules: rules).why, contains('no yearly pay'));
       expect(newEntrantFit(title: 'Care worker', salaryMin: 40000, rules: rules).fits, isFalse);
-      expect(newEntrantFit(title: 'Software developer', salaryMin: 50000, country: 'IE', rules: rules).fits, isFalse);
+      expect(
+        newEntrantFit(title: 'Software developer', salaryMin: 50000, country: 'IE', rules: rules).fits,
+        isFalse,
+      );
     });
 
     test('a saved search can keep only new-entrant jobs', () async {

@@ -869,9 +869,14 @@ class _ComposerState extends ConsumerState<Composer> {
     // A draft kept for this thread (an employer enquiry, say) waits in the
     // box for the person to check and send.
     final id = widget.row.thread.id;
-    ref.read(sessionProvider).book.keptDraftFor(id).then((d) {
-      if (mounted && d.isNotEmpty && text.text.isEmpty) setState(() => text.text = d);
-    }).catchError((_) {});
+    ref
+        .read(sessionProvider)
+        .book
+        .keptDraftFor(id)
+        .then((d) {
+          if (mounted && d.isNotEmpty && text.text.isEmpty) setState(() => text.text = d);
+        })
+        .catchError((_) {});
   }
 
   @override

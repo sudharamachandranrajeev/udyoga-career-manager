@@ -176,7 +176,11 @@ Future<List<CqcLocation>> readHsca(Stream<List<String>> rows) async {
         careHome: cell('Care home?').toUpperCase() == 'Y',
         companiesHouse: cell('Provider Companies House Number'),
         website: anyCell(const ['Location Web Address', 'Location Website', 'Provider Web Address']),
-        phone: anyCell(const ['Location Telephone Number', 'Location Phone Number', 'Provider Telephone Number']),
+        phone: anyCell(const [
+          'Location Telephone Number',
+          'Location Phone Number',
+          'Provider Telephone Number',
+        ]),
         latitude: double.tryParse(anyCell(const ['Location Latitude', 'Latitude'])),
         longitude: double.tryParse(anyCell(const ['Location Longitude', 'Longitude'])),
         providerKey: cqcKey(providerName),
