@@ -92,15 +92,17 @@ jobs:
           UDYOGA_KEY_ALIAS: ${{ secrets.UDYOGA_KEY_ALIAS }}
           UDYOGA_KEY_PASSWORD: ${{ secrets.UDYOGA_KEY_PASSWORD }}
           UDYOGA_VERSION: ${{ needs.version.outputs.version }}
+          BUILD_NAME: ${{ needs.version.outputs.name }}
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
         run: |
           # One APK per ABI keeps each download small (the speech engines are
           # native). The 64-bit ARM one keeps the plain -android.apk name, which
           # older Udyoga versions' updaters look for.
           flutter build apk --release --split-per-abi \
-            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.build }} \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UDYOGA_VERSION="$UDYOGA_VERSION"
           mkdir -p dist
-          v=${{ needs.version.outputs.version }}
+          v="$UDYOGA_VERSION"
           out=build/app/outputs/flutter-apk
           cp "$out/app-arm64-v8a-release.apk" "dist/Udyoga-$v-android.apk"
           cp "$out/app-armeabi-v7a-release.apk" "dist/Udyoga-$v-android-armeabi-v7a.apk"
@@ -126,9 +128,11 @@ jobs:
       - name: Build
         env:
           UDYOGA_VERSION: ${{ needs.version.outputs.version }}
+          BUILD_NAME: ${{ needs.version.outputs.name }}
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
         run: |
           flutter build windows --release \
-            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.build }} \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UDYOGA_VERSION="$UDYOGA_VERSION"
       - name: Bundle the Visual C++ runtime
         run: |
@@ -140,18 +144,22 @@ jobs:
           ls "$release"
       - name: Portable zip
         shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path build\windows\x64\runner\Release\* `
-            -DestinationPath dist\Udyoga-${{ needs.version.outputs.version }}-windows-x64-portable.zip
+            -DestinationPath "dist\Udyoga-$($env:VERSION)-windows-x64-portable.zip"
       - name: Installer
         shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
             if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
             $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6"
           }
-          iscc /Qp /DAppVersion=${{ needs.version.outputs.version }} windows\installer\udyoga.iss
+          iscc /Qp "/DAppVersion=$($env:VERSION)" windows\installer\udyoga.iss
           Copy-Item build\installer\*.exe dist\
       - name: Install, start and uninstall
         shell: pwsh
@@ -203,13 +211,17 @@ jobs:
       - name: Build
         env:
           UDYOGA_VERSION: ${{ needs.version.outputs.version }}
+          BUILD_NAME: ${{ needs.version.outputs.name }}
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
         run: |
           flutter build linux --release \
-            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.build }} \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UDYOGA_VERSION="$UDYOGA_VERSION"
       - name: Tarball
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version=${{ needs.version.outputs.version }}
+          version="$VERSION"
           dir="udyoga-$version-linux-x64"
           mkdir -p dist "$dir"
           cp -r build/linux/x64/release/bundle/. "$dir/"
@@ -353,6 +365,19 @@ jobs:
             exit 1
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - name: The pinned commit is on brahma-life-suite main
+        # A commit pushed to a fork can be fetched through the parent's name
+        # ("imposter commit"), so the signer is built only from a commit that
+        # main already holds.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ steps.core.outputs.ref }}
+        run: |
+          status=$(gh api "repos/sudharamachandranrajeev/brahma-life-suite/compare/main...$REF" --jq .status)
+          if [[ $status != behind && $status != identical ]]; then
+            echo "::error::brahma_core $REF is not on brahma-life-suite main (compare: $status)"
+            exit 1
+          fi
       # The signer from that commit: a standalone package that needs
       # cryptography only, every package pinned by hash in its pubspec.lock.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -433,8 +458,10 @@ jobs:
           name: signed-release
           path: dist
       - name: Release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version=${{ needs.version.outputs.version }}
+          version="$VERSION"
           # The CHANGELOG section for this version.
           awk -v v="$version" '$0 ~ "^## " {p = index($0, v) > 0; next} p' CHANGELOG.md > notes.md
           [[ -s notes.md ]] || echo "Udyoga $version" > notes.md
