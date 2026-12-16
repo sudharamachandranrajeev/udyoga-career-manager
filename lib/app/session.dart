@@ -2,9 +2,16 @@ import 'package:brahma_core/brahma_core.dart' hide Release, UpdateException, che
 
 import '../db/database.dart';
 import '../domain/book.dart';
+import 'update_keys.dart';
 
-/// Udyoga in Brahma's terms: the app's id, name and Android package.
-const udyogaIdentity = AppIdentity(id: 'udyoga', name: 'Udyoga', androidPackage: 'dev.brahma.udyoga');
+/// Udyoga in Brahma's terms: the app's id, name and Android package, and the
+/// keys its updates must be signed with (the updater in main() uses them).
+const udyogaIdentity = AppIdentity(
+  id: 'udyoga',
+  name: 'Udyoga',
+  androidPackage: 'dev.brahma.udyoga',
+  updateKeys: updateKeys,
+);
 
 /// Everything a running app needs: keys, the encrypted database and the
 /// career book on top of it. Opened once at start-up.

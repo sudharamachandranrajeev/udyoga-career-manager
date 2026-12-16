@@ -173,10 +173,17 @@ Map<String, String> parseChecksums(String text) => {
 
 /// Finds, downloads, checks and installs a newer Udyoga from the GitHub
 /// releases the release workflow publishes. Nothing is installed unless it
-/// matches the release's SHA256SUMS.txt.
+/// matches the release's SHA256SUMS.txt, and, when [keys] holds any key,
+/// unless SHA256SUMS.txt is signed by one of them (SHA256SUMS.txt.sig).
 class Updater {
-  Updater(this._http, {required this.current, required this.os, required this.dir, String? abi})
-    : abi = abi ?? androidAbi();
+  Updater(
+    this._http, {
+    required this.current,
+    required this.os,
+    required this.dir,
+    required this.keys,
+    String? abi,
+  }) : abi = abi ?? androidAbi();
 
   final http.Client _http;
 
@@ -191,6 +198,10 @@ class Updater {
 
   /// The Android ABI whose APK to fetch (see [Release.installerFor]).
   final String abi;
+
+  /// Base64 Ed25519 public keys a release's SHA256SUMS.txt must be signed
+  /// by (lib/app/update_keys.dart). Empty: checksums are trusted unsigned.
+  final List<String> keys;
 
   static const _agent = {'user-agent': 'Udyoga'};
 
@@ -240,7 +251,9 @@ class Updater {
         'Udyoga ${release.version} publishes no checksums, so it is not installed from here.',
       );
     }
-    final expected = parseChecksums(utf8.decode(await _get(sums.url)))[asset.name];
+    final sumsBody = await _get(sums.url);
+    await _checkSigned(release, sumsBody);
+    final expected = parseChecksums(utf8.decode(sumsBody))[asset.name];
     if (expected == null) throw UpdateException('${asset.name} is missing from the release checksums.');
 
     await dir.create(recursive: true);
@@ -272,6 +285,17 @@ class Updater {
       throw UpdateException('The download did not match its checksum, so it was not installed.');
     }
     return part.rename(file.path);
+  }
+
+  /// Throws unless [sums] (the exact bytes of SHA256SUMS.txt) carries a valid
+  /// signature by one of [keys]. No keys: nothing to check.
+  Future<void> _checkSigned(Release release, List<int> sums) async {
+    if (keys.isEmpty) return;
+    final sig = release.assets[checksumsSignatureName];
+    final text = sig == null ? null : utf8.decode(await _get(sig.url), allowMalformed: true);
+    if (text == null || !await checksumsSignedBy(sums, text, keys)) {
+      throw UpdateException(unsignedUpdateMessage('Udyoga'));
+    }
   }
 
   /// Installs a checked [file]. Android opens its installer, Windows runs the
