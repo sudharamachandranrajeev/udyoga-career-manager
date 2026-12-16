@@ -331,21 +331,47 @@ jobs:
           test ! -e home/.local/lib/udyoga
           test -s "$db"
 
-  publish:
+  sign:
+    name: Sign the checksums
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [version, android, android-smoke, windows, linux, linux-smoke]
     runs-on: ubuntu-latest
+    # A read-only token, not kept on disk. The signing key is in scope for
+    # one step, which runs only the signer compiled before it.
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Dart, for brahma_core's sign_checksums tool.
+        with:
+          persist-credentials: false
+      - name: The brahma_core commit this app pins
+        id: core
+        run: |
+          ref=$(awk '/^  brahma_core:$/ {f = 1} f && /^    source:/ {exit} f && /resolved-ref:/ {gsub(/"/, "", $2); print $2; exit}' pubspec.lock)
+          if [[ ! $ref =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::No brahma_core commit in pubspec.lock"
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      # The signer from that commit: a standalone package that needs
+      # cryptography only, every package pinned by hash in its pubspec.lock.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sudharamachandranrajeev/brahma-life-suite
+          ref: ${{ steps.core.outputs.ref }}
+          path: brahma
+          sparse-checkout: core/tool/signer
+          persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter pub get
+          cache: false
+      - name: Build the signer (the key is not in scope yet)
+        working-directory: brahma/core/tool/signer
+        run: |
+          dart pub get --enforce-lockfile
+          dart compile exe bin/signer.dart -o "$RUNNER_TEMP/signer"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android
@@ -362,23 +388,50 @@ jobs:
         run: |
           cd dist
           sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
       - name: Sign the checksums
         # The in-app updater refuses a release without a valid signature, so
         # none is published unsigned. The key is passed by env only and never
-        # printed (GitHub also masks it).
+        # printed (GitHub also masks it). The signer adds "# app:" and
+        # "# version:" lines to SHA256SUMS.txt, then signs the whole file.
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           if [[ -z $UPDATE_SIGNING_KEY ]]; then
             echo "::error::No UPDATE_SIGNING_KEY secret: refusing to publish a release Udyoga's updater would refuse"
             exit 1
           fi
-          dart run brahma_core:sign_checksums --sign dist/SHA256SUMS.txt
+          "$RUNNER_TEMP/signer" --sign dist/SHA256SUMS.txt --app udyoga --version "$VERSION"
       - name: Check the signature against the app's built-in key
         # Fails when the secret does not match lib/app/update_keys.dart (or
         # that file still holds the placeholder), before anything is published.
-        run: dart run brahma_core:sign_checksums --verify dist/SHA256SUMS.txt --keys-from lib/app/update_keys.dart
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          "$RUNNER_TEMP/signer" --verify dist/SHA256SUMS.txt --app udyoga --version "$VERSION" \
+            --keys-from lib/app/update_keys.dart
+          cat dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, sign]
+    runs-on: ubuntu-latest
+    # Writes the release from the signed files; runs no package or build code.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: dist
       - name: Release notes
         run: |
           version=${{ needs.version.outputs.version }}
