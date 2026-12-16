@@ -141,8 +141,8 @@ packages:
     dependency: "direct main"
     description:
       path: core
-      ref: 0ae4eee6be1e67fe90544a4c606cb2625fae4ca5
-      resolved-ref: 0ae4eee6be1e67fe90544a4c606cb2625fae4ca5
+      ref: 2e07c9ef7c2972bccfaab44846fb1e43a85ddac2
+      resolved-ref: 2e07c9ef7c2972bccfaab44846fb1e43a85ddac2
       url: "https://github.com/sudharamachandranrajeev/brahma-life-suite.git"
     source: git
     version: "0.1.0"

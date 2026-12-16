@@ -11,10 +11,8 @@
 /// signer reads strictly: keep exactly one such declaration, in this form,
 /// with single-quoted keys only.
 ///
-/// PLACEHOLDER: the real public key is added by the maintainer before the
-/// next release. Until then this build refuses every update, the release
-/// workflow's signature check fails, and the test that every key decodes to
-/// 32 bytes is skipped. To make Udyoga's key pair, in a checkout of
+/// The key below was made on 2026-12-16; its seed is the UPDATE_SIGNING_KEY
+/// secret and an offline copy. To make Udyoga's key pair, in a checkout of
 /// brahma-life-suite, with the seed file outside any git folder:
 ///
 /// ```
@@ -28,4 +26,4 @@
 ///
 /// A new key goes next to the old one: ship a release that knows both,
 /// then sign with the new one, and drop the old key in a later release.
-const updateKeys = <String>['PLACEHOLDER-real-public-key-added-by-the-maintainer-before-release'];
+const updateKeys = <String>['TXQL5VLWc6KpoI7OxPSJrSxKqK5ObIGp4aKjDD5T5hw='];
