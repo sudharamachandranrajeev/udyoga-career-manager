@@ -9,6 +9,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:udyoga/app/providers.dart';
 import 'package:udyoga/app/security_checks.dart';
+import 'package:udyoga/app/session.dart';
+import 'package:udyoga/app/update_keys.dart';
 import 'package:udyoga/db/database.dart';
 import 'package:udyoga/domain/book.dart';
 import 'package:udyoga/domain/calendar.dart';
@@ -402,7 +404,7 @@ void main() {
         ),
       );
       Updater u(String os, String current) =>
-          Updater(client, current: current, os: os, dir: Directory.systemTemp);
+          Updater(client, current: current, os: os, dir: Directory.systemTemp, keys: const []);
       expect((await u('linux', '0.2.0').check())?.version, '0.3.0');
       expect(await u('linux', '0.3.0').check(), isNull);
       expect(await u('windows', '0.2.0').check(), isNull);
@@ -440,7 +442,7 @@ void main() {
               ? http.Response('$sum  Udyoga-x-linux-x64.tar.gz\n', 200)
               : http.Response.bytes(data, 200),
         );
-        final u = Updater(client, current: '0.1.0', os: 'linux', dir: dir);
+        final u = Updater(client, current: '0.1.0', os: 'linux', dir: dir, keys: const []);
         final download = u.download(Release.fromJson(release('v0.3.0')));
         if (ok) {
           expect(await (await download).readAsBytes(), data);
@@ -449,6 +451,145 @@ void main() {
           expect(dir.listSync().where((f) => f.path.endsWith('.part')), isEmpty);
         }
       }
+    });
+
+    group('signed checksums', () {
+      const name = 'Udyoga-0.3.0-linux-x64.tar.gz';
+      final data = utf8.encode('tarball');
+      final lines = '${sha256.convert(data)}  $name\n';
+      // As the release signer writes it: the signed lines, then sha256sum's.
+      final sums = '${signedChecksumsHeader('udyoga', '0.3.0')}$lines';
+      late Directory dir;
+      late ({String seed, String publicKey}) a, b;
+      setUpAll(() async {
+        // Test keys, made here and thrown away; no real key is in the repo.
+        a = await newUpdateKeyPair();
+        b = await newUpdateKeyPair();
+      });
+      setUp(() async => dir = await Directory.systemTemp.createTemp('udyoga-signed'));
+      tearDown(() => dir.delete(recursive: true));
+
+      Future<String> signedBy(({String seed, String publicKey}) k, [String? text]) =>
+          signChecksums(utf8.encode(text ?? sums), base64.decode(k.seed));
+
+      /// Downloads release v0.3.0 holding [installer], serving [served] as
+      /// SHA256SUMS.txt and [sig] as SHA256SUMS.txt.sig (null: the release
+      /// has none). Every URL fetched is added to [requested].
+      Future<File> fetch(
+        List<String> keys, {
+        String? sig,
+        String? served,
+        String installer = name,
+        List<String>? requested,
+      }) {
+        final client = MockClient((r) async {
+          requested?.add('${r.url}');
+          if (r.url.path.endsWith(checksumsSignatureName)) {
+            return http.Response(sig ?? '', sig == null ? 404 : 200);
+          }
+          if (r.url.path.endsWith(checksumsName)) return http.Response(served ?? sums, 200);
+          return http.Response.bytes(data, 200);
+        });
+        final release = Release.fromJson({
+          'tag_name': 'v0.3.0',
+          'assets': [
+            for (final n in [installer, checksumsName, if (sig != null) checksumsSignatureName])
+              {'name': n, 'browser_download_url': 'https://dl.example/$n', 'size': 4},
+          ],
+        });
+        return Updater(client, current: '0.1.0', os: 'linux', dir: dir, keys: keys).download(release);
+      }
+
+      Matcher refusedWith(String message) =>
+          throwsA(isA<UpdateException>().having((e) => e.message, 'message', message));
+      final unsigned = refusedWith(
+        'This update is not signed by Udyoga\'s publisher, so it was not installed.',
+      );
+      final mismatched = refusedWith(
+        'This update\'s signed details do not match Udyoga 0.3.0, so it was not installed.',
+      );
+
+      /// Refused with [why], before the installer is ever requested, and
+      /// nothing is left behind.
+      Future<void> refuses(
+        Matcher why, {
+        String? sig,
+        String? served,
+        List<String>? keys,
+        String installer = name,
+      }) async {
+        final requested = <String>[];
+        await expectLater(
+          fetch(keys ?? [a.publicKey], sig: sig, served: served, installer: installer, requested: requested),
+          why,
+        );
+        expect(requested, isNot(contains('https://dl.example/$installer')));
+        expect(dir.listSync(), isEmpty);
+      }
+
+      test('a valid signature passes, by either of two keys', () async {
+        expect(await (await fetch([a.publicKey], sig: await signedBy(a))).readAsBytes(), data);
+        expect(await (await fetch([a.publicKey, b.publicKey], sig: await signedBy(b))).readAsBytes(), data);
+      });
+
+      test('tampered checksums, another key or no signature are refused', () async {
+        await refuses(
+          unsigned,
+          sig: await signedBy(a),
+          served: sums.replaceAll(lines, '${'0' * 64}  $name\n'),
+        );
+        await refuses(unsigned, sig: await signedBy(b));
+        await refuses(unsigned);
+        await refuses(unsigned, sig: 'garbage');
+        await refuses(unsigned, sig: await signedBy(a), keys: ['PLACEHOLDER-real-public-key']);
+      });
+
+      test('the signature covers the exact bytes: CRLF line endings are other bytes', () async {
+        final crlf = sums.replaceAll('\n', '\r\n');
+        // Signed with LF, served with CRLF (or the other way round): refused.
+        await refuses(unsigned, sig: await signedBy(a), served: crlf);
+        await refuses(unsigned, sig: await signedBy(a, crlf));
+        // Signed and served as the same CRLF bytes: accepted.
+        final file = await fetch([a.publicKey], sig: await signedBy(a, crlf), served: crlf);
+        expect(await file.readAsBytes(), data);
+      });
+
+      test('checksums signed for another version or app are refused (replay, downgrade)', () async {
+        final old = '${signedChecksumsHeader('udyoga', '0.2.0')}$lines';
+        await refuses(mismatched, sig: await signedBy(a, old), served: old);
+        final other = '${signedChecksumsHeader('vidya', '0.3.0')}$lines';
+        await refuses(mismatched, sig: await signedBy(a, other), served: other);
+        await refuses(mismatched, sig: await signedBy(a, lines), served: lines);
+      });
+
+      test('an installer whose name lacks -<version>- is refused', () async {
+        const odd = 'Udyoga-x-linux-x64.tar.gz';
+        final text = '${signedChecksumsHeader('udyoga', '0.3.0')}${sha256.convert(data)}  $odd\n';
+        await refuses(mismatched, sig: await signedBy(a, text), served: text, installer: odd);
+      });
+
+      test('no keys: checksums are trusted unsigned, as before', () async {
+        expect(await (await fetch(const [], served: lines)).readAsBytes(), data);
+      });
+
+      test('the app is built with update keys, for its own app id', () {
+        expect(udyogaIdentity.updateKeys, isNotEmpty);
+        expect(Updater.appId, udyogaIdentity.id);
+      });
+
+      // Skipped while lib/app/update_keys.dart holds the placeholder; once
+      // the maintainer adds the real key, every key must be a real one.
+      test(
+        'every shipped update key is a base64 32-byte Ed25519 public key',
+        () {
+          for (final key in updateKeys) {
+            expect(decodeFixedBase64(key, 32), isNotNull, reason: key);
+          }
+        },
+        skip: updateKeys.any((k) => k.startsWith('PLACEHOLDER'))
+            ? 'lib/app/update_keys.dart still holds the placeholder key'
+            : false,
+      );
     });
   });
 

@@ -95,7 +95,7 @@ void main() {
 
     test('the updater offers what the channel takes, and the way back finds an older stable', () async {
       Updater u(String current) =>
-          Updater(github(), current: current, os: 'linux', dir: Directory.systemTemp);
+          Updater(github(), current: current, os: 'linux', dir: Directory.systemTemp, keys: const []);
       expect((await u('0.11.0').check())?.version, isNull, reason: 'stable: 0.11.0 is the newest');
       expect((await u('0.11.0').check(channel: UpdateChannel.test))?.version, '0.12.0-beta.2');
       expect((await u('0.12.0-beta.1').check(channel: UpdateChannel.test))?.version, '0.12.0-beta.2');
@@ -135,7 +135,13 @@ void main() {
     }
 
     testWidgets('shows the version with its channel and keeps the test-build switch', (tester) async {
-      final updater = Updater(github(), current: '0.11.0', os: 'linux', dir: Directory.systemTemp);
+      final updater = Updater(
+        github(),
+        current: '0.11.0',
+        os: 'linux',
+        dir: Directory.systemTemp,
+        keys: const [],
+      );
       final app = await card(tester, updater);
       expect(find.textContaining('0.11.0, stable'), findsWidgets);
       expect(find.byKey(const ValueKey('update.backToStable')), findsNothing);
@@ -148,7 +154,13 @@ void main() {
     });
 
     testWidgets('desktop: Go back to stable offers the older stable version', (tester) async {
-      final updater = Updater(github(), current: '0.12.0-beta.2', os: 'linux', dir: Directory.systemTemp);
+      final updater = Updater(
+        github(),
+        current: '0.12.0-beta.2',
+        os: 'linux',
+        dir: Directory.systemTemp,
+        keys: const [],
+      );
       final app = await card(tester, updater);
       await tester.runAsync(() => app.book.setUpdateChannel(UpdateChannel.test));
       expect(find.textContaining('0.12.0-beta.2, test build'), findsWidgets);
@@ -162,7 +174,13 @@ void main() {
     });
 
     testWidgets('Android: Go back to stable turns test builds off and explains why', (tester) async {
-      final updater = Updater(github(), current: '0.12.0-beta.2', os: 'android', dir: Directory.systemTemp);
+      final updater = Updater(
+        github(),
+        current: '0.12.0-beta.2',
+        os: 'android',
+        dir: Directory.systemTemp,
+        keys: const [],
+      );
       final app = await card(tester, updater);
       await tester.runAsync(() => app.book.setUpdateChannel(UpdateChannel.test));
       await app.tap(find.byKey(const ValueKey('update.backToStable')));

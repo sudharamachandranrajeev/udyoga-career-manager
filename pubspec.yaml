@@ -13,6 +13,7 @@ dependencies:
     git:
       url: https://github.com/sudharamachandranrajeev/brahma-life-suite.git
       path: core
+      ref: 2e07c9ef7c2972bccfaab44846fb1e43a85ddac2
   # Shared motion and components (the kit), recoloured azure through a
   # KitPalette. pubspec_overrides.yaml points it at a local checkout too.
   ui_kit:

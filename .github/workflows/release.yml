@@ -92,15 +92,17 @@ jobs:
           UDYOGA_KEY_ALIAS: ${{ secrets.UDYOGA_KEY_ALIAS }}
           UDYOGA_KEY_PASSWORD: ${{ secrets.UDYOGA_KEY_PASSWORD }}
           UDYOGA_VERSION: ${{ needs.version.outputs.version }}
+          BUILD_NAME: ${{ needs.version.outputs.name }}
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
         run: |
           # One APK per ABI keeps each download small (the speech engines are
           # native). The 64-bit ARM one keeps the plain -android.apk name, which
           # older Udyoga versions' updaters look for.
           flutter build apk --release --split-per-abi \
-            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.build }} \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UDYOGA_VERSION="$UDYOGA_VERSION"
           mkdir -p dist
-          v=${{ needs.version.outputs.version }}
+          v="$UDYOGA_VERSION"
           out=build/app/outputs/flutter-apk
           cp "$out/app-arm64-v8a-release.apk" "dist/Udyoga-$v-android.apk"
           cp "$out/app-armeabi-v7a-release.apk" "dist/Udyoga-$v-android-armeabi-v7a.apk"
@@ -126,9 +128,11 @@ jobs:
       - name: Build
         env:
           UDYOGA_VERSION: ${{ needs.version.outputs.version }}
+          BUILD_NAME: ${{ needs.version.outputs.name }}
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
         run: |
           flutter build windows --release \
-            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.build }} \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UDYOGA_VERSION="$UDYOGA_VERSION"
       - name: Bundle the Visual C++ runtime
         run: |
@@ -140,18 +144,22 @@ jobs:
           ls "$release"
       - name: Portable zip
         shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path build\windows\x64\runner\Release\* `
-            -DestinationPath dist\Udyoga-${{ needs.version.outputs.version }}-windows-x64-portable.zip
+            -DestinationPath "dist\Udyoga-$($env:VERSION)-windows-x64-portable.zip"
       - name: Installer
         shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
             if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
             $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6"
           }
-          iscc /Qp /DAppVersion=${{ needs.version.outputs.version }} windows\installer\udyoga.iss
+          iscc /Qp "/DAppVersion=$($env:VERSION)" windows\installer\udyoga.iss
           Copy-Item build\installer\*.exe dist\
       - name: Install, start and uninstall
         shell: pwsh
@@ -203,13 +211,17 @@ jobs:
       - name: Build
         env:
           UDYOGA_VERSION: ${{ needs.version.outputs.version }}
+          BUILD_NAME: ${{ needs.version.outputs.name }}
+          BUILD_NUMBER: ${{ needs.version.outputs.build }}
         run: |
           flutter build linux --release \
-            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.build }} \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" \
             --dart-define=UDYOGA_VERSION="$UDYOGA_VERSION"
       - name: Tarball
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version=${{ needs.version.outputs.version }}
+          version="$VERSION"
           dir="udyoga-$version-linux-x64"
           mkdir -p dist "$dir"
           cp -r build/linux/x64/release/bundle/. "$dir/"
@@ -331,14 +343,60 @@ jobs:
           test ! -e home/.local/lib/udyoga
           test -s "$db"
 
-  publish:
+  sign:
+    name: Sign the checksums
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [version, android, android-smoke, windows, linux, linux-smoke]
     runs-on: ubuntu-latest
+    # A read-only token, not kept on disk. The signing key is in scope for
+    # one step, which runs only the signer compiled before it.
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The brahma_core commit this app pins
+        id: core
+        run: |
+          ref=$(awk '/^  brahma_core:$/ {f = 1} f && /^    source:/ {exit} f && /resolved-ref:/ {gsub(/"/, "", $2); print $2; exit}' pubspec.lock)
+          if [[ ! $ref =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::No brahma_core commit in pubspec.lock"
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - name: The pinned commit is on brahma-life-suite main
+        # A commit pushed to a fork can be fetched through the parent's name
+        # ("imposter commit"), so the signer is built only from a commit that
+        # main already holds.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ steps.core.outputs.ref }}
+        run: |
+          status=$(gh api "repos/sudharamachandranrajeev/brahma-life-suite/compare/main...$REF" --jq .status)
+          if [[ $status != behind && $status != identical ]]; then
+            echo "::error::brahma_core $REF is not on brahma-life-suite main (compare: $status)"
+            exit 1
+          fi
+      # The signer from that commit: a standalone package that needs
+      # cryptography only, every package pinned by hash in its pubspec.lock.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sudharamachandranrajeev/brahma-life-suite
+          ref: ${{ steps.core.outputs.ref }}
+          path: brahma
+          sparse-checkout: core/tool/signer
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: false
+      - name: Build the signer (the key is not in scope yet)
+        working-directory: brahma/core/tool/signer
+        run: |
+          dart pub get --enforce-lockfile
+          dart compile exe bin/signer.dart -o "$RUNNER_TEMP/signer"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android
@@ -355,10 +413,55 @@ jobs:
         run: |
           cd dist
           sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Release notes
+      - name: Sign the checksums
+        # The in-app updater refuses a release without a valid signature, so
+        # none is published unsigned. The key is passed by env only and never
+        # printed (GitHub also masks it). The signer adds "# app:" and
+        # "# version:" lines to SHA256SUMS.txt, then signs the whole file.
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version=${{ needs.version.outputs.version }}
+          if [[ -z $UPDATE_SIGNING_KEY ]]; then
+            echo "::error::No UPDATE_SIGNING_KEY secret: refusing to publish a release Udyoga's updater would refuse"
+            exit 1
+          fi
+          "$RUNNER_TEMP/signer" --sign dist/SHA256SUMS.txt --app udyoga --version "$VERSION"
+      - name: Check the signature against the app's built-in key
+        # Fails when the secret does not match lib/app/update_keys.dart (or
+        # that file still holds the placeholder), before anything is published.
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          "$RUNNER_TEMP/signer" --verify dist/SHA256SUMS.txt --app udyoga --version "$VERSION" \
+            --keys-from lib/app/update_keys.dart
+          cat dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, sign]
+    runs-on: ubuntu-latest
+    # Writes the release from the signed files; runs no package or build code.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: dist
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          version="$VERSION"
           # The CHANGELOG section for this version.
           awk -v v="$version" '$0 ~ "^## " {p = index($0, v) > 0; next} p' CHANGELOG.md > notes.md
           [[ -s notes.md ]] || echo "Udyoga $version" > notes.md

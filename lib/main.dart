@@ -59,6 +59,7 @@ Future<Updater?> _updater(String version) async {
     http.Client(),
     current: version,
     os: Platform.operatingSystem,
+    keys: udyogaIdentity.updateKeys,
     // Android's FileProvider shares the APK from here (res/xml/file_paths.xml).
     dir: Directory('${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}updates'),
   );
