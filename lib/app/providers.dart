@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../db/database.dart';
 import '../domain/activity.dart' show ActivityBook;
 import '../domain/advisor.dart';
+import '../domain/antigravity.dart';
 import '../domain/bluesky.dart';
 import '../domain/career_file_sync.dart';
 import '../domain/career_handoff.dart';
@@ -115,6 +116,7 @@ final updateChannelProvider = FutureProvider<UpdateChannel>((ref) {
 const subscriptionClis = <AiProvider, SubscriptionCli>{
   AiProvider.claudeCode: ClaudeCodeCli(),
   AiProvider.codex: CodexCli(),
+  AiProvider.antigravity: AntigravityCli(),
 };
 
 /// Permission to use this device's CLI for a subscription, or null when
@@ -640,6 +642,7 @@ Future<Advisor?> advisorFor(CareerBook book, http.Client client) async {
   return Advisor(switch (provider) {
     AiProvider.claudeCode => ClaudeCode(grant: (await book.grant(provider))!, model: model),
     AiProvider.codex => Codex(grant: (await book.grant(provider))!, model: model),
+    AiProvider.antigravity => Antigravity(grant: (await book.grant(provider))!, model: model),
     AiProvider.claude => Claude(apiKey: key, model: model, client: client, onUsage: onUsage),
     AiProvider.gemini => Gemini(apiKey: key, model: model, client: client, onUsage: onUsage),
   }, today: today());

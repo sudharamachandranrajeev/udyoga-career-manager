@@ -1,3 +1,5 @@
+import 'package:brahma_core/brahma_core.dart' show daysBetween;
+
 import 'countries.dart';
 import 'eligibility.dart' show addMonths;
 import 'work_rights.dart';
@@ -37,7 +39,7 @@ class VisaClock {
   final String today;
 
   /// Whole days left, counting the last day as one; negative once ended.
-  int get daysLeft => DateTime.parse(right.until!).difference(DateTime.parse(today)).inDays + 1;
+  int get daysLeft => daysBetween(today, right.until!) + 1;
 
   /// Whole calendar months left (0 in the last month).
   int get monthsLeft {

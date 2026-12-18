@@ -17,8 +17,8 @@ class AiException implements Exception, UserFacingError {
 
 /// Shown wherever an AI feature runs without a key.
 const needsAiKey =
-    'Add a free Gemini key or a Claude API key, or connect your Claude or ChatGPT subscription, in Settings to use '
-    'the AI features.';
+    'Add a free Gemini key or a Claude API key, or connect your Claude, ChatGPT or Google / Gemini '
+    'subscription, in Settings to use the AI features.';
 
 /// The services Udyoga can ask, in the order one is picked when the chosen
 /// model's service has no key. The subscriptions come first: they cost the
@@ -26,6 +26,7 @@ const needsAiKey =
 enum AiProvider {
   claudeCode('Claude subscription', '${ClaudeCodeModels.prefix}claude-opus-5-5', subscription: true),
   codex('ChatGPT subscription', CodexModels.standard, subscription: true),
+  antigravity('Google / Gemini subscription', AntigravityModels.standard, subscription: true),
   claude('Claude', 'claude-opus-5-5'),
   gemini('Gemini', 'gemini-3.8-flash');
 
@@ -37,14 +38,16 @@ enum AiProvider {
   final bool subscription;
 
   /// Reads images (a screenshot) in [Ai.ask]'s content: the Claude API and
-  /// Gemini natively, Claude Code through its Read tool. Codex in Udyoga
-  /// takes text only.
+  /// Gemini natively, Claude Code through its Read tool, Antigravity CLI
+  /// through its view_file tool. Codex in Udyoga takes text only.
   bool get images => this != codex;
 
   static AiProvider of(String model) => model.startsWith(ClaudeCodeModels.prefix)
       ? claudeCode
       : model.startsWith(CodexModels.prefix)
       ? codex
+      : model.startsWith(AntigravityModels.prefix)
+      ? antigravity
       : model.startsWith('gemini')
       ? gemini
       : claude;
@@ -64,12 +67,24 @@ abstract final class CodexModels {
   static const standard = '${prefix}default';
 }
 
+/// Models run through the user's own Antigravity CLI (`agy`, Google / Gemini
+/// plan) are named with this prefix, so they never mix with a Gemini API key.
+abstract final class AntigravityModels {
+  static const prefix = 'agy:';
+  static const standard = '${prefix}default';
+}
+
 /// Models the user can choose in Settings, best first within each service.
 const aiModels = {
   '${ClaudeCodeModels.prefix}claude-opus-5-5': 'Claude Opus 5.5 on your subscription (most thorough)',
   '${ClaudeCodeModels.prefix}claude-sonnet-5-5': 'Claude Sonnet 5.5 on your subscription (faster)',
   '${ClaudeCodeModels.prefix}claude-haiku-5-5': 'Claude Haiku 5.5 on your subscription (quickest)',
   CodexModels.standard: "ChatGPT on your subscription (Codex's default model)",
+  AntigravityModels.standard: "Gemini on your Google subscription (Antigravity's default)",
+  '${AntigravityModels.prefix}gemini-4-neon': 'Gemini 4 Neon on your Google subscription (most thorough)',
+  '${AntigravityModels.prefix}gemini-4-carbon': 'Gemini 4 Carbon on your Google subscription (balanced)',
+  '${AntigravityModels.prefix}gemini-4-hydrogen':
+      'Gemini 4 Hydrogen on your Google subscription (quickest, all plans)',
   'gemini-3.8-flash': 'Gemini 3.8 Flash (free tier, thorough)',
   'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite (free tier, quickest)',
   'claude-opus-5-5': 'Claude Opus 5.5 (most thorough)',

@@ -446,15 +446,18 @@ Return up to 20, best fit first.'''),
 
   /// Reads an advert from its page or pasted text into job fields.
   Future<Json> readAdvert({String url = '', String text = '', Progress? onProgress}) async {
+    final safeUrl = url.replaceAll(RegExp(r'["<>\r\n]'), '');
+    final safeText = text.replaceAll(RegExp(r'</?advert\b[^>]*>', caseSensitive: false), '');
     final r = await ai.ask(
       system: 'You extract job adverts into fields exactly as written. Today is $today.',
       content: [
         _text(
-          url.isNotEmpty && text.isEmpty
-              ? 'Read the job advert at $url and fill in its fields. Put the full role description, key '
-                    'responsibilities and person specification in the description.'
-              : '<advert url="$url">\n$text\n</advert>\n\nFill in this advert\'s fields. Put the full role '
-                    'description, key responsibilities and person specification in the description.',
+          safeUrl.isNotEmpty && safeText.isEmpty
+              ? 'Read the job advert at $safeUrl and fill in its fields. If the link uses JavaScript or a #! '
+                    'fragment, search the web for the job reference or title from the URL. Put the full role '
+                    'description, key responsibilities and person specification in the description.'
+              : '<advert url="$safeUrl">\n$safeText\n</advert>\n\nFill in this advert\'s fields. Put the full '
+                    'role description, key responsibilities and person specification in the description.',
         ),
       ],
       schema: object({

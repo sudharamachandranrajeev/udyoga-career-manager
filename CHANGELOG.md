@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Add a job reads NHS Trust and Trac links directly.** Pasting a job link (including NHS Trust `#!` vacancy pages powered by Trac and pages with schema.org markup) now fetches and reads the advert directly, with or without AI, and offers **Open link in Udyoga browser** when a site needs a browser.
+- **Connect your Google / Gemini subscription through Antigravity CLI.** On Linux and Windows, **Settings > AI** now connects to your Google / Gemini plan through `agy` (Antigravity CLI) with the same 24-hour device-local permission as Claude Code and Codex.
+- **Signed updates.** Udyoga now checks release signatures on `SHA256SUMS.txt` (including the app name and version) before installing an update, refusing unsigned or mismatched releases.
 - **Job adverts in a career-file study plan go to Jobs.** A link to a single advert (NHS Jobs, Trac, LinkedIn, Indeed and others) is added to **Jobs**, where Udyoga tracks and checks it, and is left out of the plan sent to Vidya. Before, Vidya kept a closed advert as "Next up".
 - **Use several search plans at once.** On **Jobs**, tap one or more plans: the list shows jobs from any of them, and the pick is kept. **Search this plan now** (or **Search 2 plans now**) searches just those. With no plan picked, every plan shows as before.
 - **Search job sites follows your plans.** It used only your profile's first place, so a plan for another area (such as one written in your career file) was ignored. It now gives links for each place in the picked plans (every live plan when none is picked), using the plan's roles. LinkedIn and Indeed also get the plan's radius. The job-site search on **Jobs** looks in the same places.

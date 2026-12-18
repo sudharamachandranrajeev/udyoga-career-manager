@@ -54,6 +54,16 @@ bool isJobAdvert(String url) {
   if (on('findajob.dwp.gov.uk')) return path.startsWith('/details/');
   if (on('civilservicejobs.service.gov.uk')) return RegExp(r'(^|&)jcode=').hasMatch(query);
   if (RegExp(r'(^|&)(jobid|vacancyid|vacancy_id|job_id)=\w').hasMatch(query)) return true;
+  if (u.fragment.startsWith('!/')) {
+    final fragPath = u.fragment.substring(1).split('?').first.toLowerCase();
+    if (!fragPath.contains('/job_list/') &&
+        (RegExp(r'/(job|jobs|vacancy|vacancies)/(jobdetail|job-detail|details?/|view/|uk/|[^/?#]*\d{4,})')
+                .hasMatch(fragPath) ||
+            (RegExp(r'/(job|jobs|vacancy|vacancies)/').hasMatch(fragPath) &&
+                RegExp(r'-v\d{4,}').hasMatch(fragPath)))) {
+      return true;
+    }
+  }
   // ".../job/12345", ".../vacancy/abc-12345", ".../job/jobdetail"
   return RegExp(r'/(job|jobs|vacancy|vacancies)/(jobdetail|job-detail|details?/|view/|[^/?#]*\d{4,})')
       .hasMatch(path);

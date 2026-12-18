@@ -93,9 +93,13 @@ abstract final class LocalKeys {
   /// Spend this month: {"month": "2026-10", "dollars": 1.23}.
   static const spend = 'udyoga.ai.spend';
 
-  /// Permission to use this device's Claude Code or Codex
+  /// Permission to use this device's Claude Code, Codex or Antigravity CLI
   /// (SubscriptionGrant), or '', by subscription.
-  static const grants = {AiProvider.claudeCode: 'udyoga.ai.claude_code', AiProvider.codex: 'udyoga.ai.codex'};
+  static const grants = {
+    AiProvider.claudeCode: 'udyoga.ai.claude_code',
+    AiProvider.codex: 'udyoga.ai.codex',
+    AiProvider.antigravity: 'udyoga.ai.antigravity',
+  };
 
   /// 'off' when Udyoga should not look for a new version at start.
   static const updateOnStart = 'udyoga.update.on_start';
