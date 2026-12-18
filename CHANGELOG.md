@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.4 (2026-12-18)
 
 - **Add a job reads NHS Trust and Trac links directly.** Pasting a job link (including NHS Trust `#!` vacancy pages powered by Trac and pages with schema.org markup) now fetches and reads the advert directly, with or without AI, and offers **Open link in Udyoga browser** when a site needs a browser.
 - **Connect your Google / Gemini subscription through Antigravity CLI.** On Linux and Windows, **Settings > AI** now connects to your Google / Gemini plan through `agy` (Antigravity CLI) with the same 24-hour device-local permission as Claude Code and Codex.
