@@ -29,6 +29,12 @@ class CodexCli extends SubscriptionCli {
   @override
   List<String> get signInArgs => const ['login'];
 
+  @override
+  List<String> extraDirs(Map<String, String> env) => [
+    if (Platform.isWindows)
+      if (env['LOCALAPPDATA'] case final local? when local.isNotEmpty) '$local\\Programs\\OpenAI\\Codex\\bin',
+  ];
+
   /// Runs `codex login status`, which says how Codex is signed in ("Logged
   /// in using ChatGPT") and exits with 0 only when it is. Codex does not say
   /// which account.

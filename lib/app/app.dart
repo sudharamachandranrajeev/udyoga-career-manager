@@ -33,8 +33,8 @@ class UdyogaApp extends StatelessWidget {
 
 /// The app, opening the links the platform hands over (a scanned pairing
 /// code). There is no onboarding: Today says what to do first. At start it
-/// asks to renew lapsed access to a Claude or ChatGPT subscription, then offers a
-/// new version when there is one.
+/// asks to renew lapsed access to a Claude, ChatGPT or Google / Gemini
+/// subscription, then offers a new version when there is one.
 class _Root extends ConsumerStatefulWidget {
   const _Root();
 

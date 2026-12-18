@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../db/database.dart';
+import '../domain/advert_fetch.dart';
 import '../domain/ai.dart';
 import '../domain/countries.dart';
 import '../domain/feeds.dart';
 import '../domain/json.dart';
 import '../domain/listing_check.dart';
+import '../domain/page_reader.dart';
 import '../domain/pipeline.dart';
 import '../domain/profile.dart';
 import '../domain/saved_searches.dart';
@@ -740,9 +742,43 @@ String _place(CandidateProfile p, String country) {
   return Country.nameOf(country);
 }
 
-/// A job from its advert: read by the AI when one is set up (null when it
-/// finds no advert there), otherwise from what the user typed or the page
-/// title.
+bool _isHttpUrl(String raw) {
+  final u = Uri.tryParse(raw.trim());
+  return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty;
+}
+
+Posting _normalizeFetchedPosting(
+  Posting fp, {
+  required String url,
+  required String fallbackCountry,
+  String title = '',
+  String company = '',
+  String location = '',
+}) {
+  final effectiveUrl = url.isNotEmpty ? url : (_isHttpUrl(fp.url) ? fp.url : '');
+  return Posting(
+    source: 'manual',
+    sourceId: effectiveUrl.isNotEmpty ? effectiveUrl : newId(),
+    title: title.isNotEmpty ? title : fp.title,
+    company: company.isNotEmpty ? company : fp.company,
+    location: location.isNotEmpty ? location : fp.location,
+    country: fp.country.isNotEmpty ? fp.country : fallbackCountry,
+    remote: fp.remote,
+    salaryMin: fp.salaryMin,
+    salaryMax: fp.salaryMax,
+    currency: fp.currency,
+    salaryText: fp.salaryText,
+    url: effectiveUrl,
+    description: fp.description,
+    posted: fp.posted,
+    closing: fp.closing,
+  );
+}
+
+/// A job from its advert: fetched directly when only a link is given (which
+/// also resolves Trac embedded boards and schema.org markup), read by the AI
+/// when one is set up, otherwise from the fetched advert or what the user
+/// typed.
 Future<Posting?> readPosting(
   WidgetRef ref, {
   required String url,
@@ -753,31 +789,69 @@ Future<Posting?> readPosting(
 }) async {
   final p = await ref.read(profileProvider.future);
   final sourceId = url.isNotEmpty ? url : newId();
-  if (await ref.read(advisorProvider.future) != null && (url.isNotEmpty || text.isNotEmpty)) {
+  final fetched = url.isNotEmpty && text.isEmpty ? await fetchAdvert(url).catchError((_) => null) : null;
+  final effectiveText = text.isNotEmpty ? text : (fetched?.text ?? '');
+  if (await ref.read(advisorProvider.future) != null && (url.isNotEmpty || effectiveText.isNotEmpty)) {
     final advisor = await requireAdvisor(ref);
-    final a = await advisor.readAdvert(url: url, text: text);
-    if (str(a['title']).isEmpty) return null;
-    final (low, high) = salaryIn(str(a['salaryText']).isNotEmpty ? str(a['salaryText']) : text);
+    final a = await advisor.readAdvert(url: url, text: effectiveText);
+    if (str(a['title']).isEmpty) {
+      final fp = fetched?.posting;
+      return fp == null
+          ? null
+          : _normalizeFetchedPosting(
+              fp,
+              url: url,
+              fallbackCountry: p.country,
+              title: title,
+              company: company,
+              location: location,
+            );
+    }
+    final fp = fetched?.posting;
+    final salaryText = str(a['salaryText']).isNotEmpty ? str(a['salaryText']) : (fp?.salaryText ?? '');
+    final (low, high) = salaryIn(salaryText.isNotEmpty ? salaryText : effectiveText);
+    final description = str(a['description']).isNotEmpty
+        ? str(a['description'])
+        : (effectiveText.isNotEmpty ? effectiveText : (fp?.description ?? ''));
     return Posting(
       source: 'manual',
       sourceId: sourceId,
       title: str(a['title']),
-      company: str(a['company']),
-      location: str(a['location']),
-      country: str(a['country']).toUpperCase(),
+      company: str(a['company']).isNotEmpty ? str(a['company']) : (fp?.company ?? company),
+      location: str(a['location']).isNotEmpty ? str(a['location']) : (fp?.location ?? location),
+      country: str(a['country']).isNotEmpty ? str(a['country']).toUpperCase() : (fp?.country ?? p.country),
       remote: a['remote'] == true,
-      salaryText: str(a['salaryText']),
-      salaryMin: low,
-      salaryMax: high,
-      currency: low == null ? '' : 'GBP',
+      salaryText: salaryText,
+      salaryMin: low ?? fp?.salaryMin,
+      salaryMax: high ?? fp?.salaryMax,
+      currency: low != null ? 'GBP' : (fp?.currency ?? ''),
       url: url,
-      description: str(a['description']).isNotEmpty ? str(a['description']) : text,
-      posted: str(a['posted']).length == 10 ? str(a['posted']) : null,
+      description: description,
+      posted: str(a['posted']).length == 10 ? str(a['posted']) : fp?.posted,
       // The page's own words when the AI missed the date.
-      closing: str(a['closing']).length == 10 ? str(a['closing']) : closingIn(text),
+      closing: str(a['closing']).length == 10 ? str(a['closing']) : (fp?.closing ?? closingIn(effectiveText)),
     );
   }
-  final (low, high) = salaryIn(text);
+  if (fetched?.posting != null) {
+    return _normalizeFetchedPosting(
+      fetched!.posting!,
+      url: url,
+      fallbackCountry: p.country,
+      title: title,
+      company: company,
+      location: location,
+    );
+  }
+  if (effectiveText.isNotEmpty && title.isEmpty) {
+    final job = recordsFromText(
+      effectiveText,
+      url: url,
+      title: fetched?.title ?? '',
+    ).where((r) => r.kind == RecordKind.job).firstOrNull;
+    if (job != null) return job.toPosting(country: p.country, source: 'manual');
+  }
+  if (title.isEmpty && url.isNotEmpty) return null;
+  final (low, high) = salaryIn(effectiveText);
   return Posting(
     source: 'manual',
     sourceId: sourceId,
@@ -789,8 +863,8 @@ Future<Posting?> readPosting(
     salaryMax: high,
     currency: low == null ? '' : 'GBP',
     url: url,
-    description: text,
-    closing: closingIn(text),
+    description: effectiveText,
+    closing: closingIn(effectiveText),
   );
 }
 
@@ -826,18 +900,36 @@ Future<void> addJob(BuildContext context, WidgetRef ref) async {
         'Advert text',
         lines: 4,
         helper: hasAi
-            ? 'Paste the advert, or leave it empty and the AI reads the link.'
-            : 'Paste the job description, responsibilities and person specification.',
+            ? 'Paste the advert, or leave it empty and Udyoga reads the link.'
+            : 'Paste the advert, or leave it empty to try reading the link.',
+      ),
+      Builder(
+        builder: (ctx) => Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () {
+              final link = url.text.trim();
+              if (!_isHttpUrl(link)) {
+                showMessage(ctx, 'Enter a link starting with http:// or https:// first.');
+                return;
+              }
+              Navigator.pop(ctx, false);
+              if (context.mounted) openSite(context, url: link, title: 'Job advert');
+            },
+            icon: const Icon(Icons.open_in_browser),
+            label: const Text('Open link in Udyoga browser'),
+          ),
+        ),
       ),
       if (!hasAi) ...[Field(title, 'Job title'), Field(company, 'Employer'), Field(location, 'Location')],
     ],
     onSave: () async {
       final link = url.text.trim();
       final text = advert.text.trim();
-      if (link.isNotEmpty && !(Uri.tryParse(link)?.hasScheme ?? false)) {
-        return 'The link starts with https://';
+      if (link.isNotEmpty && !_isHttpUrl(link)) {
+        return 'The link must start with http:// or https://';
       }
-      if (!hasAi && title.text.trim().isEmpty) return 'Enter the job title.';
+      if (!hasAi && link.isEmpty && title.text.trim().isEmpty) return 'Enter the job title.';
       final posting = await readPosting(
         ref,
         url: link,
@@ -846,7 +938,9 @@ Future<void> addJob(BuildContext context, WidgetRef ref) async {
         company: company.text.trim(),
         location: location.text.trim(),
       );
-      if (posting == null) return 'The AI could not read a job advert there. Paste the text instead.';
+      if (posting == null) {
+        return 'Could not read a job advert from that link. Open it in the Udyoga browser, or paste the advert text.';
+      }
       id = await saveAdvert(ref, posting);
       return id == null ? 'That job is already on your list.' : null;
     },

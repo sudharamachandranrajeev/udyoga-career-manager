@@ -88,8 +88,9 @@ const udyogaHints = <String, String>{
   'growth.linkedin': 'Your own LinkedIn data, read on this device. Udyoga never signs in to LinkedIn.',
   'settings.n8n': 'A webhook in your own n8n that takes a job and answers with contacts. See docs/n8n in the Udyoga repository.',
   'settings.ai':
-      'Your own Gemini or Claude key, or on a computer your Claude subscription through Claude Code or your '
-      'ChatGPT subscription through Codex. Requests go straight from this device to Google, Anthropic or OpenAI.',
+      'Your own Gemini or Claude key, or on a computer your Claude subscription through Claude Code, your '
+      'ChatGPT subscription through Codex or your Google / Gemini subscription through Antigravity CLI (agy). '
+      'Requests go straight from this device to Google, Anthropic or OpenAI.',
   'linkedin.voice':
       'A few words on how you write and a few lines you wrote. Every draft is written to match.',
   'settings.routine':

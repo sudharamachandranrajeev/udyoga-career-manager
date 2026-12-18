@@ -12,8 +12,8 @@ String subscriptionExpired(String plan) =>
     'Udyoga\'s 24-hour access to your $plan subscription has ended. Reconnect it in Settings.';
 
 /// The user's permission for Udyoga to run this device's subscription CLI
-/// (Claude Code or Codex): when it was given, the account the CLI was signed
-/// in to then, and where the CLI is. It lapses after
+/// (Claude Code, Codex or Antigravity CLI): when it was given, the account the
+/// CLI was signed in to then, and where the CLI is. It lapses after
 /// [subscriptionGrantLength]; Udyoga then asks again at start. Kept on this
 /// device only.
 class SubscriptionGrant {
@@ -82,6 +82,10 @@ abstract class SubscriptionCli {
   /// Asks the CLI who is signed in.
   Future<CliAuth> status(String exe, {StartProcess start = startProcess});
 
+  /// Extra install directories specific to this CLI, beyond the usual PATH
+  /// and user-bin locations.
+  List<String> extraDirs(Map<String, String> env) => const [];
+
   /// Where the CLI is installed, or null. Apps started from a menu often get
   /// a shorter PATH than a terminal, so the usual install places are tried
   /// too.
@@ -93,6 +97,7 @@ abstract class SubscriptionCli {
     final names = windows ? ['$command.exe', '$command.cmd'] : [command];
     final dirs = [
       ...(env['PATH'] ?? env['Path'] ?? '').split(windows ? ';' : ':'),
+      ...extraDirs(env),
       if (windows) ...[
         '$home\\.local\\bin',
         if (env['APPDATA'] case final appData?) '$appData\\npm',

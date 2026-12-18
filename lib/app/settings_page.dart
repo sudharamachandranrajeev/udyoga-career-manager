@@ -76,10 +76,11 @@ class SettingsPage extends ConsumerWidget {
                           'key: sign in to Google AI Studio with your Google account, press Create API key and '
                           'paste it here. A Claude API key from console.anthropic.com works too; Anthropic bills '
                           'you for use.${SubscriptionCli.supported ? ' With a Claude Pro or Max plan, connect it '
-                                    'through Claude Code instead; with a ChatGPT plan, through Codex.' : ''}'
+                                    'through Claude Code instead; with a ChatGPT plan, through Codex; with a '
+                                    'Google / Gemini plan, through Antigravity CLI (agy).' : ''}'
                     : 'Spent about \$${(s?.spend ?? 0).toStringAsFixed(2)} this month on this device at '
-                          'list prices; a Gemini key on the free tier and your Claude or ChatGPT subscription '
-                          'cost nothing more.',
+                          'list prices; a Gemini key on the free tier and your Claude, ChatGPT or Google / Gemini '
+                          'subscription cost nothing more.',
               ),
               if (model == null) ...[
                 const SizedBox(height: 12),
@@ -1146,9 +1147,9 @@ class _SubscriptionRow extends ConsumerWidget {
 }
 
 /// Lets Udyoga use the subscription [provider] that this device's CLI
-/// (Claude Code or Codex) is signed in to, for 24 hours. Signing in happens
-/// in the CLI's own flow, in a terminal; Udyoga only asks the CLI who is
-/// signed in. Returns whether access was given.
+/// (Claude Code, Codex or Antigravity CLI) is signed in to, for 24 hours.
+/// Signing in happens in the CLI's own flow, in a terminal; Udyoga only asks
+/// the CLI who is signed in. Returns whether access was given.
 Future<bool> connectSubscription(BuildContext context, WidgetRef ref, AiProvider provider) async {
   final cli = subscriptionClis[provider]!;
   final exe = cli.locate();

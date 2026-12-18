@@ -12,6 +12,7 @@ void main() {
       'https://www.civilservicejobs.service.gov.uk/csr/index.cgi?SID=x&jcode=1912345',
       'https://vacancies.leedsteachinghospitals.jobs/Job/JobDetail?JobId=2766',
       'https://www.healthjobsuk.com/job/UK/London/Trust/Band_5-v1234567',
+      'https://www.enherts-tr.nhs.uk/careers/vacancies/#!/job/UK/Hertfordshire/Northwood/East_North_Hertfordshire_Teaching_NHS_Trust/Radiotherapy_Department/Radiotherapy_Department-v8474189?_ts=56408',
     ]) {
       expect(isJobAdvert(u), isTrue, reason: u);
     }
@@ -21,6 +22,7 @@ void main() {
       'https://www.england.nhs.uk/rtt/',
       'https://tpp-careers.com/application-process/',
       'https://learninghub.nhs.uk/catalogue/data-security-awareness',
+      'https://www.enherts-tr.nhs.uk/careers/vacancies/#!/job_list/s7',
       '',
     ]) {
       expect(isJobAdvert(u), isFalse, reason: u);
