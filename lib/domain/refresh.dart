@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:http/http.dart' as http;
 
 import 'activity.dart';
+import 'approval_inbox.dart';
 import 'advisor.dart';
 import 'ats.dart';
 import 'book.dart';
@@ -286,17 +287,33 @@ class Refresher {
                 personal: [for (final r in rules) r.name],
               );
             }
-            final fresh = await book.importPostings(s.postings, p, today: today);
-            for (final id in fresh) {
-              final j = await book.job(id);
-              report.siteHits.add((
-                title: j.title,
-                employer: j.company,
-                closing: j.closing,
-                rules: s.rulesFor['${j.source}:${j.sourceId}'] ?? const [],
-              ));
+            final reviewFirst = reviewBeforeSaveOn(await db.localSetting(reviewBeforeSaveKey));
+            if (reviewFirst) {
+              for (final posting in s.postings) {
+                final rulesFor = s.rulesFor['${posting.source}:${posting.sourceId}'] ?? const [];
+                final queued = await book.queueSiteWatchPosting(posting, today: today, rules: rulesFor);
+                if (queued) {
+                  report.siteHits.add((
+                    title: posting.title,
+                    employer: posting.company,
+                    closing: posting.closing,
+                    rules: rulesFor,
+                  ));
+                }
+              }
+            } else {
+              final fresh = await book.importPostings(s.postings, p, today: today);
+              for (final id in fresh) {
+                final j = await book.job(id);
+                report.siteHits.add((
+                  title: j.title,
+                  employer: j.company,
+                  closing: j.closing,
+                  rules: s.rulesFor['${j.source}:${j.sourceId}'] ?? const [],
+                ));
+              }
+              added.addAll(fresh);
             }
-            added.addAll(fresh);
             asked += s.asked;
             failed += s.failed;
           }

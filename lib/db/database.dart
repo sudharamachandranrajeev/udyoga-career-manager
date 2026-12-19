@@ -35,6 +35,8 @@ part 'database.g.dart';
     BridgeStudyPlans,
     BridgeStudyProgress,
     BridgeWorkLog,
+    BridgeLearningNotes,
+    BridgeTodaySummary,
     CareerFileDocs,
     CareerSavedSearches,
     CareerRoleInsights,
@@ -94,6 +96,8 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
     'bridge_study_plans',
     'bridge_study_progress',
     'bridge_work_log',
+    'bridge_learning_notes',
+    'bridge_today_summary',
     'career_file_docs',
     'career_saved_searches',
     'career_role_insights',
@@ -115,7 +119,10 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
   ];
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
+
+  @override
+  int get minSyncSchema => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -387,6 +394,10 @@ class AppDatabase extends _$AppDatabase with SyncedDatabase {
         if (!have.contains(careerActivity.linkedId.name)) {
           await m.addColumn(careerActivity, careerActivity.linkedId);
         }
+      }
+      if (from < 28) {
+        await m.createTable(bridgeLearningNotes);
+        await m.createTable(bridgeTodaySummary);
       }
     },
     // The background refresh opens the same file from another process (or

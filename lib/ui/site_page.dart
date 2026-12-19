@@ -12,6 +12,7 @@ import '../app/providers.dart';
 import '../db/database.dart';
 import '../domain/activity.dart';
 import '../domain/answer_pack.dart';
+import '../domain/approval_inbox.dart';
 import '../domain/employer_notes.dart';
 import '../domain/form_fill.dart';
 import '../domain/insights.dart';
@@ -499,8 +500,22 @@ class _SitePageState extends ConsumerState<SitePage> {
       found.addAll(learnArea(area, page));
     }
     final items = tidyItems(found);
+    final reviewFirst = reviewBeforeSaveOn(await session.db.localSetting(reviewBeforeSaveKey));
     final added = items.isEmpty
         ? 0
+        : reviewFirst
+        ? await ref.mutate(
+            (s) => s.book.queueEmployerNotes(
+              employer: employer,
+              items: items,
+              url: url,
+              today: today(),
+              title: page.title,
+              sourceDate: pageDate(page.text),
+              jobId: jobId,
+              applicationId: t.applicationId,
+            ),
+          )
         : await ref.mutate(
             (s) => s.book.keepEmployerNotes(
               employer: employer,
@@ -514,7 +529,7 @@ class _SitePageState extends ConsumerState<SitePage> {
           );
     // A watched employer with no careers page yet gets the one its notes
     // came from, when its own applications or saved jobs are on that site.
-    if (added > 0 && mounted) {
+    if (!reviewFirst && added > 0 && mounted) {
       final own = [
         for (final k in known)
           if (resemblesEmployer(k.company, employer)) k.url,

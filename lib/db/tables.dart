@@ -627,6 +627,15 @@ class BridgeStudyProgress extends Table with SyncedRow, StudyProgressColumns {}
 @DataClassName('WorkLogRow')
 class BridgeWorkLog extends Table with SyncedRow, WorkLogColumns {}
 
+/// Shared learning vault notes across Vidya, Udyoga and Sachiva (see
+/// brahma_core's bridges.dart).
+@DataClassName('BridgeLearningNoteRow')
+class BridgeLearningNotes extends Table with SyncedRow, LearningNoteBridgeColumns {}
+
+/// One daily summary card per Brahma app (see brahma_core's bridges.dart).
+@DataClassName('BridgeTodaySummaryRow')
+class BridgeTodaySummary extends Table with SyncedRow, TodaySummaryColumns {}
+
 /// The app-relevant files of the candidate's career file folder, as the
 /// device that reads the folder last saw them, so devices without the
 /// folder apply the same settings, recipes and Vidya plans. Only an

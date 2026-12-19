@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:udyoga/db/database.dart';
+import 'package:udyoga/domain/approval_inbox.dart';
 import 'package:udyoga/domain/employer_notes.dart';
 import 'package:udyoga/domain/employers.dart';
 import 'package:udyoga/domain/learn_browsing.dart';
@@ -170,7 +171,7 @@ void main() {
     tester,
   ) async {
     final h = AppHarness(tester)..desktop();
-    await h.open();
+    await h.open(seed: (b) => b.db.setLocalSetting(reviewBeforeSaveKey, 'off'));
     await h.run();
     h.browser
       ..current = (url: processUrl, title: 'Application process', text: processText)
@@ -214,6 +215,43 @@ void main() {
     late List<EmployerNote> left;
     await tester.runAsync(() async => left = await h.book.employerNotes(employer: employer));
     expect(left, hasLength(kept.length - 1));
+  });
+
+  testWidgets('by default, employer-page notes queue for review instead of saving immediately', (
+    tester,
+  ) async {
+    final h = AppHarness(tester)..desktop();
+    await h.open();
+    await h.run();
+    h.browser
+      ..current = (url: processUrl, title: 'Application process', text: processText)
+      ..reads[scrollProbeScript] = jsonEncode({'url': processUrl, 'y': 0})
+      ..reads[learnPageScript] = jsonEncode({
+        'url': processUrl,
+        'title': 'Application process | Example Health Systems',
+        'text': processText,
+        'site': 'Example Health Systems Careers',
+        'loading': false,
+      });
+    unawaited(openSite(tester.element(find.byType(Scaffold).first), url: processUrl, title: 'Careers'));
+    await h.settle();
+    String? headline;
+    for (var i = 0; i < 4 && headline?.startsWith('Done') != true; i++) {
+      await tester.pump(SitePage.lookEvery);
+      await h.settle();
+      final f = find.byKey(const ValueKey('learn.headline'));
+      headline = f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+    }
+    expect(headline, startsWith('Done: learned '));
+    late List<EmployerNote> kept;
+    late List<PendingApproval> pending;
+    await tester.runAsync(() async {
+      kept = await h.book.employerNotes(employer: employer);
+      pending = await h.book.pendingApprovals();
+    });
+    expect(kept, isEmpty, reason: 'nothing auto-saved while reviewBeforeSave is on');
+    expect(pending, isNotEmpty);
+    expect(pending.every((item) => item.sourceUrl == processUrl), isTrue);
   });
 
   testWidgets('with the setting off, nothing is read or kept', (tester) async {
