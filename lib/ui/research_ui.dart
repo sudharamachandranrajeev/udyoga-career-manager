@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../domain/employer_notes.dart';
+import 'audit_bridges_ui.dart';
 import '../domain/research_mode.dart';
 import 'learn_ui.dart';
 
@@ -39,6 +40,7 @@ class ResearchModeCard extends ConsumerWidget {
     final pictures = ref.watch(researchOcrProvider).value ?? true;
     final notes = ref.watch(researchNoteCountProvider).value ?? 0;
     final learn = ref.watch(learnBrowsingProvider).value ?? true;
+    final reviewFirst = ref.watch(reviewBeforeSaveProvider).value ?? true;
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return SectionCard(
       title: 'Research',
@@ -58,6 +60,18 @@ class ResearchModeCard extends ConsumerWidget {
             ),
             value: learn,
             onChanged: (v) => setLearnBrowsing(ref, v),
+          ),
+          SwitchListTile(
+            key: const ValueKey('inbox.reviewBeforeSave'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Review watched jobs and browsing notes before saving'),
+            subtitle: Text(
+              reviewFirst
+                  ? 'On (recommended). New site-watch matches and employer-page notes wait in Pending review on Today with their source link and date.'
+                  : 'Off. Site-watch matches and employer-page notes save straight away.',
+            ),
+            value: reviewFirst,
+            onChanged: (v) => setReviewBeforeSave(ref, v),
           ),
           const Divider(height: 24),
           SwitchListTile(

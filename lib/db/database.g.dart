@@ -15289,6 +15289,914 @@ class BridgeWorkLogCompanion extends UpdateCompanion<WorkLogRow> {
   }
 }
 
+class $BridgeLearningNotesTable extends BridgeLearningNotes
+    with TableInfo<$BridgeLearningNotesTable, BridgeLearningNoteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BridgeLearningNotesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
+  @override
+  late final GeneratedColumn<String> tags = GeneratedColumn<String>(
+    'tags',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _updatedMeta = const VerificationMeta('updated');
+  @override
+  late final GeneratedColumn<String> updated = GeneratedColumn<String>(
+    'updated',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, hlc, deleted, source, day, title, body, tags, url, updated];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bridge_learning_notes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BridgeLearningNoteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(_hlcMeta, hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta));
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta, source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(_dayMeta, day.isAcceptableOrUnknown(data['day']!, _dayMeta));
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(_titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(_bodyMeta, body.isAcceptableOrUnknown(data['body']!, _bodyMeta));
+    }
+    if (data.containsKey('tags')) {
+      context.handle(_tagsMeta, tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta));
+    }
+    if (data.containsKey('url')) {
+      context.handle(_urlMeta, url.isAcceptableOrUnknown(data['url']!, _urlMeta));
+    }
+    if (data.containsKey('updated')) {
+      context.handle(_updatedMeta, updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta));
+    } else if (isInserting) {
+      context.missing(_updatedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BridgeLearningNoteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BridgeLearningNoteRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      hlc: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}hlc'])!,
+      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      day: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}day'])!,
+      title: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      body: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}body'])!,
+      tags: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tags'])!,
+      url: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}url'])!,
+      updated: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}updated'])!,
+    );
+  }
+
+  @override
+  $BridgeLearningNotesTable createAlias(String alias) {
+    return $BridgeLearningNotesTable(attachedDatabase, alias);
+  }
+}
+
+class BridgeLearningNoteRow extends DataClass implements Insertable<BridgeLearningNoteRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+
+  /// The app that wrote the note (`vidya`, `udyoga`, `sachiva`).
+  final String source;
+
+  /// Local calendar day (`yyyy-MM-dd`).
+  final String day;
+  final String title;
+
+  /// Markdown body (already checked/sanitised for confidentiality by the sender).
+  final String body;
+
+  /// JSON array of tag strings (e.g. `["learned","interview"]`).
+  final String tags;
+
+  /// Optional source link (`https://...`).
+  final String url;
+
+  /// When the note was last updated (UTC ISO 8601).
+  final String updated;
+  const BridgeLearningNoteRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.source,
+    required this.day,
+    required this.title,
+    required this.body,
+    required this.tags,
+    required this.url,
+    required this.updated,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['source'] = Variable<String>(source);
+    map['day'] = Variable<String>(day);
+    map['title'] = Variable<String>(title);
+    map['body'] = Variable<String>(body);
+    map['tags'] = Variable<String>(tags);
+    map['url'] = Variable<String>(url);
+    map['updated'] = Variable<String>(updated);
+    return map;
+  }
+
+  BridgeLearningNotesCompanion toCompanion(bool nullToAbsent) {
+    return BridgeLearningNotesCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      source: Value(source),
+      day: Value(day),
+      title: Value(title),
+      body: Value(body),
+      tags: Value(tags),
+      url: Value(url),
+      updated: Value(updated),
+    );
+  }
+
+  factory BridgeLearningNoteRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BridgeLearningNoteRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      source: serializer.fromJson<String>(json['source']),
+      day: serializer.fromJson<String>(json['day']),
+      title: serializer.fromJson<String>(json['title']),
+      body: serializer.fromJson<String>(json['body']),
+      tags: serializer.fromJson<String>(json['tags']),
+      url: serializer.fromJson<String>(json['url']),
+      updated: serializer.fromJson<String>(json['updated']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'source': serializer.toJson<String>(source),
+      'day': serializer.toJson<String>(day),
+      'title': serializer.toJson<String>(title),
+      'body': serializer.toJson<String>(body),
+      'tags': serializer.toJson<String>(tags),
+      'url': serializer.toJson<String>(url),
+      'updated': serializer.toJson<String>(updated),
+    };
+  }
+
+  BridgeLearningNoteRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? source,
+    String? day,
+    String? title,
+    String? body,
+    String? tags,
+    String? url,
+    String? updated,
+  }) => BridgeLearningNoteRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    source: source ?? this.source,
+    day: day ?? this.day,
+    title: title ?? this.title,
+    body: body ?? this.body,
+    tags: tags ?? this.tags,
+    url: url ?? this.url,
+    updated: updated ?? this.updated,
+  );
+  BridgeLearningNoteRow copyWithCompanion(BridgeLearningNotesCompanion data) {
+    return BridgeLearningNoteRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      source: data.source.present ? data.source.value : this.source,
+      day: data.day.present ? data.day.value : this.day,
+      title: data.title.present ? data.title.value : this.title,
+      body: data.body.present ? data.body.value : this.body,
+      tags: data.tags.present ? data.tags.value : this.tags,
+      url: data.url.present ? data.url.value : this.url,
+      updated: data.updated.present ? data.updated.value : this.updated,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BridgeLearningNoteRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('source: $source, ')
+          ..write('day: $day, ')
+          ..write('title: $title, ')
+          ..write('body: $body, ')
+          ..write('tags: $tags, ')
+          ..write('url: $url, ')
+          ..write('updated: $updated')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hlc, deleted, source, day, title, body, tags, url, updated);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BridgeLearningNoteRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.source == this.source &&
+          other.day == this.day &&
+          other.title == this.title &&
+          other.body == this.body &&
+          other.tags == this.tags &&
+          other.url == this.url &&
+          other.updated == this.updated);
+}
+
+class BridgeLearningNotesCompanion extends UpdateCompanion<BridgeLearningNoteRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> source;
+  final Value<String> day;
+  final Value<String> title;
+  final Value<String> body;
+  final Value<String> tags;
+  final Value<String> url;
+  final Value<String> updated;
+  final Value<int> rowid;
+  const BridgeLearningNotesCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.source = const Value.absent(),
+    this.day = const Value.absent(),
+    this.title = const Value.absent(),
+    this.body = const Value.absent(),
+    this.tags = const Value.absent(),
+    this.url = const Value.absent(),
+    this.updated = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BridgeLearningNotesCompanion.insert({
+    required String id,
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    required String source,
+    required String day,
+    required String title,
+    this.body = const Value.absent(),
+    this.tags = const Value.absent(),
+    this.url = const Value.absent(),
+    required String updated,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       source = Value(source),
+       day = Value(day),
+       title = Value(title),
+       updated = Value(updated);
+  static Insertable<BridgeLearningNoteRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? source,
+    Expression<String>? day,
+    Expression<String>? title,
+    Expression<String>? body,
+    Expression<String>? tags,
+    Expression<String>? url,
+    Expression<String>? updated,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (source != null) 'source': source,
+      if (day != null) 'day': day,
+      if (title != null) 'title': title,
+      if (body != null) 'body': body,
+      if (tags != null) 'tags': tags,
+      if (url != null) 'url': url,
+      if (updated != null) 'updated': updated,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BridgeLearningNotesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? source,
+    Value<String>? day,
+    Value<String>? title,
+    Value<String>? body,
+    Value<String>? tags,
+    Value<String>? url,
+    Value<String>? updated,
+    Value<int>? rowid,
+  }) {
+    return BridgeLearningNotesCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      source: source ?? this.source,
+      day: day ?? this.day,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      tags: tags ?? this.tags,
+      url: url ?? this.url,
+      updated: updated ?? this.updated,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (tags.present) {
+      map['tags'] = Variable<String>(tags.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (updated.present) {
+      map['updated'] = Variable<String>(updated.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BridgeLearningNotesCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('source: $source, ')
+          ..write('day: $day, ')
+          ..write('title: $title, ')
+          ..write('body: $body, ')
+          ..write('tags: $tags, ')
+          ..write('url: $url, ')
+          ..write('updated: $updated, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BridgeTodaySummaryTable extends BridgeTodaySummary
+    with TableInfo<$BridgeTodaySummaryTable, BridgeTodaySummaryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BridgeTodaySummaryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta('deleted');
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta('summary');
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _updatedMeta = const VerificationMeta('updated');
+  @override
+  late final GeneratedColumn<String> updated = GeneratedColumn<String>(
+    'updated',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, hlc, deleted, source, day, summary, updated];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bridge_today_summary';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BridgeTodaySummaryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(_hlcMeta, hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta));
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(_deletedMeta, deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+    }
+    if (data.containsKey('source')) {
+      context.handle(_sourceMeta, source.isAcceptableOrUnknown(data['source']!, _sourceMeta));
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(_dayMeta, day.isAcceptableOrUnknown(data['day']!, _dayMeta));
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(_summaryMeta, summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta));
+    }
+    if (data.containsKey('updated')) {
+      context.handle(_updatedMeta, updated.isAcceptableOrUnknown(data['updated']!, _updatedMeta));
+    } else if (isInserting) {
+      context.missing(_updatedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BridgeTodaySummaryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BridgeTodaySummaryRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      hlc: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}hlc'])!,
+      deleted: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      source: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source'])!,
+      day: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}day'])!,
+      summary: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}summary'])!,
+      updated: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}updated'])!,
+    );
+  }
+
+  @override
+  $BridgeTodaySummaryTable createAlias(String alias) {
+    return $BridgeTodaySummaryTable(attachedDatabase, alias);
+  }
+}
+
+class BridgeTodaySummaryRow extends DataClass implements Insertable<BridgeTodaySummaryRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+
+  /// The app that wrote it (`vidya`, `udyoga`, `sachiva`).
+  final String source;
+
+  /// Local calendar day (`yyyy-MM-dd`).
+  final String day;
+
+  /// [TodaySummary] as JSON.
+  final String summary;
+
+  /// When it last changed (UTC ISO 8601).
+  final String updated;
+  const BridgeTodaySummaryRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.source,
+    required this.day,
+    required this.summary,
+    required this.updated,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['source'] = Variable<String>(source);
+    map['day'] = Variable<String>(day);
+    map['summary'] = Variable<String>(summary);
+    map['updated'] = Variable<String>(updated);
+    return map;
+  }
+
+  BridgeTodaySummaryCompanion toCompanion(bool nullToAbsent) {
+    return BridgeTodaySummaryCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      source: Value(source),
+      day: Value(day),
+      summary: Value(summary),
+      updated: Value(updated),
+    );
+  }
+
+  factory BridgeTodaySummaryRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BridgeTodaySummaryRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      source: serializer.fromJson<String>(json['source']),
+      day: serializer.fromJson<String>(json['day']),
+      summary: serializer.fromJson<String>(json['summary']),
+      updated: serializer.fromJson<String>(json['updated']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'source': serializer.toJson<String>(source),
+      'day': serializer.toJson<String>(day),
+      'summary': serializer.toJson<String>(summary),
+      'updated': serializer.toJson<String>(updated),
+    };
+  }
+
+  BridgeTodaySummaryRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? source,
+    String? day,
+    String? summary,
+    String? updated,
+  }) => BridgeTodaySummaryRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    source: source ?? this.source,
+    day: day ?? this.day,
+    summary: summary ?? this.summary,
+    updated: updated ?? this.updated,
+  );
+  BridgeTodaySummaryRow copyWithCompanion(BridgeTodaySummaryCompanion data) {
+    return BridgeTodaySummaryRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      source: data.source.present ? data.source.value : this.source,
+      day: data.day.present ? data.day.value : this.day,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      updated: data.updated.present ? data.updated.value : this.updated,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BridgeTodaySummaryRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('source: $source, ')
+          ..write('day: $day, ')
+          ..write('summary: $summary, ')
+          ..write('updated: $updated')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hlc, deleted, source, day, summary, updated);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BridgeTodaySummaryRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.source == this.source &&
+          other.day == this.day &&
+          other.summary == this.summary &&
+          other.updated == this.updated);
+}
+
+class BridgeTodaySummaryCompanion extends UpdateCompanion<BridgeTodaySummaryRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> source;
+  final Value<String> day;
+  final Value<String> summary;
+  final Value<String> updated;
+  final Value<int> rowid;
+  const BridgeTodaySummaryCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.source = const Value.absent(),
+    this.day = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.updated = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BridgeTodaySummaryCompanion.insert({
+    required String id,
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    required String source,
+    required String day,
+    this.summary = const Value.absent(),
+    required String updated,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       source = Value(source),
+       day = Value(day),
+       updated = Value(updated);
+  static Insertable<BridgeTodaySummaryRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? source,
+    Expression<String>? day,
+    Expression<String>? summary,
+    Expression<String>? updated,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (source != null) 'source': source,
+      if (day != null) 'day': day,
+      if (summary != null) 'summary': summary,
+      if (updated != null) 'updated': updated,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BridgeTodaySummaryCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? source,
+    Value<String>? day,
+    Value<String>? summary,
+    Value<String>? updated,
+    Value<int>? rowid,
+  }) {
+    return BridgeTodaySummaryCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      source: source ?? this.source,
+      day: day ?? this.day,
+      summary: summary ?? this.summary,
+      updated: updated ?? this.updated,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (updated.present) {
+      map['updated'] = Variable<String>(updated.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BridgeTodaySummaryCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('source: $source, ')
+          ..write('day: $day, ')
+          ..write('summary: $summary, ')
+          ..write('updated: $updated, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CareerFileDocsTable extends CareerFileDocs with TableInfo<$CareerFileDocsTable, CareerFileDoc> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -23356,7 +24264,8 @@ class EmployerNote extends DataClass implements Insertable<EmployerNote> {
   /// The employer's name in lower case letters and digits only, for lookup.
   final String employerKey;
 
-  /// value | word | staff | candidate | redFlag | fact | capture
+  /// value | word | hiring | tests | interview | tip | benefit | role |
+  /// staff | candidate | redFlag | fact | capture (see NoteKind)
   final String kind;
   final String body;
   final String sourceUrl;
@@ -28106,6 +29015,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BridgeStudyPlansTable bridgeStudyPlans = $BridgeStudyPlansTable(this);
   late final $BridgeStudyProgressTable bridgeStudyProgress = $BridgeStudyProgressTable(this);
   late final $BridgeWorkLogTable bridgeWorkLog = $BridgeWorkLogTable(this);
+  late final $BridgeLearningNotesTable bridgeLearningNotes = $BridgeLearningNotesTable(this);
+  late final $BridgeTodaySummaryTable bridgeTodaySummary = $BridgeTodaySummaryTable(this);
   late final $CareerFileDocsTable careerFileDocs = $CareerFileDocsTable(this);
   late final $CareerSavedSearchesTable careerSavedSearches = $CareerSavedSearchesTable(this);
   late final $CareerRoleInsightsTable careerRoleInsights = $CareerRoleInsightsTable(this);
@@ -28160,6 +29071,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bridgeStudyPlans,
     bridgeStudyProgress,
     bridgeWorkLog,
+    bridgeLearningNotes,
+    bridgeTodaySummary,
     careerFileDocs,
     careerSavedSearches,
     careerRoleInsights,
@@ -35121,6 +36034,463 @@ typedef $$BridgeWorkLogTableProcessedTableManager =
       WorkLogRow,
       PrefetchHooks Function()
     >;
+typedef $$BridgeLearningNotesTableCreateCompanionBuilder = BridgeLearningNotesCompanion Function({
+  required String id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  required String source,
+  required String day,
+  required String title,
+  Value<String> body,
+  Value<String> tags,
+  Value<String> url,
+  required String updated,
+  Value<int> rowid,
+});
+typedef $$BridgeLearningNotesTableUpdateCompanionBuilder = BridgeLearningNotesCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> source,
+  Value<String> day,
+  Value<String> title,
+  Value<String> body,
+  Value<String> tags,
+  Value<String> url,
+  Value<String> updated,
+  Value<int> rowid,
+});
+
+class $$BridgeLearningNotesTableFilterComposer extends Composer<_$AppDatabase, $BridgeLearningNotesTable> {
+  $$BridgeLearningNotesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get tags =>
+      $composableBuilder(column: $table.tags, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnFilters(column));
+}
+
+class $$BridgeLearningNotesTableOrderingComposer extends Composer<_$AppDatabase, $BridgeLearningNotesTable> {
+  $$BridgeLearningNotesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get tags =>
+      $composableBuilder(column: $table.tags, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnOrderings(column));
+}
+
+class $$BridgeLearningNotesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BridgeLearningNotesTable> {
+  $$BridgeLearningNotesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc => $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get day => $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get title => $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get body => $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get tags => $composableBuilder(column: $table.tags, builder: (column) => column);
+
+  GeneratedColumn<String> get url => $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => column);
+}
+
+class $$BridgeLearningNotesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BridgeLearningNotesTable,
+          BridgeLearningNoteRow,
+          $$BridgeLearningNotesTableFilterComposer,
+          $$BridgeLearningNotesTableOrderingComposer,
+          $$BridgeLearningNotesTableAnnotationComposer,
+          $$BridgeLearningNotesTableCreateCompanionBuilder,
+          $$BridgeLearningNotesTableUpdateCompanionBuilder,
+          (
+            BridgeLearningNoteRow,
+            BaseReferences<_$AppDatabase, $BridgeLearningNotesTable, BridgeLearningNoteRow>,
+          ),
+          BridgeLearningNoteRow,
+          PrefetchHooks Function()
+        > {
+  $$BridgeLearningNotesTableTableManager(_$AppDatabase db, $BridgeLearningNotesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$BridgeLearningNotesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$BridgeLearningNotesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BridgeLearningNotesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> tags = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> updated = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BridgeLearningNotesCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                source: source,
+                day: day,
+                title: title,
+                body: body,
+                tags: tags,
+                url: url,
+                updated: updated,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                required String source,
+                required String day,
+                required String title,
+                Value<String> body = const Value.absent(),
+                Value<String> tags = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                required String updated,
+                Value<int> rowid = const Value.absent(),
+              }) => BridgeLearningNotesCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                source: source,
+                day: day,
+                title: title,
+                body: body,
+                tags: tags,
+                url: url,
+                updated: updated,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BridgeLearningNotesTable, BridgeLearningNoteRow>(table),
+                  BaseReferences<_$AppDatabase, $BridgeLearningNotesTable, BridgeLearningNoteRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BridgeLearningNotesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BridgeLearningNotesTable,
+      BridgeLearningNoteRow,
+      $$BridgeLearningNotesTableFilterComposer,
+      $$BridgeLearningNotesTableOrderingComposer,
+      $$BridgeLearningNotesTableAnnotationComposer,
+      $$BridgeLearningNotesTableCreateCompanionBuilder,
+      $$BridgeLearningNotesTableUpdateCompanionBuilder,
+      (
+        BridgeLearningNoteRow,
+        BaseReferences<_$AppDatabase, $BridgeLearningNotesTable, BridgeLearningNoteRow>,
+      ),
+      BridgeLearningNoteRow,
+      PrefetchHooks Function()
+    >;
+typedef $$BridgeTodaySummaryTableCreateCompanionBuilder = BridgeTodaySummaryCompanion Function({
+  required String id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  required String source,
+  required String day,
+  Value<String> summary,
+  required String updated,
+  Value<int> rowid,
+});
+typedef $$BridgeTodaySummaryTableUpdateCompanionBuilder = BridgeTodaySummaryCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> source,
+  Value<String> day,
+  Value<String> summary,
+  Value<String> updated,
+  Value<int> rowid,
+});
+
+class $$BridgeTodaySummaryTableFilterComposer extends Composer<_$AppDatabase, $BridgeTodaySummaryTable> {
+  $$BridgeTodaySummaryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnFilters(column));
+}
+
+class $$BridgeTodaySummaryTableOrderingComposer extends Composer<_$AppDatabase, $BridgeTodaySummaryTable> {
+  $$BridgeTodaySummaryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => ColumnOrderings(column));
+}
+
+class $$BridgeTodaySummaryTableAnnotationComposer extends Composer<_$AppDatabase, $BridgeTodaySummaryTable> {
+  $$BridgeTodaySummaryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc => $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get day => $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get updated =>
+      $composableBuilder(column: $table.updated, builder: (column) => column);
+}
+
+class $$BridgeTodaySummaryTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BridgeTodaySummaryTable,
+          BridgeTodaySummaryRow,
+          $$BridgeTodaySummaryTableFilterComposer,
+          $$BridgeTodaySummaryTableOrderingComposer,
+          $$BridgeTodaySummaryTableAnnotationComposer,
+          $$BridgeTodaySummaryTableCreateCompanionBuilder,
+          $$BridgeTodaySummaryTableUpdateCompanionBuilder,
+          (
+            BridgeTodaySummaryRow,
+            BaseReferences<_$AppDatabase, $BridgeTodaySummaryTable, BridgeTodaySummaryRow>,
+          ),
+          BridgeTodaySummaryRow,
+          PrefetchHooks Function()
+        > {
+  $$BridgeTodaySummaryTableTableManager(_$AppDatabase db, $BridgeTodaySummaryTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$BridgeTodaySummaryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$BridgeTodaySummaryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BridgeTodaySummaryTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<String> updated = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BridgeTodaySummaryCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                source: source,
+                day: day,
+                summary: summary,
+                updated: updated,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                required String source,
+                required String day,
+                Value<String> summary = const Value.absent(),
+                required String updated,
+                Value<int> rowid = const Value.absent(),
+              }) => BridgeTodaySummaryCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                source: source,
+                day: day,
+                summary: summary,
+                updated: updated,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BridgeTodaySummaryTable, BridgeTodaySummaryRow>(table),
+                  BaseReferences<_$AppDatabase, $BridgeTodaySummaryTable, BridgeTodaySummaryRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BridgeTodaySummaryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BridgeTodaySummaryTable,
+      BridgeTodaySummaryRow,
+      $$BridgeTodaySummaryTableFilterComposer,
+      $$BridgeTodaySummaryTableOrderingComposer,
+      $$BridgeTodaySummaryTableAnnotationComposer,
+      $$BridgeTodaySummaryTableCreateCompanionBuilder,
+      $$BridgeTodaySummaryTableUpdateCompanionBuilder,
+      (BridgeTodaySummaryRow, BaseReferences<_$AppDatabase, $BridgeTodaySummaryTable, BridgeTodaySummaryRow>),
+      BridgeTodaySummaryRow,
+      PrefetchHooks Function()
+    >;
 typedef $$CareerFileDocsTableCreateCompanionBuilder = CareerFileDocsCompanion Function({
   required String id,
   Value<String> hlc,
@@ -40963,6 +42333,10 @@ class $AppDatabaseManager {
       $$BridgeStudyProgressTableTableManager(_db, _db.bridgeStudyProgress);
   $$BridgeWorkLogTableTableManager get bridgeWorkLog =>
       $$BridgeWorkLogTableTableManager(_db, _db.bridgeWorkLog);
+  $$BridgeLearningNotesTableTableManager get bridgeLearningNotes =>
+      $$BridgeLearningNotesTableTableManager(_db, _db.bridgeLearningNotes);
+  $$BridgeTodaySummaryTableTableManager get bridgeTodaySummary =>
+      $$BridgeTodaySummaryTableTableManager(_db, _db.bridgeTodaySummary);
   $$CareerFileDocsTableTableManager get careerFileDocs =>
       $$CareerFileDocsTableTableManager(_db, _db.careerFileDocs);
   $$CareerSavedSearchesTableTableManager get careerSavedSearches =>

@@ -15,6 +15,7 @@ import '../domain/pipeline.dart';
 import '../domain/profile.dart';
 import '../domain/visa_clock.dart';
 import 'applications_page.dart';
+import 'audit_bridges_ui.dart';
 import 'case_study_page.dart' show CaseWeekCard;
 import 'sections_ui.dart' show SectionDueTile, sectionItemsProvider, sectionsProvider;
 import '../domain/sections.dart' show sectionItemsDue;
@@ -506,6 +507,8 @@ class TodayPage extends ConsumerWidget {
           onNothing: () => goToPage(ref, 'jobs'),
         ),
         const CaseWeekCard(),
+        const PendingReviewCard(),
+        const AcrossBrahmaTodayCard(),
         if ((eveningNow && (checkIn == null || checkIn.entry.isEmpty)) || toConfirm > 0 || fromVidya > 0)
           SectionCard(
             title: 'Your coach',

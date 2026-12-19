@@ -49,6 +49,31 @@ abstract final class PlanOrigin {
 /// The id of the default plan.
 const defaultPlanId = 'default';
 
+/// Built-in preset id for Nuremberg & Bavaria (Germany).
+const nurembergBavariaPlanId = 'nuremberg-bavaria';
+
+/// Ready-to-use Germany search plan preset covering Nuremberg and nearby
+/// Bavarian commuter towns.
+SearchPlan nurembergBavariaPreset() => const SearchPlan(
+  id: nurembergBavariaPlanId,
+  name: 'Nuremberg & Bavaria (DE)',
+  priority: PlanPriority.backup,
+  places: [
+    HomeArea(
+      place: 'Nuremberg',
+      radiusMiles: 35,
+      commuteTowns: ['Fürth', 'Erlangen', 'Schwabach', 'Ansbach', 'Bamberg', 'Regensburg'],
+      country: 'DE',
+    ),
+  ],
+  commuteMinutes: 60,
+  radiusMiles: 35,
+  countries: ['DE'],
+  everyMinutes: defaultPlanMinutes,
+  note: 'Regional preset for Nuremberg and surrounding Bavarian cities.',
+  origin: PlanOrigin.user,
+);
+
 /// The default plan's timing: the feeds' old six-hourly check.
 const defaultPlanMinutes = 360;
 

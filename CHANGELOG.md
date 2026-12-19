@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Pre-save approval inbox for watched sites and browsing notes.** By default, new matches from watched job sites and notes read from open employer pages wait in **Pending review** on **Today** with their source link and date until you tap **Approve** or **Reject**. Turn this off in **Settings > Research** if you want them saved straight away.
+- **Nuremberg & Bavaria search-plan preset.** On **Jobs**, tap **Add Nuremberg & Bavaria preset** to add a German regional search plan covering Nuremberg and nearby commuter towns (Fürth, Erlangen, Schwabach, Ansbach, Bamberg, Regensburg).
+- **Shared Brahma Today summary and learning notes (schema 28).** Bumps `brahma_core` to `92d4871` with older-schema sync protection (`minSyncSchema = 27`), adds `bridge_today_summary` and `bridge_learning_notes`, displays **Across Brahma** on **Today** when Vidya or Sachiva sync summaries, and adds a helper to publish approved profile interview answers for Vidya's vault.
+
 ## 0.12.4 (2026-12-18)
 
 - **Add a job reads NHS Trust and Trac links directly.** Pasting a job link (including NHS Trust `#!` vacancy pages powered by Trac and pages with schema.org markup) now fetches and reads the advert directly, with or without AI, and offers **Open link in Udyoga browser** when a site needs a browser.
