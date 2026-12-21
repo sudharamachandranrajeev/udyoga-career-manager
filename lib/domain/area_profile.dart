@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'postcodes.dart';
+export 'postcodes.dart' show findUkPostcode, jobWorkplacePostcode;
 
 /// One headline group: its label and the count columns it adds up.
 class CensusGroup {
@@ -348,26 +349,6 @@ String censusPercent(double v) {
   if (v <= 0) return '0%';
   if (v < 0.5) return '<0.5%';
   return '${v.toStringAsFixed(1)}%';
-}
-
-/// The first full UK postcode in [text] ("ZZ1 1ZZ"), or ''.
-String findUkPostcode(String text) {
-  for (final m in RegExp(
-    r'\b([A-Z]{1,2}[0-9][A-Z0-9]?)\s?([0-9][A-Z]{2})\b',
-    caseSensitive: false,
-  ).allMatches(text)) {
-    final p = normalisePostcode('${m[1]}${m[2]}');
-    if (p.isNotEmpty) return p;
-  }
-  return '';
-}
-
-/// The workplace postcode a job gives: the first in its location, else in
-/// its advert. '' when there is none, or the job is outside the UK.
-String jobWorkplacePostcode({required String location, required String description, String country = ''}) {
-  if (country.isNotEmpty && country != 'GB') return '';
-  final here = findUkPostcode(location);
-  return here.isNotEmpty ? here : findUkPostcode(description);
 }
 
 /// The area profile for [postcode]: its census small area from postcodes.io

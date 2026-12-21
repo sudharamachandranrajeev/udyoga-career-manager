@@ -28,9 +28,11 @@ class MainActivity : FlutterFragmentActivity() {
     private var pending: String? = null
     private var shareChannel: MethodChannel? = null
     private var pendingShare: Map<String, Any?>? = null
+    private val commuteLocation = CommuteLocation(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        commuteLocation.attach(flutterEngine.dartExecutor.binaryMessenger)
         pending = linkOf(intent)
         pendingShare = shareOf(intent)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.brahma.udyoga/share").apply {
@@ -97,6 +99,16 @@ class MainActivity : FlutterFragmentActivity() {
                 status == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER),
             "patched" to Build.VERSION.SECURITY_PATCH.takeIf { it.isNotEmpty() },
         )
+    }
+
+    override fun onStop() {
+        commuteLocation.cancel()
+        super.onStop()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        commuteLocation.detach()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onNewIntent(intent: Intent) {

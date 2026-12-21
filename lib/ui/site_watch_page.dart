@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/providers.dart';
 import '../db/database.dart';
 import '../domain/employers.dart';
+import '../domain/approval_inbox.dart';
+import '../domain/eligibility.dart';
 import '../domain/site_watch.dart';
 import 'common.dart';
 import 'job_page.dart';
@@ -29,13 +31,40 @@ class _SiteWatchPageState extends ConsumerState<SiteWatchPage> {
     try {
       final s = ref.read(sessionProvider);
       final r = await SiteWatch(s.db, ref.read(httpClientProvider)).run(rules);
-      final added = await s.book.importPostings(r.postings, await s.book.profile(), today: today());
+      final profile = await s.book.profile();
+      final review = reviewBeforeSaveOn(await s.db.localSetting(reviewBeforeSaveKey));
+      var count = 0;
+      if (review) {
+        for (final post in r.postings) {
+          if (excludedBy(profile.targets.exclusions, title: post.title, company: post.company) != null) {
+            continue;
+          }
+          if (await s.book.queueSiteWatchPosting(
+            post,
+            today: today(),
+            rules: r.rulesFor['${post.source}:${post.sourceId}'] ?? const [],
+          )) {
+            count++;
+          }
+        }
+      } else {
+        count = (await s.book.importPostings(r.postings, profile, today: today())).length;
+      }
+      if (!mounted) return;
       ref.read(revisionProvider.notifier).bump();
       if (!mounted) return;
       showToast(
         context,
-        added.isEmpty ? 'No new posts' : '${added.length} new ${added.length == 1 ? 'post' : 'posts'} saved',
-        description: ['${r.listed} listed, ${r.postings.length} fit your rules.', ...r.problems].join(' '),
+        count == 0
+            ? 'No new posts'
+            : review
+            ? '$count waiting for review on Today'
+            : '$count new ${count == 1 ? 'post' : 'posts'} saved',
+        description: [
+          '${r.listed} listed, ${r.postings.length} fit your rules.',
+          ...r.coverage,
+          ...r.problems,
+        ].join(' '),
         status: r.problems.isEmpty ? Status.good : Status.warning,
       );
     } finally {
@@ -210,8 +239,18 @@ Future<void> editSiteWatch(BuildContext context, WidgetRef ref, SiteWatchRule? r
         ),
       Field(name, 'Name', hint: 'Band 3–4 admin posts', autofocus: r == null),
       if (site.bandChoices.isNotEmpty) chips('Bands (none picked: any)', site.bandChoices, bands, setState),
-      chips('Contract (none picked: any)', site.contractChoices, contracts, setState),
-      chips('Job area (none picked: any)', site.categoryChoices, categories, setState),
+      if (site is DwpJobsSite)
+        const Text(
+          'Each check reads the first page and up to two more, continuing from the previous check. Only some vacancies will be seen.',
+        ),
+      if (site is NorthernIrelandCivilServiceSite)
+        const Text(
+          'Checks the public Northern Ireland Civil Service list. UK-wide Civil Service Jobs is a separate site.',
+        ),
+      if (site.contractChoices.isNotEmpty || contracts.isNotEmpty)
+        chips('Contract (none picked: any)', site.contractChoices, contracts, setState),
+      if (site.categoryChoices.isNotEmpty || categories.isNotEmpty)
+        chips('Job area (none picked: any)', site.categoryChoices, categories, setState),
       Field(places, 'Only in these towns or areas', lines: 2, helper: 'One per line. Empty: anywhere.'),
       Field(words, 'Only titles with', lines: 2, helper: 'One per line, such as "clerical" or "project".'),
       Field(notWords, 'Never titles with', lines: 2, helper: 'One per line, such as "nursing".'),

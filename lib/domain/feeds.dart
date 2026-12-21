@@ -94,6 +94,74 @@ abstract class JobFeed {
   Future<List<Posting>> search(FeedQuery q);
 }
 
+/// Site counts are per search term. Two matching searches can include the
+/// same vacancy, so these counts are never presented as unique vacancies.
+typedef FeedPage = ({List<Posting> jobs, int? total});
+typedef FeedRead = ({List<Posting> jobs, int? total, int unchanged, String problem});
+
+/// Share a bounded paging loop between the feeds that support page numbers
+/// or offsets. Keep earlier pages when one fails during a plan refresh.
+abstract class PagedFeed extends JobFeed {
+  int get pageSize;
+  int get pageLimit => 5;
+  Future<FeedPage> readPage(FeedQuery query, String term, int page);
+  bool accepts(FeedQuery query, String term, Posting job) => true;
+
+  @override
+  Future<List<Posting>> search(FeedQuery q) async {
+    final read = await readPages(q);
+    if (read.problem.isNotEmpty && read.jobs.isEmpty) throw FeedException(read.problem);
+    if (read.unchanged > 0 && read.jobs.isEmpty) throw NotModified();
+    return read.jobs;
+  }
+
+  Future<FeedRead> readPages(FeedQuery q) async {
+    final jobs = <Posting>[];
+    var unchanged = 0;
+    int? total = 0;
+    var problem = '';
+    for (final term in q.terms) {
+      final seen = <String>{};
+      int? expected;
+      for (var page = 1; page <= pageLimit; page++) {
+        final FeedPage result;
+        try {
+          result = await readPage(q, term, page);
+        } on NotModified {
+          unchanged++;
+          expected = null;
+          break;
+        } on Exception catch (e) {
+          if (page == 1 && jobs.isEmpty && unchanged == 0) rethrow;
+          return (jobs: jobs, total: null, unchanged: unchanged, problem: feedProblem(e));
+        }
+        if (page == 1) expected = result.total;
+        if (expected != result.total) expected = null;
+        final before = seen.length;
+        for (final job in result.jobs) {
+          final key = job.sourceId.isEmpty ? job.url : job.sourceId;
+          if (key.isNotEmpty && !seen.add(key)) continue;
+          if (accepts(q, term, job)) jobs.add(job);
+        }
+        if (expected != null && seen.length >= expected) break;
+        if (result.jobs.length < pageSize) {
+          if (expected != null && seen.length < expected) {
+            problem = 'incomplete page, fewer results than the site reported';
+          }
+          break;
+        }
+        if (before == seen.length) {
+          problem = 'the site repeated a page of results';
+          break;
+        }
+        if (page == pageLimit) problem = 'page limit reached';
+      }
+      total = total == null || expected == null ? null : total + expected;
+    }
+    return (jobs: jobs, total: total, unchanged: unchanged, problem: problem);
+  }
+}
+
 class FeedException implements Exception {
   FeedException(this.message);
   final String message;
@@ -137,7 +205,7 @@ String feedProblem(Object e) => switch (e) {
   FormatException() => 'sent a reply that could not be read',
   TimeoutException() => 'did not answer in time',
   SocketException() || HandshakeException() || http.ClientException() => 'not reachable',
-  _ => 'failed ($e)',
+  _ => 'search failed',
 };
 
 /// True when [text] holds every word of at least one of [terms].
@@ -173,7 +241,7 @@ const adzunaHome = 'https://www.adzuna.com';
 
 /// Adzuna: many countries, needs a free app id and key. Its terms: the free
 /// tier is for evaluating the API, and each ad shown links back to Adzuna.
-class AdzunaFeed extends JobFeed {
+class AdzunaFeed extends PagedFeed {
   AdzunaFeed(this.client, {required this.appId, required this.appKey});
   final http.Client client;
   final String appId, appKey;
@@ -188,50 +256,53 @@ class AdzunaFeed extends JobFeed {
   bool covers(FeedQuery q) => appId.isNotEmpty && Country.of(q.country)?.adzuna != null;
 
   @override
-  Future<List<Posting>> search(FeedQuery q) async {
+  int get pageSize => 30;
+
+  @override
+  Future<FeedPage> readPage(FeedQuery q, String term, int page) async {
     final cc = Country.of(q.country)!.adzuna!;
     final out = <Posting>[];
-    for (final term in q.terms) {
-      final uri = Uri.https('api.adzuna.com', '/v1/api/jobs/$cc/search/1', {
-        'app_id': appId,
-        'app_key': appKey,
-        'what': term,
-        if (q.place.isNotEmpty) 'where': q.place,
-        if (q.place.isNotEmpty && q.radiusMiles != null) 'distance': '${(q.radiusMiles! * 1.609).round()}',
-        'results_per_page': '30',
-        'max_days_old': '21',
-        'sort_by': 'date',
-      });
-      for (final r in objs(obj(await _getJson(client, uri))['results'])) {
-        final min = intOf(r['salary_min']), max = intOf(r['salary_max']);
-        final predicted = str(r['salary_is_predicted']) == '1';
-        out.add(
-          Posting(
-            source: id,
-            sourceId: str(r['id']),
-            title: htmlToText(str(r['title'])),
-            company: str(obj(r['company'])['display_name']),
-            location: str(obj(r['location'])['display_name']),
-            country: q.country,
-            salaryMin: predicted ? null : min,
-            salaryMax: predicted ? null : max,
-            currency: predicted ? '' : Country.of(q.country)!.currency,
-            salaryText: predicted && min != null
-                ? 'Estimated ${Country.of(q.country)!.currency} $min–$max'
-                : '',
-            url: str(r['redirect_url']),
-            description: htmlToText(str(r['description'])),
-            posted: _date(r['created']),
-          ),
-        );
-      }
+    final uri = Uri.https('api.adzuna.com', '/v1/api/jobs/$cc/search/$page', {
+      'app_id': appId,
+      'app_key': appKey,
+      'what': term,
+      if (q.place.isNotEmpty) 'where': q.place,
+      if (q.place.isNotEmpty && q.radiusMiles != null) 'distance': '${(q.radiusMiles! * 1.609).round()}',
+      'results_per_page': '$pageSize',
+      'max_days_old': '21',
+      'sort_by': 'date',
+    });
+    final body = obj(await _getJson(client, uri));
+    if (body['results'] is! List) throw FeedException('missing job results');
+    for (final r in objs(body['results'])) {
+      final min = intOf(r['salary_min']), max = intOf(r['salary_max']);
+      final predicted = str(r['salary_is_predicted']) == '1';
+      out.add(
+        Posting(
+          source: id,
+          sourceId: str(r['id']),
+          title: htmlToText(str(r['title'])),
+          company: str(obj(r['company'])['display_name']),
+          location: str(obj(r['location'])['display_name']),
+          country: q.country,
+          salaryMin: predicted ? null : min,
+          salaryMax: predicted ? null : max,
+          currency: predicted ? '' : Country.of(q.country)!.currency,
+          salaryText: predicted && min != null
+              ? 'Estimated ${Country.of(q.country)!.currency} $min–$max'
+              : '',
+          url: str(r['redirect_url']),
+          description: htmlToText(str(r['description'])),
+          posted: _date(r['created']),
+        ),
+      );
     }
-    return out;
+    return (jobs: out, total: intOf(body['count']));
   }
 }
 
 /// Reed: the UK, needs a free API key.
-class ReedFeed extends JobFeed {
+class ReedFeed extends PagedFeed {
   ReedFeed(this.client, {required this.key});
   final http.Client client;
   final String key;
@@ -246,49 +317,53 @@ class ReedFeed extends JobFeed {
   bool covers(FeedQuery q) => key.isNotEmpty && q.country == 'GB';
 
   @override
-  Future<List<Posting>> search(FeedQuery q) async {
+  int get pageSize => 40;
+
+  @override
+  Future<FeedPage> readPage(FeedQuery q, String term, int page) async {
     final auth = 'Basic ${base64Encode(utf8.encode('$key:'))}';
     final out = <Posting>[];
-    for (final term in q.terms) {
-      final uri = Uri.https('www.reed.co.uk', '/api/1.0/search', {
-        'keywords': term,
-        if (q.place.isNotEmpty) 'locationName': q.place,
-        if (q.place.isNotEmpty) 'distanceFromLocation': '${q.radiusMiles ?? 25}',
-        'resultsToTake': '40',
-      });
-      for (final r in objs(obj(await _getJson(client, uri, headers: {'authorization': auth}))['results'])) {
-        out.add(
-          Posting(
-            source: id,
-            sourceId: str(r['jobId']),
-            title: str(r['jobTitle']),
-            company: str(r['employerName']),
-            location: str(r['locationName']),
-            country: 'GB',
-            salaryMin: intOf(r['minimumSalary']),
-            salaryMax: intOf(r['maximumSalary']),
-            currency: str(r['currency']).isEmpty ? 'GBP' : str(r['currency']),
-            url: str(r['jobUrl']),
-            description: htmlToText(str(r['jobDescription'])),
-            posted: _date(r['date']),
-            closing: _date(r['expirationDate']),
-          ),
-        );
-      }
+    final uri = Uri.https('www.reed.co.uk', '/api/1.0/search', {
+      'keywords': term,
+      if (q.place.isNotEmpty) 'locationName': q.place,
+      if (q.place.isNotEmpty) 'distanceFromLocation': '${q.radiusMiles ?? 25}',
+      'resultsToTake': '$pageSize',
+      if (page > 1) 'resultsToSkip': '${(page - 1) * pageSize}',
+    });
+    final body = obj(await _getJson(client, uri, headers: {'authorization': auth}));
+    if (body['results'] is! List) throw FeedException('missing job results');
+    for (final r in objs(body['results'])) {
+      out.add(
+        Posting(
+          source: id,
+          sourceId: str(r['jobId']),
+          title: str(r['jobTitle']),
+          company: str(r['employerName']),
+          location: str(r['locationName']),
+          country: 'GB',
+          salaryMin: intOf(r['minimumSalary']),
+          salaryMax: intOf(r['maximumSalary']),
+          currency: str(r['currency']).isEmpty ? 'GBP' : str(r['currency']),
+          url: str(r['jobUrl']),
+          description: htmlToText(str(r['jobDescription'])),
+          posted: _date(r['date']),
+          closing: _date(r['expirationDate']),
+        ),
+      );
     }
-    return out;
+    return (jobs: out, total: intOf(body['totalResults']));
   }
 }
 
 /// NHS Jobs (England and Wales): the official public search feed
 /// (NHSBSA "Self-Serve Job Adverts API"), no key. Its terms allow extracts
 /// for personal, non-commercial use; each job opens on NHS Jobs.
-class NhsJobsFeed extends JobFeed {
+class NhsJobsFeed extends PagedFeed {
   NhsJobsFeed(this.client);
   final http.Client client;
 
-  /// Pages of ten read per search term.
-  static const pages = 3;
+  @override
+  int get pageLimit => 10;
 
   @override
   String get id => 'nhs';
@@ -301,35 +376,29 @@ class NhsJobsFeed extends JobFeed {
   bool covers(FeedQuery q) => q.country == 'GB';
 
   @override
-  Future<List<Posting>> search(FeedQuery q) async {
-    final out = <Posting>[];
-    for (final term in q.terms) {
-      for (var page = 1; page <= pages; page++) {
-        final uri = Uri.https('www.jobs.nhs.uk', '/api/v1/search_xml', {
-          'keyword': term,
-          if (q.place.isNotEmpty) ...{
-            'location': q.place,
-            'distance': '${q.radiusMiles ?? 15}',
-            'countryCode': 'GB-ENG',
-          },
-          'page': '$page',
-        });
-        final r = await client
-            .get(uri, headers: {'accept': 'application/xml'})
-            .timeout(const Duration(seconds: 30));
-        // Nothing new on the first page: the later ones are the same too.
-        if (r.statusCode == 304) {
-          if (page == 1) throw NotModified();
-          break;
-        }
-        if (r.statusCode != 200) throw FeedException('error ${r.statusCode}');
-        final found = parse(utf8.decode(r.bodyBytes));
-        out.addAll(found.where((p) => holdsWords(p.title, q.keep ?? [term])));
-        if (found.length < 10) break;
-      }
-    }
-    return out;
+  int get pageSize => 10;
+
+  @override
+  Future<FeedPage> readPage(FeedQuery q, String term, int page) async {
+    final uri = Uri.https('www.jobs.nhs.uk', '/api/v1/search_xml', {
+      'keyword': term,
+      if (q.place.isNotEmpty) ...{
+        'location': q.place,
+        'distance': '${q.radiusMiles ?? 15}',
+        'countryCode': 'GB-ENG',
+      },
+      'page': '$page',
+    });
+    final r = await client
+        .get(uri, headers: {'accept': 'application/xml'})
+        .timeout(const Duration(seconds: 30));
+    if (r.statusCode == 304) throw NotModified();
+    if (r.statusCode != 200) throw FeedException('error ${r.statusCode}');
+    return (jobs: parse(utf8.decode(r.bodyBytes)), total: null);
   }
+
+  @override
+  bool accepts(FeedQuery query, String term, Posting job) => holdsWords(job.title, query.keep ?? [term]);
 
   /// The postings in one search_xml response.
   static List<Posting> parse(String body) {
@@ -409,7 +478,7 @@ class RemotiveFeed extends JobFeed {
   Future<List<Posting>> search(FeedQuery q) async {
     final out = <Posting>[];
     for (final term in q.terms) {
-      final uri = Uri.https('remotive.com', '/api/remote-jobs', {'search': term, 'limit': '30'});
+      final uri = Uri.https('remotive.com', '/api/remote-jobs', {'search': term, 'limit': '100'});
       for (final r in objs(obj(await _getJson(client, uri))['jobs'])) {
         out.add(
           Posting(
@@ -612,17 +681,17 @@ Map<String, String> joobleKeysIn(String text) => {
       if (countryCode(m[1]!) case final cc when cc.isNotEmpty) cc: m[2]!,
 };
 
-List<JobFeed> allFeeds(http.Client client, FeedKeys keys) => [
-  AdzunaFeed(client, appId: keys.adzunaId, appKey: keys.adzunaKey),
-  ReedFeed(client, key: keys.reed),
-  NhsJobsFeed(client),
+List<JobFeed> allFeeds(http.Client client, FeedKeys keys, {http.Client? pagedClient}) => [
+  AdzunaFeed(pagedClient ?? client, appId: keys.adzunaId, appKey: keys.adzunaKey),
+  ReedFeed(pagedClient ?? client, key: keys.reed),
+  NhsJobsFeed(pagedClient ?? client),
   RemotiveFeed(client),
   JobicyFeed(client),
   ArbeitnowFeed(client),
-  JobTechFeed(client),
+  JobTechFeed(pagedClient ?? client),
   NavFeed(client),
-  UsaJobsFeed(client, key: keys.usajobsKey, email: keys.usajobsEmail),
-  JoobleFeed(client, keys: keys.jooble),
+  UsaJobsFeed(pagedClient ?? client, key: keys.usajobsKey, email: keys.usajobsEmail),
+  JoobleFeed(pagedClient ?? client, keys: keys.jooble),
   UnVacanciesFeed(client),
 ];
 
@@ -684,7 +753,7 @@ String? rfc822Day(String s) {
 
 /// JobTech JobSearch: Sweden's public employment service (Platsbanken),
 /// no key.
-class JobTechFeed extends JobFeed {
+class JobTechFeed extends PagedFeed {
   JobTechFeed(this.client);
   final http.Client client;
 
@@ -698,13 +767,17 @@ class JobTechFeed extends JobFeed {
   bool covers(FeedQuery q) => q.country == 'SE';
 
   @override
-  Future<List<Posting>> search(FeedQuery q) async {
-    final out = <Posting>[];
-    for (final term in q.terms) {
-      final uri = Uri.https('jobsearch.api.jobtechdev.se', '/search', {'q': term, 'limit': '50'});
-      out.addAll(parse(obj(await _getJson(client, uri))));
-    }
-    return out;
+  int get pageSize => 50;
+
+  @override
+  Future<FeedPage> readPage(FeedQuery q, String term, int page) async {
+    final uri = Uri.https('jobsearch.api.jobtechdev.se', '/search', {
+      'q': term,
+      'limit': '$pageSize',
+      if (page > 1) 'offset': '${(page - 1) * pageSize}',
+    });
+    final body = obj(await _getJson(client, uri));
+    return (jobs: parse(body), total: intOf(obj(body['total'])['value']));
   }
 
   /// The postings in one /search reply.
@@ -849,7 +922,7 @@ class NavFeed extends JobFeed {
 /// USAJOBS: US federal jobs, with the user's own free key. Its rules: the
 /// registered e-mail goes as the User-Agent, the key stays private, and
 /// nothing may suggest OPM endorses Udyoga.
-class UsaJobsFeed extends JobFeed {
+class UsaJobsFeed extends PagedFeed {
   UsaJobsFeed(this.client, {required this.key, required this.email});
   final http.Client client;
   final String key, email;
@@ -866,28 +939,25 @@ class UsaJobsFeed extends JobFeed {
   bool covers(FeedQuery q) => key.isNotEmpty && email.isNotEmpty && q.country == 'US';
 
   @override
-  Future<List<Posting>> search(FeedQuery q) async {
-    final out = <Posting>[];
-    for (final term in q.terms) {
-      final uri = Uri.https('data.usajobs.gov', '/api/search', {
-        'Keyword': term,
-        'ResultsPerPage': '50',
-        if (q.place.isNotEmpty) 'LocationName': q.place,
-        if (q.place.isNotEmpty && q.radiusMiles != null) 'Radius': '${q.radiusMiles}',
-      });
-      out.addAll(
-        parse(
-          obj(
-            await _getJson(
-              client,
-              uri,
-              headers: {'host': 'data.usajobs.gov', 'user-agent': email, 'authorization-key': key},
-            ),
-          ),
-        ),
-      );
-    }
-    return out;
+  int get pageSize => 50;
+
+  @override
+  Future<FeedPage> readPage(FeedQuery q, String term, int page) async {
+    final uri = Uri.https('data.usajobs.gov', '/api/search', {
+      'Keyword': term,
+      'ResultsPerPage': '$pageSize',
+      if (page > 1) 'Page': '$page',
+      if (q.place.isNotEmpty) 'LocationName': q.place,
+      if (q.place.isNotEmpty && q.radiusMiles != null) 'Radius': '${q.radiusMiles}',
+    });
+    final body = obj(
+      await _getJson(
+        client,
+        uri,
+        headers: {'host': 'data.usajobs.gov', 'user-agent': email, 'authorization-key': key},
+      ),
+    );
+    return (jobs: parse(body), total: intOf(obj(body['SearchResult'])['SearchResultCountAll']));
   }
 
   static List<Posting> parse(Json body) => [
@@ -926,7 +996,7 @@ class UsaJobsFeed extends JobFeed {
 
 /// Jooble: many countries, one free key per country site (jooble.org is
 /// the US; uk.jooble.org the UK, and so on), 100 calls a day each.
-class JoobleFeed extends JobFeed {
+class JoobleFeed extends PagedFeed {
   JoobleFeed(this.client, {required this.keys});
   final http.Client client;
   final Map<String, String> keys;
@@ -957,35 +1027,38 @@ class JoobleFeed extends JobFeed {
     return const [0, 4, 8, 16, 26, 40, 80].firstWhere((r) => r >= km, orElse: () => 80).toString();
   }
 
+  /// Preserve the original request budget for keys limited to 100 calls/day.
   @override
-  Future<List<Posting>> search(FeedQuery q) async {
-    final out = <Posting>[];
-    for (final term in q.terms) {
-      final r = await client
-          .post(
-            Uri.https(hostFor(q.country), '/api/${keys[q.country]}'),
-            headers: {'content-type': 'application/json', 'accept': 'application/json'},
-            body: jsonEncode({
-              'keywords': term,
-              'location': q.place.isNotEmpty ? q.place : worldCountry(q.country)?.name ?? q.country,
-              if (q.place.isNotEmpty && q.radiusMiles != null) 'radius': radiusKm(q.radiusMiles!),
-              'page': '1',
-              'ResultOnPage': '30',
-            }),
-          )
-          .timeout(const Duration(seconds: 30));
-      if (r.statusCode == 403) throw FeedException('the key was rejected');
-      if (r.statusCode == 429) throw FeedException("used up today's calls");
-      if (r.statusCode != 200) throw FeedException('error ${r.statusCode}');
-      final Object? body;
-      try {
-        body = jsonDecode(utf8.decode(r.bodyBytes));
-      } on FormatException {
-        throw FeedException('sent a reply that is not job data (a Wi-Fi sign-in page, or the site changed)');
-      }
-      out.addAll(parse(obj(body), country: q.country));
+  int get pageLimit => 1;
+
+  @override
+  int get pageSize => 30;
+
+  @override
+  Future<FeedPage> readPage(FeedQuery q, String term, int page) async {
+    final r = await client
+        .post(
+          Uri.https(hostFor(q.country), '/api/${keys[q.country]}'),
+          headers: {'content-type': 'application/json', 'accept': 'application/json'},
+          body: jsonEncode({
+            'keywords': term,
+            'location': q.place.isNotEmpty ? q.place : worldCountry(q.country)?.name ?? q.country,
+            if (q.place.isNotEmpty && q.radiusMiles != null) 'radius': radiusKm(q.radiusMiles!),
+            'page': '$page',
+            'ResultOnPage': '$pageSize',
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (r.statusCode == 403) throw FeedException('the key was rejected');
+    if (r.statusCode == 429) throw FeedException("used up today's calls");
+    if (r.statusCode != 200) throw FeedException('error ${r.statusCode}');
+    final Object? body;
+    try {
+      body = jsonDecode(utf8.decode(r.bodyBytes));
+    } on FormatException {
+      throw FeedException('sent a reply that is not job data (a Wi-Fi sign-in page, or the site changed)');
     }
-    return out;
+    return (jobs: parse(obj(body), country: q.country), total: intOf(obj(body)['totalCount']));
   }
 
   static List<Posting> parse(Json body, {required String country}) => [

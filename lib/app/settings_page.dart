@@ -28,6 +28,12 @@ import 'background.dart';
 import 'check_in_reminder.dart';
 import 'employer_checks_settings.dart';
 import '../ui/area_profile_card.dart' show AreaProfileSettingsCard;
+import '../ui/job_alert_import.dart';
+import '../ui/job_comparison.dart';
+import '../ui/nearby.dart';
+import '../ui/shift_travel.dart';
+import '../ui/search_coverage.dart';
+import '../ui/commute_map.dart' show CommuteSettingsCard;
 import 'page_tools.dart';
 import 'providers.dart';
 
@@ -200,6 +206,12 @@ class SettingsPage extends ConsumerWidget {
           ),
         ),
         if (s != null) const EmployerChecksCard(),
+        if (s != null) const SearchCoverageSetting(),
+        if (s != null) const JobAlertImportSetting(),
+        if (s != null) const JobComparisonSetting(),
+        if (s != null) const CommuteSettingsCard(),
+        if (s != null) const TimetableSetting(),
+        if (s != null) const NearbySettingsCard(),
         if (s != null) const AreaProfileSettingsCard(),
         SectionCard(
           title: 'Data sources',

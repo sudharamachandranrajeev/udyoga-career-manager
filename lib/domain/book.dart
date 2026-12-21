@@ -27,6 +27,7 @@ import 'resume.dart';
 import 'saved_searches.dart';
 import 'search_plans.dart' show withPlan;
 import 'subscription.dart';
+import 'travel.dart';
 import 'update.dart' show UpdateChannel;
 import 'vidya_link.dart';
 import 'work_rights.dart';
@@ -162,6 +163,10 @@ abstract final class LocalKeys {
   /// Workplace postcodes the person typed for jobs whose advert gives
   /// none, as JSON {job id: postcode}.
   static const areaPostcodes = 'udyoga.area.postcodes';
+
+  /// Saved commute places, toggle and estimates on this device
+  /// (CommuteSettings as JSON).
+  static const commuteSettings = 'udyoga.commute.settings';
 }
 
 /// Udyoga's write path and the reads screens share.
@@ -452,6 +457,26 @@ class CareerBook {
   Future<void> setInterviewDevice(InterviewDevice d) =>
       db.setLocalSetting(LocalKeys.interviewDevice, jsonEncode(d.toJson()));
 
+  /// Commute map settings on this device (enabled by default).
+  Future<CommuteSettings> commuteSettings() async =>
+      CommuteSettings.fromJson(decodeObject(await db.localSetting(LocalKeys.commuteSettings) ?? ''));
+
+  Future<void> setCommuteSettings(CommuteSettings s) =>
+      db.setLocalSetting(LocalKeys.commuteSettings, jsonEncode(s.toJson()));
+
+  Future<void> updateCommuteSettings(CommuteSettings Function(CommuteSettings) change) =>
+      db.transaction(() async => setCommuteSettings(change(await commuteSettings())));
+
+  Future<void> saveWorkplacePostcode(String jobId, String postcode) => db.transaction(() async {
+    final all = {...decodeObject(await db.localSetting(LocalKeys.areaPostcodes) ?? '')};
+    if (postcode.isEmpty) {
+      all.remove(jobId);
+    } else {
+      all[jobId] = postcode;
+    }
+    await db.setLocalSetting(LocalKeys.areaPostcodes, jsonEncode(all));
+  });
+
   Future<bool> updateOnStart() async => await db.localSetting(LocalKeys.updateOnStart) != 'off';
 
   Future<void> setUpdateOnStart(bool on) => db.setLocalSetting(LocalKeys.updateOnStart, on ? 'on' : 'off');
@@ -503,7 +528,7 @@ class CareerBook {
       '${title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}|${company.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')}';
 
   /// Adds new openings and refreshes known ones (same source and id, same
-  /// link, or same title at the same employer). A known job is written only
+  /// link, or matching title, employer, town and closing date). A known job is written only
   /// when something the feed says changed, so a refresh never re-sends
   /// untouched rows; the user's status, notes, dismissal and the AI's
   /// scores are never written over, and a job the user dismissed or
@@ -521,16 +546,13 @@ class CareerBook {
     CandidateProfile p, {
     required String today,
     String? plan,
+    bool insertOnly = false,
   }) => db.transaction(() async {
     final existing = await db.select(db.jobListings).get();
     final bySource = {for (final j in existing) '${j.source}:${j.sourceId}': j};
     final byUrl = {
       for (final j in existing)
         if (j.url.isNotEmpty) j.url: j,
-    };
-    final byName = {
-      for (final j in existing)
-        if (j.company.isNotEmpty) _key(j.title, j.company): j,
     };
     // The same job from another board, written a little differently.
     final byJob = <String, List<Job>>{};
@@ -554,10 +576,8 @@ class CareerBook {
 
     for (final post in postings) {
       if (post.title.isEmpty) continue;
-      var match =
-          bySource['${post.source}:${post.sourceId}'] ??
-          (post.url.isEmpty ? null : byUrl[post.url]) ??
-          (post.company.isEmpty ? null : byName[_key(post.title, post.company)]);
+      var match = bySource['${post.source}:${post.sourceId}'] ?? (post.url.isEmpty ? null : byUrl[post.url]);
+      if (insertOnly && match != null) continue;
       // A deleted job stays deleted, unless the user adds it again by hand.
       if (match != null && match.deleted && post.source == 'manual') match = null;
       if (match != null && (match.deleted || match.status == 'dismissed')) continue;
@@ -571,6 +591,7 @@ class CareerBook {
               !(j.deleted && post.source == 'manual'),
         );
         if (twin != null && twin.isNotEmpty) {
+          if (insertOnly) continue;
           for (final t in twin.where((t) => !t.deleted && t.status != 'dismissed')) {
             await tagOnly(t);
           }
@@ -659,7 +680,6 @@ class CareerBook {
         final saved = await job(id);
         bySource['${post.source}:${post.sourceId}'] = saved;
         if (post.url.isNotEmpty) byUrl[post.url] = saved;
-        if (post.company.isNotEmpty) byName[_key(post.title, post.company)] = saved;
         addJob(saved);
       }
     }

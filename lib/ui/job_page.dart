@@ -21,6 +21,7 @@ import '../domain/vidya_link.dart';
 import 'applications_page.dart';
 import 'area_profile_card.dart';
 import 'common.dart';
+import 'commute_map.dart';
 import 'employer_notes_ui.dart';
 import 'contacts_page.dart';
 import 'eligibility_view.dart';
@@ -286,6 +287,7 @@ class JobPage extends ConsumerWidget {
         PayChangeCard(j),
         EmployerCard(j),
         if (j.company.isNotEmpty) EmployerNotesCard(j.company, jobId: j.id),
+        CommuteCard(j),
         AreaProfileCard(j),
         SectionCard(
           title: 'Tailored CV',

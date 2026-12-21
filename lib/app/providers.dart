@@ -36,7 +36,7 @@ import '../domain/expiry.dart';
 import '../domain/feeds.dart';
 import '../domain/gemini.dart';
 import '../domain/insights.dart';
-import '../domain/json.dart' show decodeList;
+import '../domain/json.dart' show decodeList, decodeObject, str;
 import '../domain/linkedin_messages.dart';
 import '../domain/mail.dart';
 import '../domain/mail_sync.dart';
@@ -66,6 +66,7 @@ import '../domain/sponsor_rules.dart';
 import '../domain/sponsors.dart';
 import '../domain/n8n.dart';
 import '../domain/subscription.dart';
+import '../domain/travel.dart';
 import '../domain/update.dart';
 import '../domain/work_log.dart';
 import '../ui/hints.dart';
@@ -348,6 +349,27 @@ final excludeAreasProvider = FutureProvider<List<String>?>((ref) {
 final postcodesProvider = Provider<Postcodes>((ref) {
   final s = ref.watch(sessionProvider);
   return Postcodes(s.db, PoliteFetcher(s.db, ref.watch(httpClientProvider)));
+});
+
+/// Road, bike and walking routes/times from routing.openstreetmap.de.
+final travelTimesProvider = Provider<TravelTimes>((ref) => TravelTimes(ref.watch(httpClientProvider)));
+
+/// Postcode, outcode and town lookup (postcodes.io + Nominatim fallback).
+final placeLookupProvider = Provider<PlaceLookup>(
+  (ref) => PlaceLookup(ref.watch(postcodesProvider), ref.watch(httpClientProvider)),
+);
+
+/// Device-local commute map preferences (enabled by default).
+final commuteSettingsProvider = FutureProvider<CommuteSettings>((ref) {
+  ref.watch(revisionProvider);
+  return ref.watch(sessionProvider).book.commuteSettings();
+});
+
+/// Workplace postcodes typed for jobs whose advert gives none (shared by
+/// the commute card and the area profile card).
+final areaPostcodesProvider = FutureProvider<Map<String, String>>((ref) async {
+  final j = decodeObject(await ref.watch(sessionProvider).db.localSetting(LocalKeys.areaPostcodes) ?? '');
+  return {for (final e in j.entries) e.key: str(e.value)};
 });
 
 /// The care worker switch plans (domain/switch_path.dart).

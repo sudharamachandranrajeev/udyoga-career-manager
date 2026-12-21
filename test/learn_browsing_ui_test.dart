@@ -242,7 +242,7 @@ void main() {
       final f = find.byKey(const ValueKey('learn.headline'));
       headline = f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
     }
-    expect(headline, startsWith('Done: learned '));
+    expect(headline, startsWith('Done: queued '));
     late List<EmployerNote> kept;
     late List<PendingApproval> pending;
     await tester.runAsync(() async {

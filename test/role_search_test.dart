@@ -112,6 +112,36 @@ void main() {
       expect(capped.asked.single.keep, contains('Clinical Systems Trainer'));
     });
 
+    test('role search retains partial results and immediately retries the missing page', () async {
+      var failures = 0;
+      final client = MockClient((r) async {
+        if (r.url.path.endsWith('/2')) {
+          failures++;
+          return http.Response('', 503);
+        }
+        return http.Response(
+          jsonEncode({
+            'count': 31,
+            'results': [
+              for (var i = 0; i < 30; i++) {'id': '$i', 'title': role},
+            ],
+          }),
+          200,
+        );
+      });
+      final search = RoleSearch(
+        book,
+        client,
+        feeds: [AdzunaFeed(client, appId: 'x', appKey: 'x')],
+      );
+      final query = RoleQuery(role: role, titles: family.titles, exactOnly: true);
+      final first = await search.run(query, today: today);
+      expect(first.hits, isNotEmpty);
+      expect(first.feeds.single.problem, contains('503'));
+      await search.run(query, today: today);
+      expect(failures, 2);
+    });
+
     test('exact title only sends the typed title alone, with the strict NHS check', () async {
       final feed = _FakeFeed('reed');
       await RoleSearch(book, quietClient(), feeds: [feed]).run(

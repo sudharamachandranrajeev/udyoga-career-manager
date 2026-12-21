@@ -65,6 +65,37 @@ const _tracJobHtml = '''
 
 void main() {
   group('advert_fetch', () {
+    test('an unrelated number in a summary cannot hide a pay band', () {
+      const advert = FetchedAdvert(
+        url: 'https://jobs.example.org/job/1',
+        title: 'Clerk',
+        text: '',
+        details: ['Band: 3'],
+      );
+      final summary = advert.withDetails('3 years of experience');
+      expect(summary, '3 years of experience\nBand: 3');
+      expect(advert.withDetails(summary), summary);
+    });
+
+    test('short summaries keep job facts and only plain same-site document links', () {
+      final html = _tracJobHtml.replaceFirst('<h3>Job overview</h3>', '''
+        <a href="https://jobs.example.org/files/role.pdf">Role</a>
+        <a href="https://jobs.example.org/files/role.pdf">Duplicate</a>
+        <a href="https://jobs.example.org/private.pdf?token=abc">Signed</a>
+        <a href="https://another.example.org/other.doc">Other</a>
+        <form><a href="https://jobs.example.org/upload.docx">Upload</a></form>
+      ''');
+      final advert = extractAdvertFromHtml(html, url: 'https://jobs.example.org/job/1')!;
+      final description = advert.withDetails('Summary');
+      expect(description, contains('Grade: NHS AfC: Band 3'));
+      expect(description, contains('Hours: Full time'));
+      expect(description, contains('Contract: Fixed term'));
+      expect(advert.details.where((d) => d.startsWith('Document:')), [
+        'Document: https://jobs.example.org/files/role.pdf',
+      ]);
+      expect(advert.withDetails(description), description);
+    });
+
     test('resolves Trac EmbeddedJobsBoard hashbang URL and extracts full posting', () async {
       final requested = <Uri>[];
       final client = MockClient((req) async {
