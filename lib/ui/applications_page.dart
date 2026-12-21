@@ -18,6 +18,7 @@ import '../domain/skip_reasons.dart';
 import 'sections_ui.dart' show ApplicationSections, SectionsPage;
 import 'skip_reasons_ui.dart' show GaveUpChips, SkipReasonsCard, markNotAppliedAndAsk;
 import 'common.dart';
+import 'job_comparison.dart';
 import 'company_profile_page.dart';
 import 'handoff_suggestions.dart';
 import 'learn_use_ui.dart' show EmployerTipsCard;
@@ -119,6 +120,7 @@ class _ApplicationsPageState extends ConsumerState<ApplicationsPage> {
         ],
       ),
       const SizedBox(height: 12),
+      const ApplicationOutcomes(),
       if (open) const SignalSuggestionsCard(),
       AsyncList(
         ref.watch(applicationsProvider),

@@ -25,6 +25,41 @@ void main() {
   });
   tearDown(() => db.close());
 
+  test('a workplace postcode can be saved, updated and cleared from a fresh database', () async {
+    await book.saveWorkplacePostcode('a', 'BT1 1AA');
+    await book.saveWorkplacePostcode('b', 'HA6 2RN');
+    await book.saveWorkplacePostcode('a', 'SW1A 1AA');
+    expect(await db.localSetting(LocalKeys.areaPostcodes), contains('SW1A 1AA'));
+    await book.saveWorkplacePostcode('a', '');
+    expect(await db.localSetting(LocalKeys.areaPostcodes), '{"b":"HA6 2RN"}');
+  });
+
+  test('approval never overwrites a saved advert and distinguishes towns', () async {
+    const p = CandidateProfile();
+    Posting vacancy(String id, String town, String url) => Posting(
+      source: 'dwp',
+      sourceId: id,
+      title: 'Nurse',
+      company: 'Example Trust',
+      location: town,
+      url: url,
+    );
+    final first = vacancy('a', 'Leeds', 'https://example.org/1');
+    await book.importPostings([first], p, today: _day);
+    await book.queueSiteWatchPosting(vacancy('b', 'Belfast', first.url), today: _day);
+    final item = (await book.pendingApprovals()).single;
+    expect(await book.approvePending(item.id, profile: p, today: _day), isFalse);
+    expect((await db.select(db.jobListings).get()).single.location, 'Leeds');
+    expect(await book.pendingApprovals(), hasLength(1));
+    await book.rejectPending(item.id);
+    await book.queueSiteWatchPosting(vacancy('c', 'Belfast', 'https://example.org/2'), today: _day);
+    expect(
+      await book.approvePending((await book.pendingApprovals()).single.id, profile: p, today: _day),
+      isTrue,
+    );
+    expect(await db.select(db.jobListings).get(), hasLength(2));
+  });
+
   test('schema version is 28 and minSyncSchema is 27', () {
     expect(db.schemaVersion, 28);
     expect(db.minSyncSchema, 27);
@@ -62,6 +97,16 @@ void main() {
     expect(pending.single.sourceUrl, 'https://example.org/jobs/101');
     expect(pending.single.sourceDate, _day);
 
+    expect(
+      await book.approvePending(
+        pending.single.id,
+        profile: const CandidateProfile(targets: Targets(exclusions: ['coordinator'])),
+        today: _day,
+      ),
+      isFalse,
+    );
+    expect(await book.pendingApprovals(), hasLength(1));
+    expect(await db.select(db.jobListings).get(), isEmpty);
     expect(
       await book.approvePending(pending.single.id, profile: const CandidateProfile(), today: _day),
       isTrue,

@@ -239,6 +239,12 @@ abstract class WatchSite {
   /// The posts on the list page.
   List<SiteListing> parse(String page);
 
+  Future<String> _get(PoliteFetcher fetcher, Uri uri) =>
+      fetcher.get(uri, gap: gap, use: 'sitewatch.$id', dailyCap: dailyCap);
+
+  Future<List<SiteListing>> read(PoliteFetcher fetcher, SiteWatchResult result) async =>
+      parse(await _get(fetcher, listUrl));
+
   /// Choices the site offers, for the rule editor.
   List<String> get bandChoices => const [];
   List<String> get contractChoices => const [];
@@ -447,8 +453,278 @@ class LeedsUniSite extends WatchSite {
   }
 }
 
+/// The public NICS recruitment list. The footer repeats each vacancy, so
+/// only vacancy headings count. Accept the official details URL and ID only.
+class NorthernIrelandCivilServiceSite extends WatchSite {
+  const NorthernIrelandCivilServiceSite();
+  static const _host = 'irecruit-ext.hrconnect.nigov.net';
+  static const _details = '/jobs/vacancies-details.aspx';
+  static final _heading = RegExp(r'^(IRC\d+)\s*[-–]\s*(.+)$', caseSensitive: false);
+  static final _uuid = RegExp(r'^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$', caseSensitive: false);
+  static final _fields = RegExp(
+    r'\bREF\s*:\s*(IRC\d+)\s+DEPARTMENT\s*:\s*(.*?)\s+SALARY\s*:\s*(.*?)\s+LOCATION\s*:\s*(.*?)\s+Closing Date\s*:\s*(.*)$',
+    caseSensitive: false,
+  );
+
+  @override
+  String get id => 'nics';
+  @override
+  String get name => 'NI Civil Service';
+  @override
+  Uri get listUrl => Uri.https(_host, '/jobs/vacancies.aspx');
+
+  @override
+  List<SiteListing> parse(String page) {
+    final out = <String, SiteListing>{};
+    final doc = html.parse(page);
+    final body = StringBuffer();
+    String? reference;
+    var title = '', link = '';
+    void finish() {
+      final code = reference;
+      if (code == null) return;
+      reference = null;
+      final row = _fields.firstMatch(body.toString().replaceAll(RegExp(r'\s+'), ' ').trim());
+      body.clear();
+      if (row == null || row[1]!.toUpperCase() != code) return;
+      final salary = row[3]!.trim();
+      final range = RegExp(r'^£\s*([\d,]+)\s*[-–]\s*£\s*([\d,]+)').firstMatch(salary);
+      int? amount(int i) => int.tryParse(range?[i]?.replaceAll(',', '') ?? '');
+      out[code] = SiteListing(
+        site: id,
+        id: code,
+        title: title,
+        url: link,
+        reference: code,
+        employer: row[2]!.trim(),
+        location: row[4]!.trim(),
+        salaryText: salary,
+        salaryMin: amount(1),
+        salaryMax: amount(2),
+        closing: dayIn(row[5]!),
+      );
+    }
+
+    void visit(dom.Node node) {
+      if (node is dom.Text) {
+        if (reference != null) body.write(' ${node.text}');
+        return;
+      }
+      if (node is! dom.Element) return;
+      final tag = node.localName;
+      if (const {'script', 'style', 'noscript', 'nav', 'footer'}.contains(tag)) return;
+      if (tag == 'h2') {
+        finish();
+        final a = node.querySelector('a[href]') ?? (node.parent?.localName == 'a' ? node.parent : null);
+        if (a == null) return;
+        final heading = _heading.firstMatch(node.text.replaceAll(RegExp(r'\s+'), ' ').trim());
+        final href = Uri.tryParse(a.attributes['href'] ?? '');
+        if (heading == null || href == null) return;
+        final url = listUrl.resolveUri(href);
+        if (url.scheme != 'https' ||
+            url.host != _host ||
+            url.port != 443 ||
+            url.userInfo.isNotEmpty ||
+            url.path.toLowerCase() != _details) {
+          return;
+        }
+        final ids = url.queryParametersAll['ID'];
+        if (ids == null || ids.length != 1 || !_uuid.hasMatch(ids.single)) return;
+        reference = heading[1]!.toUpperCase();
+        title = heading[2]!;
+        link = Uri.https(_host, _details, {'ID': ids.single}).toString();
+        return;
+      }
+      for (final child in node.nodes) {
+        visit(child);
+      }
+    }
+
+    if (doc.body case final root?) visit(root);
+    finish();
+    return out.values.toList();
+  }
+}
+
+/// GOV.UK's Find a job service lists vacancies through Work Hub. Always
+/// refresh page one, then continue the public list from the previous check.
+/// The user's rules never go into a request.
+class DwpJobsSite extends WatchSite {
+  const DwpJobsSite();
+
+  static const pages = 3;
+  static const _host = 'www.jobs.service.gov.uk';
+  static final _jobPath = RegExp(r'^/jobs/([a-f0-9]{24})/?$');
+  static const _nextPage = 'udyoga.sitewatch.dwp.nextPage';
+  static final _range = RegExp(r'Showing results ([\d,]+) to ([\d,]+) of ([\d,]+)', caseSensitive: false);
+  static final _added = RegExp(r'Added on (\d{1,2} [a-zA-Z]+ \d{4})');
+  static final _contract = RegExp(
+    r'\b(Permanent|Temporary|Contract|Apprenticeship|Fixed term|Full time|Part time)\b',
+    caseSensitive: false,
+  );
+
+  @override
+  String get id => 'dwp';
+  @override
+  String get name => 'DWP Find a job';
+  Uri _page(int n) => Uri.https(_host, '/jobs/search', {'pageNumber': '$n'});
+  @override
+  Uri get listUrl => _page(1);
+  @override
+  List<String> get contractChoices => const [
+    'Permanent',
+    'Temporary',
+    'Contract',
+    'Apprenticeship',
+    'Full time',
+    'Part time',
+  ];
+
+  @override
+  Future<List<SiteListing>> read(PoliteFetcher fetcher, SiteWatchResult result) async {
+    final unique = <String, SiteListing>{};
+    final saved = int.tryParse(await fetcher.db.localSetting(_nextPage) ?? '') ?? 2;
+    var next = saved >= 2 && saved <= 100000 ? saved : 2;
+    int? total, pageSize;
+    final checked = <int>[];
+    for (var request = 0; request < pages; request++) {
+      final number = request == 0 ? 1 : next;
+      try {
+        final doc = html.parse(await _get(fetcher, _page(number)));
+        final text = (doc.body?.text ?? '').replaceAll(RegExp(r'\s+'), ' ');
+        final range = _range.firstMatch(text);
+        int? value(int i) => int.tryParse(range?[i]?.replaceAll(',', '') ?? '');
+        final first = value(1), last = value(2);
+        total = value(3) ?? total;
+        if (number == 1 && first == 1 && last != null && last > 0) {
+          pageSize = last;
+          if (total != null && (next - 1) * pageSize >= total) next = 2;
+        }
+        if (pageSize != null && first != null && first != 1 + (number - 1) * pageSize) {
+          throw FeedException('the site returned a different page');
+        }
+        final before = unique.length;
+        for (final job in _listings(doc)) {
+          unique[job.id] = job;
+        }
+        if (before == unique.length) throw FeedException('page $number had no new readable vacancies');
+        checked.add(number);
+        final end = total != null && last != null
+            ? last >= total
+            : !doc.querySelectorAll('a[href]').any((a) => a.text.trim().toLowerCase().contains('next page'));
+        if (number > 1) next = number + 1;
+        if (end) {
+          next = 2;
+          break;
+        }
+      } on Exception catch (e) {
+        if (unique.isEmpty) rethrow;
+        result.problems.add('$name: page $number could not be completed. ${feedProblem(e)}');
+        break;
+      }
+    }
+    await fetcher.db.setLocalSetting(_nextPage, '$next');
+    if (unique.length != total) {
+      result.coverage.add(
+        'DWP Find a job: partial coverage. Read ${unique.length} ${total == null ? 'vacancies, total unknown' : 'of $total vacancies'} this check. Pages ${checked.join(', ')}.',
+      );
+    }
+    return unique.values.toList();
+  }
+
+  @override
+  List<SiteListing> parse(String page) => _listings(html.parse(page));
+
+  // Work Hub repeats the title URL on "Read more". Use only the canonical
+  // vacancy path and stop before the following result or the page footer.
+  List<SiteListing> _listings(dom.Document doc) {
+    final out = <String, SiteListing>{};
+    String? key;
+    var title = '';
+    final body = StringBuffer();
+
+    void finish() {
+      final jobId = key;
+      if (jobId == null) return;
+      key = null;
+      final raw = body.toString().replaceAll(RegExp(r'[ \t]+'), ' ');
+      body.clear();
+      final added = _added.firstMatch(raw.replaceAll(RegExp(r'\s+'), ' '));
+      final lines = raw.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      final by = lines.firstOrNull ?? '';
+      final parts = by.split(' - ');
+      final pay = lines.skip(1).take(1).where((s) => s.contains('£') && s.length < 100).firstOrNull ?? '';
+      final terms = _contract
+          .allMatches(lines.skip(1).take(4).takeWhile((s) => s.length < 100).join(' '))
+          .map((m) => m[0]!)
+          .toSet();
+      out[jobId] = SiteListing(
+        site: id,
+        id: jobId,
+        title: title,
+        url: Uri.https(_host, '/jobs/$jobId').toString(),
+        employer: parts.first.trim(),
+        location: parts.skip(1).join(' - ').trim(),
+        salaryText: pay,
+        contract: terms.join(' · '),
+        posted: added == null ? null : dayIn(added[1]!),
+        details: lines.skip(1).where((s) => s != pay && !s.startsWith('Added on')).join('\n'),
+      );
+    }
+
+    void visit(dom.Node node) {
+      if (node is dom.Text) {
+        if (key != null) body.write(node.text.replaceAll(RegExp(r'\s+'), ' '));
+        return;
+      }
+      if (node is! dom.Element) return;
+      final tag = node.localName;
+      if (const {'script', 'style', 'noscript', 'svg', 'button'}.contains(tag)) return;
+      if (const {'hr', 'footer', 'nav'}.contains(tag)) {
+        finish();
+        return;
+      }
+      if (tag == 'a') {
+        final label = node.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (label == 'Read more') return;
+        final uri = Uri.tryParse(node.attributes['href'] ?? '');
+        final url = uri == null ? null : listUrl.resolveUri(uri);
+        final found = url == null ? null : _jobPath.firstMatch(url.path)?[1];
+        if (label == 'Save to favourites' || found != null) finish();
+        if (found != null &&
+            label.isNotEmpty &&
+            url != null &&
+            url.scheme == 'https' &&
+            url.host == _host &&
+            url.port == 443 &&
+            url.userInfo.isEmpty) {
+          key = found;
+          title = label;
+        }
+        return;
+      }
+      final block = const {'p', 'div', 'li', 'section', 'br', 'article'}.contains(tag);
+      if (block && key != null) body.writeln();
+      for (final child in node.nodes) {
+        visit(child);
+      }
+      if (block && key != null) body.writeln();
+    }
+
+    final root = doc.body;
+    if (root != null) visit(root);
+    finish();
+    return out.values.toList();
+  }
+}
+
 /// The sites Udyoga can watch, by id.
-const watchSites = <String, WatchSite>{'hscni': HscJobsSite(), 'leeds-uni': LeedsUniSite()};
+const watchSites = <String, WatchSite>{
+  'hscni': HscJobsSite(),
+  'nics': NorthernIrelandCivilServiceSite(),
+  'leeds-uni': LeedsUniSite(),
+  'dwp': DwpJobsSite(),
+};
 
 /// What one site-watch run found.
 class SiteWatchResult {
@@ -458,6 +734,7 @@ class SiteWatchResult {
   /// The rules each post passed, by "site:id".
   final rulesFor = <String, List<String>>{};
   final problems = <String>[];
+  final coverage = <String>[];
 
   /// Sites asked, and how many failed.
   var asked = 0, failed = 0;
@@ -466,7 +743,7 @@ class SiteWatchResult {
   var listed = 0;
 }
 
-/// Runs the watch rules that are on: each site they name is read once.
+/// Runs all active rules for a site against the same set of public pages.
 class SiteWatch {
   SiteWatch(this.db, this.client, {this.clock, Map<String, WatchSite>? sites}) : sites = sites ?? watchSites;
   final AppDatabase db;
@@ -491,13 +768,7 @@ class SiteWatch {
       }
       out.asked++;
       try {
-        final page = await fetcher.get(
-          site.listUrl,
-          gap: site.gap,
-          use: 'sitewatch.${site.id}',
-          dailyCap: site.dailyCap,
-        );
-        final listed = site.parse(page);
+        final listed = await site.read(fetcher, out);
         out.listed += listed.length;
         if (listed.isEmpty) throw FeedException('listed no posts (the page may have changed)');
         for (final l in listed) {

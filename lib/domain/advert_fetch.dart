@@ -37,7 +37,13 @@ typedef HostLookup = Future<List<InternetAddress>> Function(String host);
 
 /// A job advert fetched directly from its public URL.
 class FetchedAdvert {
-  const FetchedAdvert({required this.url, required this.title, required this.text, this.posting});
+  const FetchedAdvert({
+    required this.url,
+    required this.title,
+    required this.text,
+    this.posting,
+    this.details = const [],
+  });
 
   final String url;
   final String title;
@@ -45,6 +51,64 @@ class FetchedAdvert {
 
   /// Populated when schema.org `JobPosting` or structured Trac markup was found.
   final Posting? posting;
+  final List<String> details;
+
+  /// Keep advert facts and document references when an advisor
+  /// returns a shorter summary. No document is downloaded.
+  String withDetails(String description) {
+    final base = description.trim().isEmpty ? text : description;
+    final existing = const LineSplitter().convert(base).map((line) => line.trim()).toSet();
+    final extra = details.where((line) => !existing.contains(line));
+    return [base, ...extra].join('\n');
+  }
+}
+
+List<String> _details(dom.Element? section, String url) {
+  if (section == null) return const [];
+  final fields = _dlFields(section);
+  final lines = <String>[];
+  for (final label in [
+    'Grade',
+    'Band',
+    'Pay band',
+    'Salary',
+    'Contract',
+    'Contract type',
+    'Hours',
+    'Working pattern',
+  ]) {
+    final value = fields[label.toLowerCase()];
+    if (value != null && value.length <= 300) lines.add('$label: $value');
+  }
+  final page = Uri.tryParse(url);
+  if (page == null || page.scheme != 'https' || page.userInfo.isNotEmpty) return lines;
+  final documents = <String>{};
+  for (final a in section.querySelectorAll('a[href]').take(200)) {
+    var skip = false;
+    for (dom.Element? e = a; e != null; e = e.parent) {
+      if (const {'form', 'nav', 'footer'}.contains(e.localName) || e.attributes.containsKey('hidden')) {
+        skip = true;
+        break;
+      }
+    }
+    if (skip) continue;
+    final raw = a.attributes['href']!.trim();
+    // Relative links may refer to another origin on an embedded board.
+    if (raw.length > 500 || !raw.startsWith('https://')) continue;
+    final link = Uri.tryParse(raw);
+    if (link == null ||
+        link.userInfo.isNotEmpty ||
+        link.host != page.host ||
+        link.hasPort ||
+        link.hasQuery ||
+        link.hasFragment ||
+        !RegExp(r'^/[\w./-]+\.(pdf|docx?)$', caseSensitive: false).hasMatch(link.path)) {
+      continue;
+    }
+    documents.add(link.toString());
+    if (documents.length == 10) break;
+  }
+  return [...lines, for (final link in documents) 'Document: $link'];
 }
 
 /// Fetches a job advert from [rawUrl], resolving Trac embedded hashbang boards
@@ -197,7 +261,13 @@ FetchedAdvert? extractAdvertFromHtml(String html, {required String url, String f
     );
     final posting = postingFromLd ?? tracPosting;
     if (posting != null || looksLikeAdvert(text)) {
-      return FetchedAdvert(url: url, title: posting?.title ?? heading, text: text, posting: posting);
+      return FetchedAdvert(
+        url: url,
+        title: posting?.title ?? heading,
+        text: text,
+        posting: posting,
+        details: _details(tracSection, url),
+      );
     }
   }
 
@@ -212,7 +282,13 @@ FetchedAdvert? extractAdvertFromHtml(String html, {required String url, String f
   final title =
       postingFromLd?.title ??
       (doc.querySelector('h1')?.text ?? doc.querySelector('title')?.text ?? '').trim();
-  return FetchedAdvert(url: url, title: title, text: text, posting: postingFromLd);
+  return FetchedAdvert(
+    url: url,
+    title: title,
+    text: text,
+    posting: postingFromLd,
+    details: _details(main, url),
+  );
 }
 
 Future<String?> _getBody(Uri startUri, {http.Client? client, HostLookup? lookup}) async {

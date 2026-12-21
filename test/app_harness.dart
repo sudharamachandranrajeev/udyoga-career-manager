@@ -16,6 +16,7 @@ import 'package:udyoga/app/session.dart';
 import 'package:udyoga/domain/background.dart';
 import 'package:udyoga/domain/book.dart';
 import 'package:udyoga/domain/page_reader.dart';
+import 'package:udyoga/ui/commute_map.dart' show inlineMapsProvider;
 import 'package:udyoga/ui/site_browser.dart';
 
 import 'support.dart';
@@ -56,6 +57,7 @@ class AppHarness {
           ...udyogaOverrides(session, client: client ?? quietClient()),
           siteBrowserProvider.overrideWithValue(() => browser),
           backgroundSchedulerProvider.overrideWithValue(scheduler),
+          inlineMapsProvider.overrideWithValue(false),
           // The real device checks run system programs with a 15-second
           // timeout, which outlives a test that opens Settings.
           deviceFactsProvider.overrideWith((ref) async => const DeviceFacts()),

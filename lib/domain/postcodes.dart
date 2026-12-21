@@ -37,6 +37,26 @@ String outcodeOf(String postcode) {
   return p.isEmpty ? '' : p.split(' ').first;
 }
 
+/// The first full UK postcode in [text] ("ZZ1 1ZZ"), or ''.
+String findUkPostcode(String text) {
+  for (final m in RegExp(
+    r'\b([A-Z]{1,2}[0-9][A-Z0-9]?)\s?([0-9][A-Z]{2})\b',
+    caseSensitive: false,
+  ).allMatches(text)) {
+    final p = normalisePostcode('${m[1]}${m[2]}');
+    if (p.isNotEmpty) return p;
+  }
+  return '';
+}
+
+/// The workplace postcode a job gives: the first in its location, else in
+/// its advert. '' when there is none, or the job is outside the UK.
+String jobWorkplacePostcode({required String location, required String description, String country = ''}) {
+  if (country.isNotEmpty && country != 'GB') return '';
+  final here = findUkPostcode(location);
+  return here.isNotEmpty ? here : findUkPostcode(description);
+}
+
 /// Miles between two points on the earth (haversine).
 double milesBetween(double lat1, double lon1, double lat2, double lon2) {
   const r = 3958.8;

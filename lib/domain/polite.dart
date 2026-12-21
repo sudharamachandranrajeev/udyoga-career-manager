@@ -50,7 +50,7 @@ abstract final class PoliteKeys {
 /// remembered validators last [keepFor], so a full read happens at least
 /// daily whatever the site says. Kept on this device.
 class ConditionalClient extends http.BaseClient {
-  ConditionalClient(this.inner, this.db, {this.scope = '', DateTime Function()? clock})
+  ConditionalClient(this.inner, this.db, {this.scope = '', this.recheck = false, DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
   final http.Client inner;
   final AppDatabase db;
@@ -58,6 +58,7 @@ class ConditionalClient extends http.BaseClient {
   /// Keeps two searches that send the same request apart (two plans asking
   /// the same site), so one's 304 never hides the jobs from the other.
   final String scope;
+  final bool recheck;
   final DateTime Function() _clock;
 
   static const key = 'udyoga.polite.validators';
@@ -75,7 +76,7 @@ class ConditionalClient extends http.BaseClient {
     final id = _id(scope, request.url);
     final had = obj(decodeObject(await db.localSetting(key) ?? '')[id]);
     final at = DateTime.tryParse(str(had['at']));
-    if (at != null && _clock().difference(at) < keepFor) {
+    if (!recheck && at != null && _clock().difference(at) < keepFor) {
       if (str(had['etag']).isNotEmpty) request.headers['if-none-match'] = str(had['etag']);
       if (str(had['modified']).isNotEmpty) request.headers['if-modified-since'] = str(had['modified']);
     }

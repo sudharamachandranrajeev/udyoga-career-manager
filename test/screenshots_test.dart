@@ -15,6 +15,7 @@ import 'package:udyoga/domain/bluesky.dart';
 import 'package:udyoga/domain/book.dart';
 import 'package:udyoga/ui/bluesky_search.dart';
 import 'package:udyoga/ui/post_planner.dart';
+import 'package:udyoga/ui/jobs_page.dart';
 
 import 'app_harness.dart';
 import 'fake_bluesky.dart';
@@ -63,6 +64,52 @@ void main() {
     final icons = File('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
     if (icons.existsSync()) await family('MaterialIcons', [icons.path]);
   }
+
+  testWidgets('job discovery screenshots', skip: out == null, (tester) async {
+    await tester.runAsync(loadFonts);
+    final key = GlobalKey();
+    final app = AppHarness(tester);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    await app.open(seed: seedBook);
+    await settledLook(app);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: shotOverrides(app),
+          retry: (_, _) => null,
+          child: const UdyogaApp(home: JobsPage()),
+        ),
+      ),
+    );
+    await app.settle();
+    Future<void> shot(String name) async {
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        File('$out/$name.png')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    await shot('jobs');
+    tester.view.physicalSize = const Size(320, 740);
+    await app.settle();
+    await shot('jobs-320');
+    tester.view.physicalSize = const Size(390, 844);
+    await app.settle();
+    await app.tap(find.byKey(const Key('jobs.compare')));
+    await shot('compare');
+    await tester.pageBack();
+    await app.settle();
+    await app.tapText('Import job alert');
+    await shot('import');
+    await app.close();
+  });
 
   testWidgets('screenshots', skip: out == null, (tester) async {
     await tester.runAsync(loadFonts);

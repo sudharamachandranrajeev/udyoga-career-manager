@@ -13,6 +13,8 @@ import 'career_file_sync.dart';
 import 'career_maps.dart';
 import 'cqc.dart';
 import 'employers.dart';
+import 'eligibility.dart' show excludedBy;
+import 'search_coverage.dart';
 import 'feeds.dart';
 import 'insights.dart';
 import 'licence_watch.dart';
@@ -287,9 +289,14 @@ class Refresher {
                 personal: [for (final r in rules) r.name],
               );
             }
+            report.problems.addAll(s.coverage);
             final reviewFirst = reviewBeforeSaveOn(await db.localSetting(reviewBeforeSaveKey));
             if (reviewFirst) {
               for (final posting in s.postings) {
+                if (excludedBy(p.targets.exclusions, title: posting.title, company: posting.company) !=
+                    null) {
+                  continue;
+                }
                 final rulesFor = s.rulesFor['${posting.source}:${posting.sourceId}'] ?? const [];
                 final queued = await book.queueSiteWatchPosting(posting, today: today, rules: rulesFor);
                 if (queued) {
@@ -614,11 +621,16 @@ class Refresher {
         ? searches
         : [for (final s in searches) s.copyWith(places: const [])];
     final scope = '${plan.id}|${plan.fingerprint}|${pp.searchTerms.join(',')}';
+    final before = await book.planRun(plan.id);
+    // An unchanged first page says nothing about pages lost to a previous error.
     final all =
         feeds ??
         allFeeds(
-          ConditionalClient(client, book.db, scope: scope),
+          ConditionalClient(client, book.db, scope: scope, recheck: force || before.problems.isNotEmpty),
           await (await book.feedKeys()).withSecrets(secrets),
+          // A 304 for page one cannot tell us whether page two changed.
+          // Keep the paced transport, without conditional headers, for paged feeds.
+          pagedClient: client,
         );
     final turn = now.millisecondsSinceEpoch ~/ feedInterval.inMilliseconds;
     // The remote and worldwide search belongs to plans not tied to countries.
@@ -626,7 +638,11 @@ class Refresher {
     final postings = <Posting>[];
     final problems = <String>[];
     var asked = 0, failed = 0;
+    final coverage = <String, FeedCoverage>{};
+    final active = <String>{};
     for (final MapEntry(key: f, value: asks) in Refresher.plan(pp, all, ss, turn: turn).entries) {
+      if (!wide && asks.every((ask) => ask.query.country.isEmpty)) continue;
+      active.add(f.id);
       final gapKey = 'udyoga.plan.feed.${plan.id}.${f.id}';
       final gap = feedGaps[f.id];
       if (!force && !plan.isDefault && gap != null) {
@@ -638,8 +654,14 @@ class Refresher {
         if (!wide && query.country.isEmpty) continue;
         asked++;
         touched = true;
+        coverage.putIfAbsent(f.id, () => FeedCoverage(f.name, now));
         try {
-          final got = await f.search(query);
+          final read = f is PagedFeed
+              ? await f.readPages(query)
+              : (jobs: await f.search(query), total: null, unchanged: 0, problem: '');
+          coverage[f.id]!.add(read);
+          if (read.problem.isNotEmpty) problems.add('${f.name}: ${read.problem}');
+          final got = read.jobs;
           final q = search?.query;
           postings.addAll(
             got
@@ -647,9 +669,10 @@ class Refresher {
                 .where((x) => q == null || !RoleSearch.excluded(x.title, x.company, p, q)),
           );
         } on NotModified {
-          // Nothing new since the last read: an answer all the same.
+          coverage[f.id]!.add((jobs: const <Posting>[], total: null, unchanged: 1, problem: ''));
         } on Object catch (e) {
           failed++;
+          coverage[f.id]!.failed(e);
           problems.add('${f.name}: ${feedProblem(e)}');
         }
       }
@@ -661,7 +684,6 @@ class Refresher {
       ..plansRun.add(plan.name);
     final added = await book.importPostings(postings, p, today: today, plan: plan.id);
     final answered = asked == 0 || failed < asked;
-    final before = await book.planRun(plan.id);
     await book.recordPlanRun(
       plan.id,
       PlanRun(
@@ -672,6 +694,11 @@ class Refresher {
         problems: problems,
       ),
     );
+    try {
+      await book.recordCoverage(plan.id, coverage, active);
+    } on Exception {
+      report.problems.add('Could not save search coverage on this device');
+    }
     if (added.isNotEmpty) report.planHits.add((plan: plan, ids: added));
     return (added: added, answered: answered);
   }

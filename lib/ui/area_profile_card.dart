@@ -1,14 +1,12 @@
-import 'dart:convert';
-
 import 'package:brahma_core/brahma_core.dart' hide Release, UpdateException, checksumsName, updaterProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
+export '../app/providers.dart' show areaPostcodesProvider;
 import '../db/database.dart';
 import '../domain/area_profile.dart';
 import '../domain/book.dart' show LocalKeys;
-import '../domain/json.dart';
 import '../domain/postcodes.dart';
 import 'common.dart';
 
@@ -20,12 +18,6 @@ import 'common.dart';
 final areaProfileOnProvider = FutureProvider<bool>(
   (ref) async => await ref.watch(sessionProvider).db.localSetting(LocalKeys.areaProfile) == 'on',
 );
-
-/// Workplace postcodes typed for jobs whose advert gives none.
-final areaPostcodesProvider = FutureProvider<Map<String, String>>((ref) async {
-  final j = decodeObject(await ref.watch(sessionProvider).db.localSetting(LocalKeys.areaPostcodes) ?? '');
-  return {for (final e in j.entries) e.key: str(e.value)};
-});
 
 /// The area profile for a postcode (null: no census area for it).
 final areaProfileProvider = FutureProvider.family<AreaProfile?, String>(
@@ -84,14 +76,7 @@ class AreaProfileCard extends ConsumerWidget {
       onSave: () async {
         final p = normalisePostcode(text.text);
         if (text.text.trim().isNotEmpty && p.isEmpty) return 'Type a full UK postcode, such as ZZ1 1ZZ.';
-        final db = ref.read(sessionProvider).db;
-        final all = decodeObject(await db.localSetting(LocalKeys.areaPostcodes) ?? '');
-        if (p.isEmpty) {
-          all.remove(job.id);
-        } else {
-          all[job.id] = p;
-        }
-        await db.setLocalSetting(LocalKeys.areaPostcodes, jsonEncode(all));
+        await ref.read(sessionProvider).book.saveWorkplacePostcode(job.id, p);
         ref.invalidate(areaPostcodesProvider);
         return null;
       },

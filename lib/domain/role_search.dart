@@ -267,7 +267,7 @@ class RoleSearch {
           var failed = 0;
           for (final fq in queries) {
             try {
-              final got = await _search(f, fq);
+              final got = await _search(f, fq, run);
               run.found += got.length;
               postings.addAll(got);
             } on Object catch (e) {
@@ -289,7 +289,7 @@ class RoleSearch {
   }
 
   /// A feed's answer, from the cache when it is recent.
-  Future<List<Posting>> _search(JobFeed f, FeedQuery fq) async {
+  Future<List<Posting>> _search(JobFeed f, FeedQuery fq, FeedRun run) async {
     final key = [
       f.id,
       fq.country,
@@ -302,7 +302,17 @@ class RoleSearch {
     final now = _clock();
     final hit = _cache[key];
     if (hit != null && now.difference(hit.$1) < cacheFor) return hit.$2;
-    final got = await f.search(fq);
+    final List<Posting> got;
+    if (f is PagedFeed) {
+      final read = await f.readPages(fq);
+      got = read.jobs;
+      if (read.problem.isNotEmpty) {
+        run.problem = read.problem;
+        return got;
+      }
+    } else {
+      got = await f.search(fq);
+    }
     _cache[key] = (now, got);
     return got;
   }

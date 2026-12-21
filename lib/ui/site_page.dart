@@ -13,6 +13,8 @@ import '../db/database.dart';
 import '../domain/activity.dart';
 import '../domain/answer_pack.dart';
 import '../domain/approval_inbox.dart';
+import '../domain/board_links.dart';
+import 'job_alert_import.dart';
 import '../domain/employer_notes.dart';
 import '../domain/form_fill.dart';
 import '../domain/insights.dart';
@@ -545,6 +547,7 @@ class _SitePageState extends ConsumerState<SitePage> {
         stage: LearnStage.done,
         url: url,
         employer: employer,
+        pending: reviewFirst,
         added: added + (fresh ? 0 : t.learn?.added ?? 0),
         coverage: coverage,
         suggestions: gapLinks(page, coverage),
@@ -559,6 +562,7 @@ class _SitePageState extends ConsumerState<SitePage> {
     return LearnStatusBar(
       p,
       onTap: switch (p.stage) {
+        LearnStage.done when p.pending && p.added > 0 => null,
         LearnStage.done => () => showLearnedFromPage(
           context,
           p,
@@ -759,6 +763,33 @@ class _SitePageState extends ConsumerState<SitePage> {
       ),
     );
     if (mounted) showMessage(context, 'A copy of this page is kept with the application.');
+  }
+
+  Future<void> _reviewJobLinks(_Tab tab) async {
+    try {
+      final before = await tab.browser.currentUrl();
+      if (!mounted || tab != _tab) return;
+      if (before == null || !supportedBoard(before) || _applying) {
+        showMessage(context, 'Open a supported job search page first.');
+        return;
+      }
+      final data = await tab.browser.read(boardLinksScript).timeout(const Duration(seconds: 8));
+      final after = await tab.browser.currentUrl();
+      if (!mounted || tab != _tab) return;
+      if (before != after || _applying) {
+        showMessage(context, 'The page changed. Try again from the results.');
+        return;
+      }
+      final preview = boardPreview(before, data);
+      if (preview.jobs.isEmpty) {
+        showMessage(context, 'No direct job links found. Open an advert or try another results page.');
+        return;
+      }
+      await Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => JobAlertImportPage(board: preview)));
+    } on Object {
+      if (mounted) showMessage(context, 'Could not read these job links. Check the page and try again.');
+    }
   }
 
   Future<void> _saveJob() async {
@@ -1075,6 +1106,11 @@ class _SitePageState extends ConsumerState<SitePage> {
   Widget _toolbar(_Tab? t, {required bool opened, required bool social, required String company}) {
     final browser = t?.browser;
     final ready = opened && browser != null;
+    final offerLinks =
+        t != null &&
+        !_applying &&
+        supportedBoard(_address(t)) &&
+        ref.watch(jobImportEnabledProvider).value == true;
     final recipes = ref.watch(recipesProvider).value?.ofMode(RecipeMode.assistFill).isNotEmpty ?? false;
     return SizedBox(
       height: 48,
@@ -1159,6 +1195,7 @@ class _SitePageState extends ConsumerState<SitePage> {
             enabled: ready,
             icon: const Icon(Icons.more_vert),
             onSelected: (v) => switch (v) {
+              'links' => _reviewJobLinks(t!),
               'read' => readOpenPage(context, ref, browser!),
               'text' => fillOnPage(context, ref, browser!),
               'brief' => addPageToBrief(
@@ -1172,6 +1209,12 @@ class _SitePageState extends ConsumerState<SitePage> {
               _ => null,
             },
             itemBuilder: (_) => [
+              if (offerLinks)
+                const PopupMenuItem(
+                  value: 'links',
+                  key: ValueKey('site.jobLinks'),
+                  child: ListTile(leading: Icon(Icons.playlist_add_check), title: Text('Review job links')),
+                ),
               if (!social)
                 const PopupMenuItem(
                   value: 'read',

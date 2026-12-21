@@ -238,37 +238,41 @@ extension ApprovalInboxBook on CareerBook {
 
   /// Approves [id]: imports the watched job or keeps the employer note, then
   /// marks the inbox row deleted so it disappears on every device.
-  Future<bool> approvePending(String id, {required CandidateProfile profile, required String today}) async {
-    final key = '$approvalInboxPrefix$id';
-    final row = await (db.select(
-      db.prefs,
-    )..where((p) => p.id.equals(key) & p.deleted.not())).getSingleOrNull();
-    if (row == null) return false;
-    final item = PendingApproval.fromJson(decodeObject(row.value));
-    if (item.kind == ApprovalKind.siteWatch) {
-      final raw = item.payload['posting'];
-      if (raw is! Map) return false;
-      final posting = _postingFromJson(Map<String, Object?>.from(raw));
-      await importPostings([posting], profile, today: today);
-    } else if (item.kind == ApprovalKind.employerNote) {
-      final employer = str(item.payload['employer']);
-      final body = str(item.payload['body']);
-      if (employer.isEmpty || body.isEmpty) return false;
-      await keepEmployerNotes(
-        employer: employer,
-        items: [NoteDraft(NoteKind.of(str(item.payload['noteKind'])), body)],
-        url: str(item.payload['url']),
-        title: str(item.payload['title']),
-        sourceDate: str(item.payload['sourceDate']),
-        jobId: str(item.payload['jobId']).isEmpty ? null : str(item.payload['jobId']),
-        applicationId: str(item.payload['applicationId']).isEmpty ? null : str(item.payload['applicationId']),
-      );
-    } else {
-      return false;
-    }
-    await remove(db.prefs, key);
-    return true;
-  }
+  Future<bool> approvePending(String id, {required CandidateProfile profile, required String today}) =>
+      db.transaction(() async {
+        final key = '$approvalInboxPrefix$id';
+        final row = await (db.select(
+          db.prefs,
+        )..where((p) => p.id.equals(key) & p.deleted.not())).getSingleOrNull();
+        if (row == null) return false;
+        final item = PendingApproval.fromJson(decodeObject(row.value));
+        if (item.kind == ApprovalKind.siteWatch) {
+          final raw = item.payload['posting'];
+          if (raw is! Map) return false;
+          final posting = _postingFromJson(Map<String, Object?>.from(raw));
+          final saved = await importPostings([posting], profile, today: today, insertOnly: true);
+          if (saved.isEmpty) return false;
+        } else if (item.kind == ApprovalKind.employerNote) {
+          final employer = str(item.payload['employer']);
+          final body = str(item.payload['body']);
+          if (employer.isEmpty || body.isEmpty) return false;
+          await keepEmployerNotes(
+            employer: employer,
+            items: [NoteDraft(NoteKind.of(str(item.payload['noteKind'])), body)],
+            url: str(item.payload['url']),
+            title: str(item.payload['title']),
+            sourceDate: str(item.payload['sourceDate']),
+            jobId: str(item.payload['jobId']).isEmpty ? null : str(item.payload['jobId']),
+            applicationId: str(item.payload['applicationId']).isEmpty
+                ? null
+                : str(item.payload['applicationId']),
+          );
+        } else {
+          return false;
+        }
+        await remove(db.prefs, key);
+        return true;
+      });
 
   /// Rejects [id] by soft-deleting the synced pref so it never re-queues.
   Future<void> rejectPending(String id) => remove(db.prefs, '$approvalInboxPrefix$id');

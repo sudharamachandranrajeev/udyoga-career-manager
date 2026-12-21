@@ -206,6 +206,10 @@ void main() {
       expect((await c.get(uri)).statusCode, 200);
       expect((await c.get(uri)).statusCode, 304);
       expect(seen, [null, 'W/"v1"']);
+      // Retrying an incomplete plan must fetch page one even when its ETag is unchanged.
+      final retry = ConditionalClient(client, book.db, scope: 'near', recheck: true);
+      expect((await retry.get(uri)).statusCode, 200);
+      expect(seen.last, isNull);
       // Another plan asking the same thing reads it in full.
       final other = ConditionalClient(client, book.db, scope: 'gulf');
       expect((await other.get(uri)).statusCode, 200);

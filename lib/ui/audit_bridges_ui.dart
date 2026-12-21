@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/providers.dart';
 import '../domain/approval_inbox.dart';
 import '../domain/brahma_bridges.dart';
-import '../domain/profile.dart';
 
 /// Whether watched-site hits and browsing notes wait for approval before
 /// saving (default ON).
@@ -46,7 +45,7 @@ class PendingReviewCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(pendingApprovalsProvider).value ?? const <PendingApproval>[];
     if (items.isEmpty) return const SizedBox.shrink();
-    final profile = ref.watch(profileProvider).value ?? const CandidateProfile();
+    final profile = ref.watch(profileProvider).value;
     final day = today();
     return SectionCard(
       key: const ValueKey('today.pendingReview'),
@@ -91,11 +90,22 @@ class PendingReviewCard extends ConsumerWidget {
                     spacing: 8,
                     children: [
                       FilledButton.tonal(
-                        onPressed: () async {
-                          await ref.mutate(
-                            (s) => s.book.approvePending(item.id, profile: profile, today: day),
-                          );
-                        },
+                        onPressed: profile == null
+                            ? null
+                            : () async {
+                                final saved = await ref.mutate(
+                                  (s) => s.book.approvePending(item.id, profile: profile, today: day),
+                                );
+                                if (!saved && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'No new item saved. Check exclusions or existing jobs, then retry or reject.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
                         child: const Text('Approve'),
                       ),
                       TextButton(

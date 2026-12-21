@@ -1,4 +1,5 @@
 import 'package:brahma_core/brahma_core.dart' hide Release, UpdateException, checksumsName, updaterProvider;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,11 +17,15 @@ import '../domain/profile.dart';
 import '../domain/saved_searches.dart';
 import '../domain/search_plans.dart';
 import '../domain/skip_reasons.dart';
+import '../domain/travel.dart';
 import 'archive_page.dart';
 import 'common.dart';
+import 'commute_map.dart';
 import 'eligibility_view.dart';
 import 'employers_page.dart';
 import 'job_page.dart';
+import 'job_alert_import.dart';
+import 'job_comparison.dart';
 import 'kit/kit.dart';
 import 'look.dart';
 import 'role_search_view.dart';
@@ -28,6 +33,47 @@ import 'saved_searches_view.dart';
 import 'search_plans_view.dart';
 import 'site_page.dart';
 import 'skip_reasons_ui.dart';
+
+/// Compare actual endpoints rather than only saved-place and job IDs. A
+/// postcode correction or moving an existing map pin must refresh results.
+class _CommuteQuery {
+  const _CommuteQuery(this.origin, this.mode, this.workplaces);
+  final GeoPoint origin;
+  final TravelMode mode;
+  final Map<String, Workplace> workplaces;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CommuteQuery &&
+      origin == other.origin &&
+      mode == other.mode &&
+      mapEquals(workplaces, other.workplaces);
+
+  @override
+  int get hashCode => Object.hash(
+    origin,
+    mode,
+    Object.hashAllUnordered(workplaces.entries.map((e) => Object.hash(e.key, e.value))),
+  );
+}
+
+final _commutesProvider = FutureProvider.autoDispose.family<CommuteResult, _CommuteQuery>((ref, query) {
+  var cancelled = false;
+  ref.onCancel(() => cancelled = true);
+  ref.onDispose(() => cancelled = true);
+  ref.onResume(() {
+    if (cancelled) ref.invalidateSelf();
+  });
+  return ref
+      .watch(placeLookupProvider)
+      .commuteTimes(
+        workplaces: query.workplaces,
+        origin: query.origin,
+        mode: query.mode,
+        router: ref.watch(travelTimesProvider),
+        cancelled: () => cancelled,
+      );
+});
 
 class JobsPage extends ConsumerStatefulWidget {
   const JobsPage({super.key});
@@ -57,6 +103,130 @@ class _JobsPageState extends ConsumerState<JobsPage> {
   var selecting = false;
   final selected = <String>{};
 
+  /// Max commute filter state.
+  int? _maxCommuteMin;
+  TravelMode _commuteMode = TravelMode.car;
+  String? _commutePlaceId;
+  void _clearCommute() => setState(() => _maxCommuteMin = null);
+
+  Widget _commuteWarning(String message, VoidCallback retry) => Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(message),
+      TextButton(onPressed: retry, child: const Text('Retry')),
+      TextButton(onPressed: _clearCommute, child: const Text('Clear commute filter')),
+    ],
+  );
+
+  Future<void> _pickMaxCommute(CommuteSettings settings) async {
+    var mode = _commuteMode;
+    var maxMin = _maxCommuteMin;
+    var placeId =
+        settings.places.where((p) => p.id == _commutePlaceId).firstOrNull?.id ??
+        settings.primaryPlace?.id ??
+        '';
+
+    if (settings.places.isEmpty) {
+      final added = await askSavedPlace(context, ref);
+      if (added == null || !mounted) return;
+      placeId = added.id;
+    }
+
+    final refreshed = await ref.read(sessionProvider).book.commuteSettings();
+    if (!mounted || refreshed.places.isEmpty) return;
+    if (!refreshed.places.any((p) => p.id == placeId)) {
+      placeId = refreshed.primaryPlace?.id ?? refreshed.places.first.id;
+    }
+
+    final applied = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Max commute'),
+          scrollable: true,
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (refreshed.places.length > 1) ...[
+                  Text('From', style: Theme.of(ctx).textTheme.titleSmall),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in refreshed.places)
+                        ChoiceChip(
+                          label: Text(p.label),
+                          selected: placeId == p.id,
+                          onSelected: (_) => setLocal(() => placeId = p.id),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'When you apply a time limit, Udyoga looks up workplace postcodes with postcodes.io '
+                  'and sends the coordinates of your starting point and matching workplaces to '
+                  'routing.openstreetmap.de. This continues as results change. Choose Any to turn it off.',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Text('Mode', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final m in TravelMode.values)
+                      ChoiceChip(
+                        avatar: Icon(travelModeIcon(m), size: 18),
+                        label: Text(m.label),
+                        selected: mode == m,
+                        onSelected: (_) => setLocal(() => mode = m),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('Maximum one-way time', style: Theme.of(ctx).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Any'),
+                      selected: maxMin == null,
+                      onSelected: (_) => setLocal(() => maxMin = null),
+                    ),
+                    for (final mins in const [15, 30, 45, 60])
+                      ChoiceChip(
+                        label: Text('$mins min'),
+                        selected: maxMin == mins,
+                        onSelected: (_) => setLocal(() => maxMin = mins),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Apply')),
+          ],
+        ),
+      ),
+    );
+    if (applied != true || !mounted) return;
+    setState(() {
+      _commutePlaceId = placeId;
+      _commuteMode = mode;
+      _maxCommuteMin = maxMin;
+    });
+  }
+
   @override
   void dispose() {
     search.dispose();
@@ -67,29 +237,51 @@ class _JobsPageState extends ConsumerState<JobsPage> {
   Widget build(BuildContext context) {
     final refresh = ref.watch(refreshProvider);
     final hasAi = ref.watch(advisorProvider).value != null;
+    final commuteSettings = ref.watch(commuteSettingsProvider).value ?? const CommuteSettings();
     return PageScaffold(
       title: 'Jobs',
       banner: 'page.jobs',
       actions: [
-        HintIconButton(
-          'jobs.portals',
-          icon: Icons.travel_explore,
-          label: 'Search job sites',
-          onPressed: () => showPortals(context, ref),
-        ),
-        HintIconButton(
-          'jobs.employers',
-          icon: Icons.apartment_outlined,
-          label: 'Employers you watch',
-          onPressed: () =>
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmployersPage())),
-        ),
-        HintIconButton(
-          'jobs.ai',
-          icon: Icons.auto_awesome,
-          label: 'AI job search',
-          onPressed: refresh.running ? null : () => _run(ai: true, hasAi: hasAi),
-        ),
+        if (MediaQuery.sizeOf(context).width < 370)
+          PopupMenuButton<String>(
+            tooltip: 'More job tools',
+            onSelected: (action) {
+              switch (action) {
+                case 'portals':
+                  showPortals(context, ref);
+                case 'employers':
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmployersPage()));
+                case 'ai':
+                  _run(ai: true, hasAi: hasAi);
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'portals', child: Text('Search job sites')),
+              const PopupMenuItem(value: 'employers', child: Text('Employers you watch')),
+              PopupMenuItem(value: 'ai', enabled: !refresh.running, child: const Text('AI job search')),
+            ],
+          )
+        else ...[
+          HintIconButton(
+            'jobs.portals',
+            icon: Icons.travel_explore,
+            label: 'Search job sites',
+            onPressed: () => showPortals(context, ref),
+          ),
+          HintIconButton(
+            'jobs.employers',
+            icon: Icons.apartment_outlined,
+            label: 'Employers you watch',
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmployersPage())),
+          ),
+          HintIconButton(
+            'jobs.ai',
+            icon: Icons.auto_awesome,
+            label: 'AI job search',
+            onPressed: refresh.running ? null : () => _run(ai: true, hasAi: hasAi),
+          ),
+        ],
         HintIconButton(
           'jobs.refresh',
           icon: Icons.refresh,
@@ -107,6 +299,11 @@ class _JobsPageState extends ConsumerState<JobsPage> {
         ),
       ),
       children: [
+        const Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [JobAlertImportButton(), JobComparisonButton()],
+        ),
         if (refresh.running)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -188,6 +385,16 @@ class _JobsPageState extends ConsumerState<JobsPage> {
                 selected: newEntrant,
                 onSelected: (v) => setState(() => newEntrant = v),
               ),
+              if (commuteSettings.on)
+                FilterChip(
+                  key: const Key('jobs-max-commute'),
+                  avatar: Icon(travelModeIcon(_commuteMode), size: 18),
+                  label: Text(
+                    _maxCommuteMin == null ? 'Max commute' : '≤ $_maxCommuteMin min (${_commuteMode.label})',
+                  ),
+                  selected: _maxCommuteMin != null,
+                  onSelected: (_) => _pickMaxCommute(commuteSettings),
+                ),
               if (status == 'new' || status == 'saved')
                 FilterChip(
                   key: const Key('jobs-select'),
@@ -214,91 +421,174 @@ class _JobsPageState extends ConsumerState<JobsPage> {
           const SizedBox(height: 12),
           AsyncList(
             ref.watch(liveJobsProvider),
-            builder: (everything) {
-              final q = search.text.trim().toLowerCase();
-              // The user's exclusions are a hard rule: those jobs never show.
-              final all = onPlan(
-                notExcluded(everything, ref.watch(profileProvider).value),
-                pickedOf(
-                  ref.watch(searchPlansProvider).value ?? const <SearchPlan>[],
-                  ref.watch(pickedPlansProvider),
-                ),
-                ref.watch(sponsorRegisterProvider).value?.lookup,
-              );
-              final hidden =
-                  everything.where((j) => j.status == status).length -
-                  all.where((j) => j.status == status).length;
-              final jobs = all
-                  .where((j) => j.status == status)
-                  .where((j) => !newEntrant || fitsNewEntrant(j))
-                  .where(
-                    (j) => q.isEmpty || '${j.title} ${j.company} ${j.location}'.toLowerCase().contains(q),
-                  )
-                  .toList();
-              if (byFit) jobs.sort((a, b) => (b.fit ?? -1).compareTo(a.fit ?? -1));
-              if (jobs.isEmpty) {
-                // One next step that fits the list on show.
-                if (q.isNotEmpty) {
-                  return EmptyState(
-                    icon: Icons.search_off,
-                    title: 'No jobs match "${search.text.trim()}"',
-                    actions: [
-                      TextButton(
-                        onPressed: () => setState(search.clear),
-                        child: const Text('Clear the filter'),
+            builder: (everything) => Consumer(
+              builder: (context, ref, _) {
+                final q = search.text.trim().toLowerCase();
+                // The user's exclusions are a hard rule: those jobs never show.
+                final all = onPlan(
+                  notExcluded(everything, ref.watch(profileProvider).value),
+                  pickedOf(
+                    ref.watch(searchPlansProvider).value ?? const <SearchPlan>[],
+                    ref.watch(pickedPlansProvider),
+                  ),
+                  ref.watch(sponsorRegisterProvider).value?.lookup,
+                );
+                final hidden =
+                    everything.where((j) => j.status == status).length -
+                    all.where((j) => j.status == status).length;
+                final baseJobs = all
+                    .where((j) => j.status == status)
+                    .where((j) => !newEntrant || fitsNewEntrant(j))
+                    .where(
+                      (j) => q.isEmpty || '${j.title} ${j.company} ${j.location}'.toLowerCase().contains(q),
+                    )
+                    .toList();
+                final commuteOrigin =
+                    commuteSettings.places.where((p) => p.id == _commutePlaceId).firstOrNull ??
+                    commuteSettings.primaryPlace;
+                final commuteActive = commuteSettings.on && _maxCommuteMin != null && commuteOrigin != null;
+                CommuteResult? times;
+                Widget? warning;
+                if (commuteActive && baseJobs.isNotEmpty) {
+                  final overrides = ref.watch(areaPostcodesProvider);
+                  if (overrides.hasError) {
+                    return _commuteWarning(
+                      'Could not read workplace postcodes.',
+                      () => ref.invalidate(areaPostcodesProvider),
+                    );
+                  }
+                  if (!overrides.isLoading && overrides.hasValue) {
+                    final lookup = ref.watch(placeLookupProvider);
+                    final request = _commutesProvider(
+                      _CommuteQuery(commuteOrigin.point, _commuteMode, {
+                        for (final job in baseJobs)
+                          job.id: lookup.workplace(
+                            location: job.location,
+                            description: job.description,
+                            country: job.country,
+                            typedPostcode: overrides.requireValue[job.id] ?? '',
+                          ),
+                      }),
+                    );
+                    final response = ref.watch(request);
+                    if (response.hasError) {
+                      return _commuteWarning('Could not check commute times.', () => ref.invalidate(request));
+                    }
+                    if (!response.isLoading) times = response.value;
+                    if (times != null && times.warning.isNotEmpty) {
+                      warning = _commuteWarning(times.warning, () => ref.invalidate(request));
+                    }
+                  }
+                  if (times == null) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Column(
+                        children: [
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 8),
+                          const Text('Checking commute times…'),
+                          TextButton(onPressed: _clearCommute, child: const Text('Clear commute filter')),
+                        ],
                       ),
+                    );
+                  }
+                }
+                final commuteFiltered = times == null
+                    ? (matched: baseJobs, unknown: 0)
+                    : filterByMaxCommute(baseJobs, minutesByJobId: times.minutes, maxMinutes: _maxCommuteMin);
+                final jobs = commuteFiltered.matched.toList();
+                if (byFit) jobs.sort((a, b) => (b.fit ?? -1).compareTo(a.fit ?? -1));
+                if (jobs.isEmpty) {
+                  // One next step that fits the list on show.
+                  if (commuteActive && baseJobs.isNotEmpty) {
+                    if (warning != null) return warning;
+                    return EmptyState(
+                      icon: Icons.commute_outlined,
+                      title:
+                          'No known commutes within $_maxCommuteMin min by ${_commuteMode.label.toLowerCase()}',
+                      message: commuteFiltered.unknown > 0
+                          ? 'Commute unknown for ${commuteFiltered.unknown} of ${baseJobs.length} jobs. Check workplace postcodes.'
+                          : null,
+                      actions: [
+                        TextButton(onPressed: _clearCommute, child: const Text('Clear commute filter')),
+                      ],
+                    );
+                  }
+                  if (q.isNotEmpty) {
+                    return EmptyState(
+                      icon: Icons.search_off,
+                      title: 'No jobs match "${search.text.trim()}"',
+                      actions: [
+                        TextButton(
+                          onPressed: () => setState(search.clear),
+                          child: const Text('Clear the filter'),
+                        ),
+                      ],
+                    );
+                  }
+                  return EmptyState(
+                    icon: Icons.work_outline,
+                    title: status == 'new' ? 'No new jobs' : 'No ${jobStatuses[status]?.toLowerCase()} jobs',
+                    message: status == 'new'
+                        ? 'Udyoga checks the job sites for your target roles every few hours.'
+                        : 'Jobs you mark ${jobStatuses[status]?.toLowerCase()} show here.',
+                    actions: [
+                      if (status == 'new')
+                        FilledButton.icon(
+                          onPressed: refresh.running ? null : () => _run(),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Check the job sites now'),
+                        )
+                      else
+                        TextButton(
+                          onPressed: () => setState(() => status = 'new'),
+                          child: const Text('See new jobs'),
+                        ),
                     ],
                   );
                 }
-                return EmptyState(
-                  icon: Icons.work_outline,
-                  title: status == 'new' ? 'No new jobs' : 'No ${jobStatuses[status]?.toLowerCase()} jobs',
-                  message: status == 'new'
-                      ? 'Udyoga checks the job sites for your target roles every few hours.'
-                      : 'Jobs you mark ${jobStatuses[status]?.toLowerCase()} show here.',
-                  actions: [
-                    if (status == 'new')
-                      FilledButton.icon(
-                        onPressed: refresh.running ? null : () => _run(),
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Check the job sites now'),
-                      )
-                    else
-                      TextButton(
-                        onPressed: () => setState(() => status = 'new'),
-                        child: const Text('See new jobs'),
-                      ),
-                  ],
-                );
-              }
-              if (selecting && (status == 'new' || status == 'saved')) {
-                return _SelectList(
-                  jobs: jobs,
-                  selected: selected,
-                  onToggle: (id, on) => setState(() => on ? selected.add(id) : selected.remove(id)),
-                  onAll: (on) => setState(() {
-                    selected.clear();
-                    if (on) selected.addAll(jobs.map((j) => j.id));
-                  }),
-                  onMark: (kind) async {
-                    final picked = jobs.where((j) => selected.contains(j.id)).toList();
-                    setState(() {
+                if (selecting && (status == 'new' || status == 'saved')) {
+                  return _SelectList(
+                    jobs: jobs,
+                    selected: selected,
+                    onToggle: (id, on) => setState(() => on ? selected.add(id) : selected.remove(id)),
+                    onAll: (on) => setState(() {
+                      selected.clear();
+                      if (on) selected.addAll(jobs.map((j) => j.id));
+                    }),
+                    onMark: (kind) async {
+                      final picked = jobs.where((j) => selected.contains(j.id)).toList();
+                      setState(() {
+                        selecting = false;
+                        selected.clear();
+                      });
+                      await markJobsAndAsk(context, ref, picked, kind);
+                    },
+                    onCancel: () => setState(() {
                       selecting = false;
                       selected.clear();
-                    });
-                    await markJobsAndAsk(context, ref, picked, kind);
-                  },
-                  onCancel: () => setState(() {
-                    selecting = false;
-                    selected.clear();
-                  }),
+                    }),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ?warning,
+                    for (final j in jobs) JobTile(j),
+                    if (commuteActive && commuteFiltered.unknown > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          '${commuteFiltered.unknown} ${commuteFiltered.unknown == 1 ? 'job' : 'jobs'} '
+                          'hidden because the commute time is unknown.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    if (hidden > 0) _HiddenNote(hidden),
+                  ],
                 );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final j in jobs) JobTile(j), if (hidden > 0) _HiddenNote(hidden)],
-              );
-            },
+              },
+            ),
           ),
         ],
         // The page's own bottom room is taken by the floating dock, so the
@@ -749,6 +1039,7 @@ bool _isHttpUrl(String raw) {
 
 Posting _normalizeFetchedPosting(
   Posting fp, {
+  required FetchedAdvert advert,
   required String url,
   required String fallbackCountry,
   String title = '',
@@ -769,7 +1060,7 @@ Posting _normalizeFetchedPosting(
     currency: fp.currency,
     salaryText: fp.salaryText,
     url: effectiveUrl,
-    description: fp.description,
+    description: advert.withDetails(fp.description),
     posted: fp.posted,
     closing: fp.closing,
   );
@@ -800,6 +1091,7 @@ Future<Posting?> readPosting(
           ? null
           : _normalizeFetchedPosting(
               fp,
+              advert: fetched!,
               url: url,
               fallbackCountry: p.country,
               title: title,
@@ -826,7 +1118,7 @@ Future<Posting?> readPosting(
       salaryMax: high ?? fp?.salaryMax,
       currency: low != null ? 'GBP' : (fp?.currency ?? ''),
       url: url,
-      description: description,
+      description: fetched?.withDetails(description) ?? description,
       posted: str(a['posted']).length == 10 ? str(a['posted']) : fp?.posted,
       // The page's own words when the AI missed the date.
       closing: str(a['closing']).length == 10 ? str(a['closing']) : (fp?.closing ?? closingIn(effectiveText)),
@@ -835,6 +1127,7 @@ Future<Posting?> readPosting(
   if (fetched?.posting != null) {
     return _normalizeFetchedPosting(
       fetched!.posting!,
+      advert: fetched,
       url: url,
       fallbackCountry: p.country,
       title: title,
@@ -844,7 +1137,7 @@ Future<Posting?> readPosting(
   }
   if (effectiveText.isNotEmpty && title.isEmpty) {
     final job = recordsFromText(
-      effectiveText,
+      fetched?.withDetails(effectiveText) ?? effectiveText,
       url: url,
       title: fetched?.title ?? '',
     ).where((r) => r.kind == RecordKind.job).firstOrNull;
@@ -863,7 +1156,7 @@ Future<Posting?> readPosting(
     salaryMax: high,
     currency: low == null ? '' : 'GBP',
     url: url,
-    description: effectiveText,
+    description: fetched?.withDetails(effectiveText) ?? effectiveText,
     closing: closingIn(effectiveText),
   );
 }

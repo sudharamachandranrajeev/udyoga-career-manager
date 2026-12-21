@@ -9,6 +9,7 @@ import '../domain/profile.dart';
 import '../domain/search_plans.dart';
 import 'common.dart';
 import 'kit/kit.dart';
+import 'search_coverage.dart';
 
 /// "every 30 minutes", "every 3 hours".
 String everyText(int minutes) {
@@ -108,6 +109,7 @@ class SearchPlansSection extends ConsumerWidget {
                 ),
             ],
           ),
+          SearchCoverage(picked.isEmpty ? plans : picked),
           const SizedBox(height: 4),
           if (picked.isNotEmpty)
             Text(

@@ -1128,6 +1128,7 @@ class LearnProgress {
     this.employer = '',
     this.area,
     this.added = 0,
+    this.pending = false,
     this.coverage = const Coverage({}),
     this.suggestions = const [],
   });
@@ -1140,6 +1141,7 @@ class LearnProgress {
 
   /// New items kept from this page.
   final int added;
+  final bool pending;
   final Coverage coverage;
   final List<({LearnArea area, PageLink link})> suggestions;
 
@@ -1156,6 +1158,8 @@ class LearnProgress {
     LearnStage.reading => 'Reading this page…',
     LearnStage.looking =>
       'Looking for hiring steps, tests, interview format, values, tips, benefits, role facts',
+    LearnStage.done when pending && added > 0 =>
+      'Done: queued $added for review on Today. Nothing saved to the company profile yet.',
     LearnStage.done =>
       added == 0
           ? 'Done: nothing new about $employer on this page. You can move on.'
